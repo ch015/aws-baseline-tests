@@ -40,14 +40,14 @@ CIS AWS Foundations Benchmark의 각 권고 항목(requirement)을 두 가지로
 
 - CIS AWS Foundations Benchmark는 AWS 계정 보안 기준선으로 널리 쓰인다. AWS Security Hub CSPM, Prowler 같은 도구가 이 기준에 대응하는 검사를 제공한다 ✅(§4.2).
   - 그런데 도구마다 "지원한다"고 주장하는 항목의 범위가 다르다.
-  - 그 주장이 실제로 위반을 잡아내는지, 공개적으로 재현할 수 있게 검증한 자료는 찾지 못했다. ⚠️ 미확인: 체계적으로 조사하지 않았음(§4.3 조사 과제).
+  - 그 주장이 실제로 위반을 잡아내는지, 공개적으로 재현할 수 있게 검증한 자료는 찾지 못했다 🔶(2026-11-29 1차 문헌 조사 기준, §4.3. 상위 학회의 스캐너 정밀도·재현율 비교와 CIS AWS 자동 검증 연구를 찾지 못함).
 - 같은 벤치마크 안에서도 항목마다 검증 방법이 다르다.
   - IaC 선언만 보고 판정할 수 있는 항목이 있다. 예: S3 Block Public Access 설정.
   - 배포된 상태를 API로 봐야 하는 항목이 있다. 예: 기본 보안 그룹 규칙.
   - 실제 계정에서만 볼 수 있는 항목이 있다. 예: root 사용자 MFA, 자격 증명 보고서.
   - 사람이 절차를 검토해야 하는 항목이 있다. 예: 연락처 정보 유지.
 
-  이 구분을 항목별로 명시하고 수치로 낸 공개 자료는 부족하다 ⚠️ 미확인.
+  이 구분을 항목별로 명시하고 수치로 낸 공개 자료는 1차 문헌 조사에서 찾지 못했다 🔶(§4.3).
 - 보안 기준선 테스트를 실제 계정 없이 돌릴 수 있으면 두 가지 이점이 있다. CI에서 변경 때마다 검증할 수 있고, 실데이터를 노출하지 않고 누구나 재현할 수 있다. 하지만 에뮬레이터가 실제 AWS와 다르게 동작하면 테스트 결과가 거짓 안심을 준다. 그래서 **에뮬레이터 충실도(fidelity)**를 지표로 다룬다. 단, 실계정과 비교하지 않는 한, 측정할 수 있는 것은 "에뮬레이터 간 합의"까지다(§6.3, §12).
 - **외부 환경 변화(중요)**: 원래 계획의 핵심 도구인 LocalStack의 배포 방식이 바뀌었다.
   - 무계정 Community 배포판의 GitHub 저장소는 아카이브 상태다(마지막 push 2026-03-23) ✅ GitHub API.
@@ -184,11 +184,34 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
 ### 4.3 선행 연구와 관련 자료
 
 - 도구 쪽 대응표: Security Hub CIS 컨트롤 대응표 ✅, Prowler compliance JSON ✅. AWS Config 적합성 팩은 CIS v1.4까지만 있어 참고로만 둔다 ✅. 이 대응표들을 RQ4의 "주장된 커버리지(Claimed)" 출처로 쓴다. Checkov는 오픈소스판에서 도구 자체의 주장을 확인할 수 없어 제외한다(§6.2).
-- 학술 선행 연구: 아래 주제를 v0.1에서 조사한다 ⚠️ 미조사. **확인하지 않은 논문은 인용하지 않는다.**
-  1. IaC 보안 정적 분석 도구 비교 연구
-  2. IaC 결함(security smell) 분류
-  3. 클라우드 에뮬레이터의 테스트 충실도
-  4. policy-as-code 테스트 방법론(변이 테스트 포함)
+- 학술 선행 연구: 2026-11-29에 1차 조사했다. **확인하지 않은 논문은 인용하지 않는다.** 아래 논문은 모두 DOI(Crossref 메타데이터) 또는 arXiv 초록 페이지에서 제목·저자·발표처를 확인했다 ✅. "관련성" 열은 초록 기준 요약이며 본문 정독은 v0.1에서 한다 🔶. arXiv 논문은 조회일 기준 심사 중이거나 게재 여부를 확인하지 않은 사전 공개본이다.
+
+| 주제 | 문헌 | 식별자 | 이 프로젝트와의 관련성 |
+|---|---|---|---|
+| IaC security smell | A. Rahman, C. Parnin, L. Williams. "The Seven Sins: Security Smells in Infrastructure as Code Scripts." ICSE 2019 | DOI 10.1109/ICSE.2019.00033 | IaC 보안 결함 분류의 출발점. G2 변이 연산자의 분류 근거 |
+| IaC security smell | A. Rahman, M. R. Rahman, C. Parnin, L. Williams. "Security Smells in Ansible and Chef Scripts: A Replication Study." ACM TOSEM 30(1), 2021 | DOI 10.1145/3408897 | smell 분류가 다른 IaC 언어로 옮겨지는지 확인한 재현 연구 |
+| IaC security smell | N. Saavedra, J. F. Ferreira. "GLITCH: Automated Polyglot Security Smell Detection in Infrastructure as Code." ASE 2022 | DOI 10.1145/3551349.3556945 | 공통 중간 표현 위에서 검사를 한 번만 쓰는 방식. plan JSON 위 Rego 검사와 같은 발상 |
+| IaC security smell | R. Opdebeeck, A. Zerouali, C. De Roover. "Control and Data Flow in Security Smell Detection for Infrastructure as Code: Is It Worth the Effort?" MSR 2023 | DOI 10.1109/MSR59073.2023.00079 | 데이터 흐름을 고려한 검사의 정밀도 이득. 값이 해석된 plan JSON 검사와 소스 패턴 검사의 차이를 해석할 때 참고 |
+| 도구 비교 | P. R. R. Konala, V. Kumar, D. Bainbridge. "SoK: Static Configuration Analysis in Infrastructure as Code Scripts." IEEE CSR 2023 | DOI 10.1109/CSR57506.2023.10224925 | IaC 정적 분석 도구 정리 |
+| 도구 비교 | H. Roe, M. Gogate, K. Dashtipour. "Multicloud Security Assessment: A Benchmark Study of Infrastructure as Code Scanners." ICCK Trans. Inf. Secur. Cryptogr., 2026 | DOI 10.62762/tisc.2026.777114 | IaC 스캐너를 여러 클라우드에서 비교한 연구. 발표처의 심사 수준을 확인하지 않아 주의해서 인용 |
+| 도구 비교 | M. Chiari, M. De Pascalis, M. Pradella. "Static Analysis of Infrastructure as Code: a Survey." 2022 | arXiv:2206.10344 | IaC 정적 분석 기법과 결함 범주 조사 |
+| policy-as-code | C. Önal, I. Kumara, F. Scaramuzza, M. Tonnarelli. "Policy-as-Code in the Wild: A Taxonomy and Dataset for Open Policy Agent from Github." IEEE SANER Companion 2026 | DOI 10.1109/SANER-C67878.2026.00038 | 공개 Rego 정책 분류와 데이터셋. policy-as-code 학술 연구가 적다는 점을 지적 |
+| compliance-as-code | J. Ruohonen, E. A. Tuli, H. Morita. "Compliance as Code: A Study of Linux Distributions and Beyond." 2026 | arXiv:2603.01520 | 준수 규칙 집합의 커버리지 측정 방법. RQ1 측정 설계 참고 |
+| 클라우드 구성 보안 | F. Minna, F. Massacci, K. Tuma. "Towards a Security Stress-Test for Cloud Configurations." 2022 | arXiv:2205.14498 | CIS 수준 모범 사례를 넘는 클라우드 구성 보안 모델링 |
+| 배포 없는 IaC 테스트 | D. Sokolowski, D. Spielmann, G. Salvaneschi. "Automated Infrastructure as Code Program Testing." IEEE TSE 50(6), 2024 | DOI 10.1109/TSE.2024.3393070 | 모의 클라우드 자원으로 배포 없이 IaC 프로그램을 시험(ProTI). "계정 없는 검증"에 가장 가까운 동료 심사 연구 |
+| 정적 vs 배포 | Y. Qiu, P. T. J. Kon, R. Beckett, A. Chen. "Unearthing Semantic Checks for Cloud Infrastructure-as-Code Programs." SOSP 2024 | DOI 10.1145/3694715.3695974 | 정적 검사를 통과한 Terraform이 배포에서 실패하는 사례. 정적과 런타임을 나누는 근거(RQ5) |
+| 에뮬레이터 | A. Bhatnagar, Z. Yang, S. McClure, Y. Qiu, S. Ratnasamy, A. Chen. "Automated Synthesis of Cloud Emulators." 2026 | arXiv:2608.23842 | LocalStack 같은 에뮬레이터를 API 수준 모의로 보고 수작업 구현 비용을 다룸. 충실도 논의의 가장 가까운 선행 연구 |
+| 변이 분석 | T. Mouelhi, Y. Le Traon, B. Baudry. "Mutation Analysis for Security Tests Qualification." TAICPART-MUTATION 2007 | DOI 10.1109/TAIC.PART.2007.21 | 보안 정책 변이로 보안 테스트의 품질을 평가. G2 위반 변이체의 개념적 근거 |
+| drift | Z. Yang, H. Guan, V. Nicolet, B. Paulsen, J. Dodds, D. Kroening, A. Chen. "Automated Cloud Infrastructure-as-Code Reconciliation with AI Agents." 2025 | arXiv:2510.20211 | IaC 밖 변경(콘솔·CLI·SDK)과 IaC의 불일치 해소. G3 drift 시나리오 참고 |
+
+  조사에서 **찾지 못한 것**(이 프로젝트가 기여할 수 있는 공백):
+  1. Terraform·IaC에 변이 분석을 적용한 연구. 2007년 보안 정책 변이 연구 외에는 찾지 못했다.
+  2. 상위 소프트웨어공학 학회에서 Checkov·tfsec·KICS 같은 스캐너를 정답 레이블 데이터로 정밀도·재현율 비교한 연구.
+  3. CIS AWS Foundations 자동 검증을 다룬 동료 심사 연구.
+  4. LocalStack·Moto 충실도를 측정한 동료 심사 연구.
+  5. IaC drift 탐지의 동료 심사 연구(사전 공개본과 데모 논문만 있음).
+
+  이 목록은 1차 조사 결과다. 검색 범위는 Crossref, arXiv, Semantic Scholar, 출판사 페이지였고, dblp는 자동 접근이 막혀 쓰지 못했다. 그래서 "없다"고 단정하지 않는다 🔶. v0.1에서 dblp와 ACM DL 수동 검색으로 보강하고, 사전 공개본의 게재 여부를 다시 확인한다.
 
 ### 4.4 라이선스 준수 정책
 
@@ -724,7 +747,7 @@ aws-baseline-tests/
 - 채점기(§6.1, §6.2: 판정 처리 규칙 포함)와 실행 매니페스트.
 - 기준선 B0과 B1(Checkov, 대응표는 정책보다 먼저 커밋).
 - §3.4의 CIS 문구 검사와 AI 사용 기록 규칙을 CI에 넣는다.
-- 선행 연구 조사 정리(§4.3).
+- 선행 연구 본문 정독과 dblp·ACM DL 보강 검색, 사전 공개본 게재 여부 재확인(§4.3).
 - **DoD**: 두 가지를 모두 만족한다.
   - `abt run experiments/v0.1-static.yaml` 한 번으로 커버리지와 정확도 보고서가 나오고, 다시 실행해도 같은 수치가 나온다.
   - 대상 항목이 모두 최소 픽스처 수를 충족한다.
@@ -820,7 +843,7 @@ aws-baseline-tests/
 | ScoutSuite | GPL-2.0, 마지막 릴리스 2024-05 | ✅ |
 | Terrascan | 아카이브 | ✅ |
 | AWS Config CIS 적합성 팩 | 문서 샘플 목록은 v1.4 Level 1·2만. awslabs 저장소에 v1.3과 버전 없는 파일 | ✅ (최신 CIS 대응 팩 없음) |
-| 학술 선행 연구 | 조사하지 않음 | ⚠️ 미확인 |
+| 학술 선행 연구 | 15편 서지 확인(DOI는 Crossref, arXiv는 초록 페이지). 공백 5개 정리(§4.3) | ✅ 서지 / 본문 정독·dblp 보강 🔶(v0.1) |
 | CIS 항목 번호·자체 요약의 MIT 배포 허용 범위 | — | ⚖️ |
 | Prowler 매핑 파일 속 CIS 본문의 권리 | — | ⚖️ |
 | Prowler 실행 결과에 CIS 문구 필드가 실리는지 | CIS compliance CSV 모델(`AWSCISModel`)에 RationaleStatement·RemediationProcedure·AuditProcedure 등 포함. CIS AWS는 OCSF compliance 출력 설정이 없음 | ✅ CSV / OCSF 경로 없음은 🔶 |
