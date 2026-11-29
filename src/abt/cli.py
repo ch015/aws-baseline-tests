@@ -62,7 +62,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
     from .run import run_experiment
 
     extra = ["b1-checkov-narrow", "b1-checkov-broad"] if args.with_checkov else []
-    outdir = run_experiment(Path(args.experiment), extra_tools=extra)
+    try:
+        outdir = run_experiment(Path(args.experiment), extra_tools=extra,
+                                allow_fixture_problems=args.allow_fixture_problems)
+    except RuntimeError as exc:
+        print(f"abt run: {exc}", file=sys.stderr)
+        return 2
     print((outdir / "report.md").read_text())
     print(f"results: {outdir}")
     return 0
@@ -122,6 +127,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("experiment", help="experiment file, e.g. experiments/v0.1-static.yaml")
     run.add_argument("--with-checkov", action="store_true",
                      help="also run the B1 Checkov baseline (needs `uv sync --extra checkov`)")
+    run.add_argument("--allow-fixture-problems", action="store_true",
+                     help="report fixture review problems and continue instead of stopping")
     run.set_defaults(func=_cmd_run)
 
     cis = sub.add_parser("check-cis-text", help="fail if repository text repeats CIS reference text")

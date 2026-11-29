@@ -107,7 +107,8 @@ def _git_state() -> tuple[str | None, bool | None]:
         return None, None
 
 
-def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = RESULTS_DIR) -> Path:
+def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = RESULTS_DIR,
+                   allow_fixture_problems: bool = False) -> Path:
     exp_bytes = path.read_bytes()
     exp = yaml.safe_load(exp_bytes)
     problems = verify_plans()
@@ -117,6 +118,9 @@ def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = 
     fixtures = load_fixtures()
     impacts = compute_impacts(catalog, fixtures)
     fixture_problems = [f"{fid}: {p}" for fid, imp in sorted(impacts.items()) for p in imp.problems]
+    if fixture_problems and not allow_fixture_problems:
+        raise RuntimeError("fixture problems (use --allow-fixture-problems to report and continue):\n"
+                           + "\n".join(fixture_problems))
     tools = list(exp["tools"]) + [t for t in extra_tools if t not in exp["tools"]]
 
     inputs = collect_inputs(exp_bytes, tools)
