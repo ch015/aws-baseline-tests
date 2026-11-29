@@ -62,7 +62,8 @@ def find_tool(name: str) -> Path | None:
     path = tool_path(name)
     if not path.is_file():
         return None
-    expected = load_lock()[name]["platforms"][platform_key()]["sha256"]
+    entry = load_lock()[name]["platforms"][platform_key()]
+    expected = entry.get("binary_sha256", entry["sha256"])
     st = path.stat()
     if _VERIFIED.get(path) != (st.st_mtime, st.st_size):
         actual = sha256_file(path)
@@ -97,6 +98,8 @@ def fetch(name: str, *, timeout: float = 300.0) -> Path:
             binary = Path(tmp) / "bin"
         else:
             binary = download
+        if "binary_sha256" in entry and sha256_file(binary) != entry["binary_sha256"]:
+            raise ChecksumError(f"{name}: extracted binary does not match binary_sha256")
         binary.chmod(binary.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         os.replace(binary, target)
     marker.write_text(entry["sha256"] + "\n")

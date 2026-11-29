@@ -1,14 +1,26 @@
 {
-  "_comment": "Pinned external binaries. Checksums are the publisher's SHA-256 files on the GitHub release (checked 2026-11-29). 'abt tools fetch' downloads into .tools/ and refuses any file whose SHA-256 differs.",
+  "_comment": "Pinned external binaries. Checksums are the publisher's SHA-256 files on the GitHub release (checked 2026-11-29). 'abt tools fetch' downloads into .tools/ and refuses any file whose SHA-256 differs. For zip archives, 'sha256' is the archive (publisher SHA256SUMS) and 'binary_sha256' is the extracted executable, computed from the verified archive on 2026-11-29; find_tool() checks the executable before every use.",
   "opa": {
     "version": "v1.23.0",
     "license": "Apache-2.0",
     "kind": "binary",
     "platforms": {
-      "darwin_arm64": {"url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_darwin_arm64", "sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651"},
-      "darwin_amd64": {"url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_darwin_amd64", "sha256": "d62067007a9473aa9d7efc5936e901d7ef49afffdbcdadf23f5daa95045f9903"},
-      "linux_amd64": {"url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static", "sha256": "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a"},
-      "linux_arm64": {"url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_arm64_static", "sha256": "488a597d39a09eb2909663f75d6ab918bcf38cd31a67c4475eb73313938fbd6b"}
+      "darwin_arm64": {
+        "url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_darwin_arm64",
+        "sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651"
+      },
+      "darwin_amd64": {
+        "url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_darwin_amd64",
+        "sha256": "d62067007a9473aa9d7efc5936e901d7ef49afffdbcdadf23f5daa95045f9903"
+      },
+      "linux_amd64": {
+        "url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static",
+        "sha256": "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a"
+      },
+      "linux_arm64": {
+        "url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_arm64_static",
+        "sha256": "488a597d39a09eb2909663f75d6ab918bcf38cd31a67c4475eb73313938fbd6b"
+      }
     }
   },
   "tofu": {
@@ -18,10 +30,26 @@
     "member": "tofu",
     "optional": true,
     "platforms": {
-      "darwin_arm64": {"url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_arm64.zip", "sha256": "fa2f3380ed2f1735bb0527a6ee431d8656e8d301e09a969cfc6c5f2885a7b190"},
-      "darwin_amd64": {"url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_amd64.zip", "sha256": "a730409490e1c7e7be358d2a247be7d19406821677ebd75a24ac78bbef1f9276"},
-      "linux_amd64": {"url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.zip", "sha256": "c1f0d6b34d8328f963d3b1ad10896fae30a6c6890596190ffef477dab991090f"},
-      "linux_arm64": {"url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_arm64.zip", "sha256": "e8febf96590c59f40bda6a3ea152847eebea8ec5efe7a39ba1d53a979e230cb3"}
+      "darwin_arm64": {
+        "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_arm64.zip",
+        "sha256": "fa2f3380ed2f1735bb0527a6ee431d8656e8d301e09a969cfc6c5f2885a7b190",
+        "binary_sha256": "48abeec2ddcb6f6b618599c169fc759ed0949d995ffa1c1053b5786d94d07c73"
+      },
+      "darwin_amd64": {
+        "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_amd64.zip",
+        "sha256": "a730409490e1c7e7be358d2a247be7d19406821677ebd75a24ac78bbef1f9276",
+        "binary_sha256": "b9281ec8f84dd7fa724c18bf53ce9e70e4ea5a224a0512de72631cfc3b30a857"
+      },
+      "linux_amd64": {
+        "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.zip",
+        "sha256": "c1f0d6b34d8328f963d3b1ad10896fae30a6c6890596190ffef477dab991090f",
+        "binary_sha256": "e9a8c4ba735bd4c25f4d53231bd68318e8a14039947c391df9e1eddb40973c8e"
+      },
+      "linux_arm64": {
+        "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_arm64.zip",
+        "sha256": "e8febf96590c59f40bda6a3ea152847eebea8ec5efe7a39ba1d53a979e230cb3",
+        "binary_sha256": "af360fed5b8f919f04c322c04583d7581aa6325ca2bb111b728093d99f0ae635"
+      }
     }
   }
 }

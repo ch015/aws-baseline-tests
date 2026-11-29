@@ -59,3 +59,17 @@ def test_existing_run_directory_with_other_content_is_not_overwritten(opa_path, 
     scores.write_text(json.dumps(data))
     with pytest.raises(RuntimeError, match="already exists"):
         run_experiment(exp, out_root=tmp_path)
+
+
+def test_find_tool_checks_extracted_binary_of_zipped_tools(tmp_path, monkeypatch):
+    """Zipped tools pin the archive hash for download and the extracted binary hash for use."""
+    binary = b"#!/bin/sh\necho tofu\n"
+    lock = {"tofu": {"kind": "zip", "member": "tofu", "platforms": {tools.platform_key(): {
+        "url": "unused", "sha256": "a" * 64, "binary_sha256": hashlib.sha256(binary).hexdigest()}}}}
+    monkeypatch.setattr(tools, "load_lock", lambda: lock)
+    monkeypatch.setattr(tools, "TOOLS_DIR", tmp_path)
+    (tmp_path / "tofu").write_bytes(binary)
+    assert tools.find_tool("tofu") == tmp_path / "tofu"
+    (tmp_path / "tofu").write_bytes(b"other")
+    with pytest.raises(tools.ChecksumError):
+        tools.find_tool("tofu")
