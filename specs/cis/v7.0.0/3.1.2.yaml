@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.1.2
+section: 3
+profile: Level 2
+cis_assessment: Manual
+summary_ko: S3 버킷 MFA Delete 사용
+class:
+- R
+time_dependent: false
+review_status: draft
+prowler_checks:
+- s3_bucket_no_mfa_delete
+implemented:
+  static: false
+  runtime: false
+notes: root MFA가 있어야 켤 수 있음

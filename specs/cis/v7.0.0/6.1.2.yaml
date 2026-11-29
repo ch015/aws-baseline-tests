@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 6.1.2
+section: 6
+profile: Level 1
+cis_assessment: Automated
+summary_ko: CIFS(445) 접근을 신뢰 범위로 제한
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- ec2_instance_port_cifs_exposed_to_internet
+implemented:
+  static: false
+  runtime: false

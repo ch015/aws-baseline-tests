@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '4.9'
+section: 4
+profile: Level 2
+cis_assessment: Automated
+summary_ko: S3 객체 읽기 데이터 이벤트 기록
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- cloudtrail_s3_dataevents_read_enabled
+implemented:
+  static: false
+  runtime: false

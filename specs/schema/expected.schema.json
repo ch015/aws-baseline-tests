@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixture expectation (expected.yaml)",
+  "type": "object",
+  "required": ["kind", "description", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {"enum": ["compliant", "mutant"]},
+    "description": {"type": "string"},
+    "parent": {"type": "string", "description": "compliant fixture this mutant was derived from (same family)"},
+    "operator": {"enum": ["flip_bool", "weaken_number", "remove_attr", "remove_block", "drop_resource", "add_noncompliant", "wildcard_policy", "replace_statement"]},
+    "variant": {"enum": ["baseline", "equivalent", "boundary"], "description": "compliant fixtures only"},
+    "expected": {
+      "type": "object", "minProperties": 1,
+      "description": "human-reviewed expected verdict per CIS item; must cover every item in the automatic candidate set",
+      "additionalProperties": {"enum": ["pass", "fail", "na"]}
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "mutant"}}}, "then": {"required": ["parent", "operator"]}},
+    {"if": {"properties": {"kind": {"const": "compliant"}}}, "then": {"required": ["variant"]}}
+  ]
+}

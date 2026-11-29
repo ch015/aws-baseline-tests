@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '6.6'
+section: 6
+profile: Level 2
+cis_assessment: Manual
+summary_ko: VPC 피어링 라우팅을 최소 권한으로 구성
+class:
+- S-state
+- M
+time_dependent: false
+review_status: draft
+prowler_checks:
+- vpc_peering_routing_tables_with_least_privilege
+implemented:
+  static: false
+  runtime: false

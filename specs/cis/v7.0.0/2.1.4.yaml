@@ -1,0 +1,14 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 2.1.4
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: null
+class: []
+time_dependent: false
+review_status: unclassified
+prowler_checks: []
+implemented:
+  static: false
+  runtime: false
+notes: Prowler 매핑에 검사가 없어 주제를 확인하지 못함. CIS PDF 필요

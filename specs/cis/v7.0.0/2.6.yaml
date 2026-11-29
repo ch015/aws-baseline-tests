@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.6'
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: root 사용자 하드웨어 MFA 사용
+class:
+- R
+- M
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_root_hardware_mfa_enabled
+implemented:
+  static: false
+  runtime: false

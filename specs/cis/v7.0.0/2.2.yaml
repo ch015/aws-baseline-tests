@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.2'
+section: 2
+profile: Level 1
+cis_assessment: Manual
+summary_ko: 계정 연락처 정보를 최신으로 유지
+class:
+- R
+- M
+time_dependent: false
+review_status: draft
+prowler_checks:
+- account_maintain_current_contact_details
+implemented:
+  static: false
+  runtime: false

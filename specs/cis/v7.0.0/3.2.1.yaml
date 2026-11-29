@@ -1,0 +1,40 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.2.1
+section: 3
+profile: Level 1
+cis_assessment: Automated
+summary_ko: RDS 저장 데이터 암호화
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- rds_instance_storage_encrypted
+condition: plan의 모든 aws_db_instance와 aws_rds_cluster의 storage_encrypted가 true. 대상이 없으면 na.
+partial: null
+numeric_condition: false
+iac_watch:
+- type: aws_db_instance
+  attr: storage_encrypted
+- type: aws_rds_cluster
+  attr: storage_encrypted
+- type: aws_db_instance
+  attr: '*'
+- type: aws_rds_cluster
+  attr: '*'
+apis:
+- service: rds
+  api: DescribeDBInstances
+  attribute: DBInstances[].StorageEncrypted
+- service: rds
+  api: DescribeDBClusters
+  attribute: DBClusters[].StorageEncrypted
+impl_lineage:
+  A: none
+  B: moto
+  C: floci
+rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DBInstance.html
+implemented:
+  static: true
+  runtime: false

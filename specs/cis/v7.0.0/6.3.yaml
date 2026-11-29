@@ -1,0 +1,18 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '6.3'
+section: 6
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 보안 그룹이 0.0.0.0/0에서 원격 관리 포트 인바운드를 허용하지 않음
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- ec2_securitygroup_allow_ingress_from_internet_to_all_ports
+- ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_22
+- ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_3389
+implemented:
+  static: false
+  runtime: false

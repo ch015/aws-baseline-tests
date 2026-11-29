@@ -1,0 +1,31 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.9'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: IAM 암호 정책 재사용 방지 24 이상
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_password_policy_reuse_24
+condition: 계정 암호 정책의 PasswordReusePrevention ≥ 24. 값이 없으면 fail. plan에 정책 리소스가 없으면 na.
+partial: null
+numeric_condition: true
+iac_watch:
+- type: aws_iam_account_password_policy
+  attr: password_reuse_prevention
+apis:
+- service: iam
+  api: GetAccountPasswordPolicy
+  attribute: PasswordPolicy.PasswordReusePrevention
+impl_lineage:
+  A: moto
+  B: moto
+  C: floci
+rationale_for_class: 2.8과 같음. https://docs.aws.amazon.com/IAM/latest/APIReference/API_PasswordPolicy.html
+implemented:
+  static: true
+  runtime: false

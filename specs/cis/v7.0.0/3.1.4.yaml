@@ -1,0 +1,41 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.1.4
+section: 3
+profile: Level 1
+cis_assessment: Automated
+summary_ko: S3 퍼블릭 액세스 차단(버킷 또는 계정 수준)
+class:
+- S-state
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- s3_bucket_level_public_access_block
+- s3_account_level_public_access_blocks
+condition: plan의 모든 aws_s3_bucket에 대해 연결된 aws_s3_bucket_public_access_block의 네 플래그가 모두 true이거나, plan의 aws_s3_account_public_access_block의 네 플래그가 모두 true. 버킷이 없으면 na.
+partial: null
+numeric_condition: false
+iac_watch:
+- type: aws_s3_bucket_public_access_block
+  attr: '*'
+- type: aws_s3_account_public_access_block
+  attr: '*'
+- type: aws_s3_bucket
+  attr: '*'
+apis:
+- service: s3
+  api: GetPublicAccessBlock
+  attribute: PublicAccessBlockConfiguration
+- service: s3control
+  api: GetPublicAccessBlock
+  attribute: PublicAccessBlockConfiguration
+impl_lineage:
+  A: localstack-native
+  B: moto
+  C: floci
+rationale_for_class: 버킷 수준은 S-state, 계정 수준은 S-decl. https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetPublicAccessBlock.html
+implemented:
+  static: true
+  runtime: false
+notes: 버킷 수준은 S-state, 계정 수준은 S-decl

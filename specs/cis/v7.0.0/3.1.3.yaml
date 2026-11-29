@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.1.3
+section: 3
+profile: Level 2
+cis_assessment: Manual
+summary_ko: S3 민감 데이터 탐지(Macie) 사용
+class:
+- S-decl
+- R
+time_dependent: false
+review_status: draft
+prowler_checks:
+- macie_is_enabled
+implemented:
+  static: false
+  runtime: false

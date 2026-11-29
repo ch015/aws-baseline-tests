@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.12'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 액세스 키 90일 이내 교체
+class:
+- E-inproc
+- R
+time_dependent: true
+review_status: draft
+prowler_checks:
+- iam_rotate_access_key_90_days
+implemented:
+  static: false
+  runtime: false

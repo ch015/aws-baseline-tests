@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.19'
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: 사용자 관리를 ID 페더레이션(SAML 등)으로 중앙화
+class:
+- M
+- R
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_check_saml_providers_sts
+implemented:
+  static: false
+  runtime: false

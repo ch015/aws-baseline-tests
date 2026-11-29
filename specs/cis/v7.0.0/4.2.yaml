@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '4.2'
+section: 4
+profile: Level 2
+cis_assessment: Automated
+summary_ko: CloudTrail 로그 파일 검증 사용
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- cloudtrail_log_file_validation_enabled
+implemented:
+  static: false
+  runtime: false

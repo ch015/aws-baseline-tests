@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.7'
+section: 2
+profile: Level 1
+cis_assessment: Manual
+summary_ko: root 사용자를 일상 업무에 쓰지 않음
+class:
+- R
+- M
+time_dependent: true
+review_status: draft
+prowler_checks:
+- iam_avoid_root_usage
+implemented:
+  static: false
+  runtime: false
+notes: 마지막 사용 시각을 봄

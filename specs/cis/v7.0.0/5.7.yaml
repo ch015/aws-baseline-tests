@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '5.7'
+section: 5
+profile: Level 2
+cis_assessment: Manual
+summary_ko: KMS 키 비활성화·삭제 예약에 대한 메트릭 필터와 경보
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- cloudwatch_log_metric_filter_disable_or_scheduled_deletion_of_kms_cmk
+implemented:
+  static: false
+  runtime: false
+notes: 로그 그룹이 CloudTrail에 연결돼 있어야 함

@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '5.11'
+section: 5
+profile: Level 2
+cis_assessment: Manual
+summary_ko: NACL 변경에 대한 메트릭 필터와 경보
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- cloudwatch_changes_to_network_acls_alarm_configured
+implemented:
+  static: false
+  runtime: false
+notes: 로그 그룹이 CloudTrail에 연결돼 있어야 함

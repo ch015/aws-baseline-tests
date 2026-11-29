@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 2.1.6
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: Organizations 위임 관리자 구성 점검(두 번째 측면)
+class:
+- R
+- M
+time_dependent: false
+review_status: draft
+prowler_checks:
+- organizations_delegated_administrators
+implemented:
+  static: false
+  runtime: false
+notes: 2.1.5와 같은 Prowler 검사를 공유. 차이는 PDF로 확인

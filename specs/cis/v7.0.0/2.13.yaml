@@ -1,0 +1,40 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.13'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: IAM 사용자 권한은 그룹을 통해서만 부여
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_policy_attached_only_to_group_or_roles
+condition: 'IAM 사용자에게 직접 붙은 정책이 없음: aws_iam_user_policy, aws_iam_user_policy_attachment, users가 비어 있지 않은 aws_iam_policy_attachment가 하나라도 있으면 fail. 사용자는 있고 직접 연결이 없으면 pass. 사용자와 사용자 연결이 모두 없으면 na.'
+partial: null
+numeric_condition: false
+iac_watch:
+- type: aws_iam_user_policy
+  attr: '*'
+- type: aws_iam_user_policy_attachment
+  attr: '*'
+- type: aws_iam_policy_attachment
+  attr: users
+- type: aws_iam_user
+  attr: '*'
+apis:
+- service: iam
+  api: ListAttachedUserPolicies
+  attribute: AttachedPolicies
+- service: iam
+  api: ListUserPolicies
+  attribute: PolicyNames
+impl_lineage:
+  A: moto
+  B: moto
+  C: floci
+rationale_for_class: IaC 밖에서 사용자 정책을 붙일 수 있어 plan은 선언 의도만 봄 → S-decl. https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedUserPolicies.html
+implemented:
+  static: true
+  runtime: false

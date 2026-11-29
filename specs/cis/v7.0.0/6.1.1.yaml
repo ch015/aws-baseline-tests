@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 6.1.1
+section: 6
+profile: Level 1
+cis_assessment: Automated
+summary_ko: EBS 기본 암호화 사용
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- ec2_ebs_default_encryption
+implemented:
+  static: false
+  runtime: false

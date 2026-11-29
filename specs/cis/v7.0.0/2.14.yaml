@@ -1,0 +1,49 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.14'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 전체 관리자(*:*) 권한 정책을 연결하지 않음
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_aws_attached_policy_no_administrative_privileges
+- iam_customer_attached_policy_no_administrative_privileges
+condition: 연결된 정책에 Effect=Allow, Action에 "*", Resource에 "*"인 문장이 있으면 fail. AWS 관리형 AdministratorAccess 연결도 fail. 정책·연결이 있고 해당 문장이 없으면 pass. IAM 정책 리소스가 없으면 na. 연결되지 않은 고객 관리형 정책은 판정에서 뺀다.
+partial: NotAction·조건부 허용 같은 변형은 v0.1 정책이 보지 않는다
+numeric_condition: false
+iac_watch:
+- type: aws_iam_policy
+  attr: policy
+- type: aws_iam_user_policy
+  attr: policy
+- type: aws_iam_group_policy
+  attr: policy
+- type: aws_iam_role_policy
+  attr: policy
+- type: aws_iam_user_policy_attachment
+  attr: policy_arn
+- type: aws_iam_group_policy_attachment
+  attr: policy_arn
+- type: aws_iam_role_policy_attachment
+  attr: policy_arn
+- type: aws_iam_policy_attachment
+  attr: policy_arn
+apis:
+- service: iam
+  api: ListPolicies(OnlyAttached)
+  attribute: Policies
+- service: iam
+  api: GetPolicyVersion
+  attribute: PolicyVersion.Document
+impl_lineage:
+  A: moto
+  B: moto
+  C: floci
+rationale_for_class: IaC 밖 연결 가능 → S-decl. https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicyVersion.html
+implemented:
+  static: true
+  runtime: false

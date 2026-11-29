@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "G0 catalog entry (one CIS item)",
+  "type": "object",
+  "required": ["id", "section", "profile", "cis_assessment", "summary_ko", "class", "time_dependent", "review_status", "prowler_checks", "implemented"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+){1,2}$"},
+    "section": {"type": "integer", "minimum": 1},
+    "profile": {"enum": ["Level 1", "Level 2"]},
+    "cis_assessment": {"enum": ["Automated", "Manual"]},
+    "summary_ko": {"type": ["string", "null"], "maxLength": 80},
+    "class": {"type": "array", "uniqueItems": true, "items": {"enum": ["S-state", "S-decl", "E", "E-inproc", "R", "M"]}},
+    "time_dependent": {"type": "boolean"},
+    "review_status": {"enum": ["unclassified", "draft", "reviewed"]},
+    "prowler_checks": {"type": "array", "items": {"type": "string"}},
+    "condition": {"type": "string"},
+    "partial": {"type": ["string", "null"]},
+    "numeric_condition": {"type": "boolean"},
+    "iac_watch": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["type", "attr"], "additionalProperties": false,
+                "properties": {"type": {"type": "string", "pattern": "^aws_"}, "attr": {"type": "string"}}}
+    },
+    "apis": {
+      "type": "array",
+      "items": {"type": "object", "required": ["service", "api", "attribute"], "additionalProperties": false,
+                "properties": {"service": {"type": "string"}, "api": {"type": "string"}, "attribute": {"type": "string"}}}
+    },
+    "impl_lineage": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"A": {"$ref": "#/$defs/lineage"}, "B": {"$ref": "#/$defs/lineage"}, "C": {"$ref": "#/$defs/lineage"}}
+    },
+    "rationale_for_class": {"type": "string"},
+    "implemented": {
+      "type": "object", "required": ["static", "runtime"], "additionalProperties": false,
+      "properties": {"static": {"type": "boolean"}, "runtime": {"type": "boolean"}}
+    },
+    "notes": {"type": "string"}
+  },
+  "allOf": [
+    {"if": {"properties": {"implemented": {"properties": {"static": {"const": true}}}}},
+     "then": {"required": ["condition", "iac_watch", "apis", "impl_lineage", "rationale_for_class", "numeric_condition"]}},
+    {"if": {"properties": {"review_status": {"const": "unclassified"}}}, "then": {"properties": {"class": {"maxItems": 0}}}}
+  ],
+  "$defs": {"lineage": {"enum": ["moto", "localstack-native", "floci", "none", "unknown"]}}
+}

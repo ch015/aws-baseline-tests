@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.17'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 만료된 서버 인증서를 IAM에 남기지 않음
+class:
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_no_expired_server_certificates_stored
+implemented:
+  static: false
+  runtime: false
+notes: 만료일이 지난 인증서를 픽스처로 업로드해 판정 가능(시계 조작 불필요)

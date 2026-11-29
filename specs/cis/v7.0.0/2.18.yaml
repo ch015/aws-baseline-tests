@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.18'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: IAM Access Analyzer 사용
+class:
+- S-decl
+- R
+time_dependent: false
+review_status: draft
+prowler_checks:
+- accessanalyzer_enabled
+implemented:
+  static: false
+  runtime: false
+notes: 무계정 백엔드에 finding API가 없음(§7.3)

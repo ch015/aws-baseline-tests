@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 2.1.5
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: Organizations 위임 관리자 구성 점검
+class:
+- R
+- M
+time_dependent: false
+review_status: draft
+prowler_checks:
+- organizations_delegated_administrators
+implemented:
+  static: false
+  runtime: false

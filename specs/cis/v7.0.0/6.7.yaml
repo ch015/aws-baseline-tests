@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '6.7'
+section: 6
+profile: Level 1
+cis_assessment: Automated
+summary_ko: EC2 메타데이터 서비스 IMDSv2만 사용
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- ec2_instance_imdsv2_enabled
+implemented:
+  static: false
+  runtime: false

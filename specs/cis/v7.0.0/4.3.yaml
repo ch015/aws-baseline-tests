@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '4.3'
+section: 4
+profile: Level 2
+cis_assessment: Automated
+summary_ko: 모든 리전에서 AWS Config 기록
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- config_recorder_all_regions_enabled
+implemented:
+  static: false
+  runtime: false
+notes: 단일 리전 에뮬레이터에서는 partial

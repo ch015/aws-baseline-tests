@@ -1,0 +1,31 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.8'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: IAM 암호 정책 최소 길이 14 이상
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_password_policy_minimum_length_14
+condition: 계정 암호 정책의 MinimumPasswordLength ≥ 14. plan에 aws_iam_account_password_policy가 없으면 na.
+partial: null
+numeric_condition: true
+iac_watch:
+- type: aws_iam_account_password_policy
+  attr: minimum_password_length
+apis:
+- service: iam
+  api: GetAccountPasswordPolicy
+  attribute: PasswordPolicy.MinimumPasswordLength
+impl_lineage:
+  A: moto
+  B: moto
+  C: floci
+rationale_for_class: 계정 수준 싱글턴 설정이라 IaC 밖에서 바뀔 수 있음 → S-decl. IAM GetAccountPasswordPolicy로 런타임 판정 가능 → E(v0.2). https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountPasswordPolicy.html
+implemented:
+  static: true
+  runtime: false

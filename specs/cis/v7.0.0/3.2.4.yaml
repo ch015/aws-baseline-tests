@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.2.4
+section: 3
+profile: Level 1
+cis_assessment: Manual
+summary_ko: RDS 다중 AZ 구성
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- rds_cluster_multi_az
+- rds_instance_multi_az
+implemented:
+  static: false
+  runtime: false

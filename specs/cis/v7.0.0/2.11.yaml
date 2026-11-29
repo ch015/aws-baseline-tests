@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.11'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 45일 이상 쓰지 않은 자격 증명 비활성화
+class:
+- E-inproc
+- R
+time_dependent: true
+review_status: draft
+prowler_checks:
+- iam_user_accesskey_unused
+- iam_user_console_access_unused
+implemented:
+  static: false
+  runtime: false

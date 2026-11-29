@@ -1,0 +1,24 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.21'
+section: 2
+profile: Level 1
+cis_assessment: Manual
+summary_ko: 리소스 정책으로 공개 접근을 허용하지 않음(S3, SQS, SNS 등)
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- s3_bucket_policy_public_write_access
+- sqs_queues_not_publicly_accessible
+- sns_topics_not_publicly_accessible
+- awslambda_function_not_publicly_accessible
+- kms_key_not_publicly_accessible
+- glacier_vaults_policy_public_access
+- secretsmanager_not_publicly_accessible
+- eventbridge_bus_exposed
+implemented:
+  static: false
+  runtime: false
+notes: 여러 서비스에 걸친 항목. 서비스별로 partial

@@ -1,0 +1,17 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.15'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: AWS Support 접근용 역할이 있음
+class:
+- S-decl
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_support_role_created
+implemented:
+  static: false
+  runtime: false
+notes: AWSSupportAccess 연결 역할 존재 여부. 계정 수준 존재 조건이라 plan만으로는 선언 의도만 봄

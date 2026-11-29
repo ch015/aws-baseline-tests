@@ -1,0 +1,33 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.16'
+section: 2
+profile: Level 2
+cis_assessment: Automated
+summary_ko: EC2 인스턴스는 IAM 역할(인스턴스 프로파일)로 리소스에 접근
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- ec2_instance_profile_attached
+condition: plan의 모든 aws_instance에 iam_instance_profile이 설정됨(빈 문자열 제외, plan 시점 미정 값은 설정 참조가 있으면 설정된 것으로 봄). 인스턴스가 없으면 na.
+partial: null
+numeric_condition: false
+iac_watch:
+- type: aws_instance
+  attr: iam_instance_profile
+- type: aws_instance
+  attr: '*'
+apis:
+- service: ec2
+  api: DescribeInstances
+  attribute: Reservations[].Instances[].IamInstanceProfile
+impl_lineage:
+  A: moto
+  B: moto
+  C: floci
+rationale_for_class: 새로 만드는 인스턴스의 리소스 속성 → S-state. https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_IamInstanceProfile.html
+implemented:
+  static: true
+  runtime: false

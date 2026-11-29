@@ -1,0 +1,37 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.2.2
+section: 3
+profile: Level 1
+cis_assessment: Automated
+summary_ko: RDS 마이너 버전 자동 업그레이드 사용
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- rds_instance_minor_version_upgrade_enabled
+condition: plan의 모든 aws_db_instance와 aws_rds_cluster_instance의 auto_minor_version_upgrade가 true. 대상이 없으면 na.
+partial: null
+numeric_condition: false
+iac_watch:
+- type: aws_db_instance
+  attr: auto_minor_version_upgrade
+- type: aws_rds_cluster_instance
+  attr: auto_minor_version_upgrade
+- type: aws_db_instance
+  attr: '*'
+- type: aws_rds_cluster_instance
+  attr: '*'
+apis:
+- service: rds
+  api: DescribeDBInstances
+  attribute: DBInstances[].AutoMinorVersionUpgrade
+impl_lineage:
+  A: none
+  B: moto
+  C: floci
+rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DBInstance.html
+implemented:
+  static: true
+  runtime: false

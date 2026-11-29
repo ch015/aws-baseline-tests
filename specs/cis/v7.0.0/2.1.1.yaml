@@ -1,0 +1,15 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 2.1.1
+section: 2
+profile: Level 2
+cis_assessment: Manual
+summary_ko: Organizations에서 root 자격 증명 중앙 관리를 사용
+class:
+- R
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_root_credentials_management_enabled
+implemented:
+  static: false
+  runtime: false

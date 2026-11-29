@@ -1,0 +1,16 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '2.10'
+section: 2
+profile: Level 1
+cis_assessment: Automated
+summary_ko: 콘솔 암호가 있는 IAM 사용자는 MFA 사용
+class:
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- iam_user_mfa_enabled_console_access
+implemented:
+  static: false
+  runtime: false
+notes: MFA 장치 연결은 IaC로 완결되지 않음

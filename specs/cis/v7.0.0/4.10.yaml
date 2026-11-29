@@ -1,0 +1,20 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: '4.10'
+section: 4
+profile: Level 1
+cis_assessment: Manual
+summary_ko: CloudFront, ELB, API Gateway 등의 접근 로깅
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- cloudfront_distributions_logging_enabled
+- elbv2_logging_enabled
+- apigateway_restapi_logging_enabled
+- apigatewayv2_api_access_logging_enabled
+implemented:
+  static: false
+  runtime: false
+notes: 여러 서비스에 걸친 항목

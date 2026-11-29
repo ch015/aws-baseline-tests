@@ -1,0 +1,37 @@
+# G0 catalog entry. Own-words summary; no CIS benchmark text. See specs/README.md.
+id: 3.2.3
+section: 3
+profile: Level 1
+cis_assessment: Automated
+summary_ko: RDS 인스턴스를 공개 접근 가능하게 두지 않음
+class:
+- S-state
+- E
+time_dependent: false
+review_status: draft
+prowler_checks:
+- rds_instance_no_public_access
+condition: plan의 모든 aws_db_instance와 aws_rds_cluster_instance의 publicly_accessible이 false. 대상이 없으면 na.
+partial: 서브넷 라우팅·보안 그룹까지 포함한 실제 노출 여부는 보지 않는다
+numeric_condition: false
+iac_watch:
+- type: aws_db_instance
+  attr: publicly_accessible
+- type: aws_rds_cluster_instance
+  attr: publicly_accessible
+- type: aws_db_instance
+  attr: '*'
+- type: aws_rds_cluster_instance
+  attr: '*'
+apis:
+- service: rds
+  api: DescribeDBInstances
+  attribute: DBInstances[].PubliclyAccessible
+impl_lineage:
+  A: none
+  B: moto
+  C: floci
+rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DBInstance.html
+implemented:
+  static: true
+  runtime: false

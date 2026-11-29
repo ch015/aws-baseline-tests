@@ -1,0 +1,11 @@
+target: 7.0.0
+status: provisional
+crosswalk: 5.0.0
+decided_on: 2026-11-29
+reason: >-
+  DESIGN §4.1 decision rule cannot be completed yet. (a) The 7.0.0 PDF appears to be
+  available only behind a CIS WorkBench login; a free account has not been created.
+  (b) The per-item 7.1.0 change list is only in the 7.1.0 PDF. (c) Prowler has no
+  7.1 mapping (5.53.0 and master on 2026-11-27). v0.1 therefore keeps 7.0.0 so that
+  item IDs match the public Prowler 7.0 mapping. Revisit when the PDFs are obtained.
+item_ids_source: prowler-cloud/prowler@5.53.0 prowler/compliance/aws/cis_7.0_aws.json (ids, section, profile, assessment status and check ids only)
