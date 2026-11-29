@@ -136,19 +136,19 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
 
 | 항목 | 출처 | 라이선스/조건 | 확인 | 비고 |
 |---|---|---|---|---|
-| CIS AWS Foundations Benchmark | cisecurity.org/benchmark/amazon_web_services | 벤치마크 페이지에는 "freely available in PDF format for non-commercial use"라고 적혀 있다 ✅. 약관 목차 페이지의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크는 **CC BY-NC-SA 4.0** legalcode를 가리킨다 ✅ | ✅ (링크 대상 기준. 별도 본문 조항은 없음) | 최신 버전 표시는 **7.1.0** ✅. 발표일은 표시되지 않음 ⚠️. 지원이 끝난 과거 버전은 최신 목록에 없고 WorkBench 아카이브(`/unsupported-cis-benchmarks`)로 안내된다 ✅. 7.0.0 PDF를 정상 경로로 받을 수 있는지와 로그인이 필요한지는 ⚠️ |
-| CIS v7.0.0 항목 구성 | Prowler `cis_7.0_aws.json@5.53.0` | Prowler 저장소는 Apache-2.0. **파일에 CIS 본문이 들어 있다**(§4.4-2) ✅ / 그 본문의 권리는 ⚖️ | ✅ Prowler 메타데이터 / CIS 원문 대조 ⚠️ | 70개 항목. 섹션별로 2 IAM 26, 3 Storage 9, 4 Logging 10, 5 Monitoring 16, 6 Networking 9. Automated 34 / Manual 36. `Checks`가 빈 항목은 2.1.2, 2.1.3, 2.1.4, 6.8이다 ✅. 번호가 2부터 시작한다(6.0 매핑도 같음). 섹션 1의 성격은 ⚠️ |
+| CIS AWS Foundations Benchmark | cisecurity.org/benchmark/amazon_web_services | 벤치마크 페이지에는 "freely available in PDF format for non-commercial use"라고 적혀 있다 ✅. 약관 목차 페이지의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크는 **CC BY-NC-SA 4.0** legalcode를 가리킨다 ✅ | ✅ (링크 대상 기준. 별도 본문 조항은 없음) | 최신 버전 표시는 **7.1.0** ✅. 발표 시기: 7.0.0은 CIS 2026-04 월간 업데이트, 7.1.0은 2026-11 월간 업데이트의 "지난달 갱신" 목록에 있다 ✅. 그래서 각각 2026-03, 2026-10 발표로 보인다(정확한 날짜는 게시물에 없음 🔶). 현재 버전 PDF는 등록 양식(이름·소속·이메일 등)을 내면 받는다. 로그인 요구는 표시되지 않는다 ✅(양식은 제출하지 않음). 과거 버전은 "archived CIS Benchmarks in Workbench"로 안내되고, WorkBench 페이지는 로그인으로 넘어간다 ✅. `/unsupported-cis-benchmarks`에는 AWS가 없다 ✅. 따라서 7.0.0 PDF는 **WorkBench 로그인으로만** 받을 수 있는 것으로 보인다 🔶(무료 계정으로 되는지는 ⚠️, v0.1 첫 주에 계정을 만들어 확인) |
+| CIS v7.0.0 항목 구성 | Prowler `cis_7.0_aws.json@5.53.0` | Prowler 저장소는 Apache-2.0. **파일에 CIS 본문이 들어 있다**(§4.4-2) ✅ / 그 본문의 권리는 ⚖️ | ✅ Prowler 메타데이터 / CIS 원문 대조 ⚠️ | 70개 항목. 섹션별로 2 IAM 26, 3 Storage 9, 4 Logging 10, 5 Monitoring 16, 6 Networking 9. Automated 34 / Manual 36. `Checks`가 빈 항목은 2.1.2, 2.1.3, 2.1.4, 6.8이다 ✅. 번호가 2부터 시작한다(6.0 매핑도 같음). 제3자 감사 파일 목록(Tenable)도 1.x 번호가 없다 ✅. 섹션 1이 서론 같은 비권고 절인지는 공개 1차 출처로 확인되지 않았다 ⚠️(PDF 목차로 v0.1에서 확인) |
 | CIS v5.0.0 항목 구성 | Prowler `cis_5.0_aws.json@5.53.0` | 위와 같음 | ✅ Prowler 메타데이터 | 63개 항목, 섹션 1~5. Automated 35 / Manual 28 |
 | AWS Security Hub CSPM CIS 표준 | docs.aws.amazon.com/securityhub/.../cis-aws-foundations-benchmark.html | AWS 문서 | ✅ | 지원 버전은 5.0.0, 3.0.0, 1.4.0, 1.2.0이다. v5.0.0 표준의 컨트롤은 40개다. CloudWatch.1~14는 v5.0.0에서 "Not supported – manual check"다. S3.22/S3.23은 대응표에 v5.0.0 항목 번호가 없다. v5.0.0 Level 1·2 CIS 인증을 받았다. v5.0.0 지원은 **2025-10-16** 발표 ✅(AWS What's New) |
-| AWS Config 적합성 팩 "Operational Best Practices for CIS" | docs.aws.amazon.com/config | AWS 문서 | 🔶 (v1.4 Level 2 페이지 존재만 확인) | 최신 CIS 버전에 대응하는지는 ⚠️. 참고용 |
+| AWS Config 적합성 팩 "Operational Best Practices for CIS" | docs.aws.amazon.com/config, `awslabs/aws-config-rules` | AWS 문서 | ✅ | 문서의 샘플 템플릿 목록에는 **v1.4 Level 1·2만** 있다. awslabs 저장소에는 v1.3과 버전 없는 파일이 더 있다. 최신 CIS(5.0 이후)에 대응하는 팩은 없다 ✅. 그래서 RQ4 비교 대상에서 빼고 참고로만 둔다 |
 
 **버전 선택**: 기본 대상은 v7.0.0(잠정)이다.
 1. 공개 도구(Prowler)에 항목 번호 매핑이 이미 있어 RQ4 비교를 할 수 있다 ✅.
-2. 7.1.0은 CIS 페이지에서 최신으로 확인했다 ✅. 하지만 항목 목록과 7.0.0 대비 변경점은 확인하지 못했다 ⚠️.
-3. Security Hub는 5.0.0까지만 지원한다 ✅. 그래서 5.0.0 crosswalk를 따로 둔다.
+2. 7.1.0은 CIS 페이지에서 최신으로 확인했다 ✅. CIS 2026-11 월간 업데이트가 밝힌 변경 요지는 세 가지다 ✅: "Expanded AWS Organizations and IAM coverage", "Enhanced access and credential management guidance", "New section dedicated to AWS Bedrock security and governance". 항목 단위 변경 목록은 PDF 안의 changelog에 있다고만 적혀 있어 확인하지 못했다 ⚠️(PDF 입수 후 v0.1에서 확인). Bedrock 섹션은 무계정 에뮬레이터 지원이 불확실하므로, 7.1.0을 채택해도 그 섹션은 `R` 후보로 따로 본다.
+3. Security Hub는 5.0.0까지만 지원한다 ✅(2026-11-29 재확인. 6.x·7.x 지원 발표 없음). 그래서 5.0.0 crosswalk를 따로 둔다.
 
 **결정 규칙(v0.1 첫 작업)**: 아래 조건 중 하나라도 해당하면 7.1.0을 채택한다. 결정 근거는 `specs/cis/VERSION`에 기록한다.
-- (a) 7.0.0 PDF를 정상 경로(아카이브)로 구할 수 없다.
+- (a) 7.0.0 PDF를 정상 경로(아카이브)로 구할 수 없다. 현재 확인 상태: 과거 버전은 WorkBench 로그인 뒤에만 있다 🔶. 무료 계정으로 받을 수 있으면 (a)는 해당하지 않는다.
 - (b) 7.1.0의 변경 항목이 전체의 10% 미만이다.
 - (c) Prowler가 7.1 매핑을 내놓았다.
 
@@ -183,7 +183,7 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
 
 ### 4.3 선행 연구와 관련 자료
 
-- 도구 쪽 대응표: Security Hub CIS 컨트롤 대응표 ✅, Prowler compliance JSON ✅, AWS Config 적합성 팩 🔶. 이 대응표들을 RQ4의 "주장된 커버리지(Claimed)" 출처로 쓴다. Checkov는 오픈소스판에서 도구 자체의 주장을 확인할 수 없어 제외한다(§6.2).
+- 도구 쪽 대응표: Security Hub CIS 컨트롤 대응표 ✅, Prowler compliance JSON ✅. AWS Config 적합성 팩은 CIS v1.4까지만 있어 참고로만 둔다 ✅. 이 대응표들을 RQ4의 "주장된 커버리지(Claimed)" 출처로 쓴다. Checkov는 오픈소스판에서 도구 자체의 주장을 확인할 수 없어 제외한다(§6.2).
 - 학술 선행 연구: 아래 주제를 v0.1에서 조사한다 ⚠️ 미조사. **확인하지 않은 논문은 인용하지 않는다.**
   1. IaC 보안 정적 분석 도구 비교 연구
   2. IaC 결함(security smell) 분류
@@ -744,15 +744,15 @@ aws-baseline-tests/
 
 | 항목 | 결과 | 상태 |
 |---|---|---|
-| CIS AWS Foundations 최신 버전(CIS 페이지 표시) | 7.1.0. 발표일 표시 없음 | ✅ / 발표일 ⚠️ |
+| CIS AWS Foundations 최신 버전(CIS 페이지 표시) | 7.1.0. CIS 월간 업데이트: 7.0.0은 2026-04 게시물, 7.1.0은 2026-11 게시물의 "Updated Last Month" 목록 | ✅ / 정확한 발표일 🔶(월 단위만. 일자는 PDF 표지로 v0.1에서 확인) |
 | CIS PDF 라이선스 | 벤치마크 페이지: "freely available in PDF format for non-commercial use". 약관 목차의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크 대상: `creativecommons.org/licenses/by-nc-sa/4.0/legalcode` | ✅ (링크 대상 기준) |
-| CIS 과거 버전 제공 방식 | 최신 목록에 없음. WorkBench 아카이브(`/unsupported-cis-benchmarks`) 안내 | ✅ / 7.0.0 PDF 입수 가능 여부와 로그인 필요 여부 ⚠️ |
+| CIS 과거 버전 제공 방식 | 벤치마크 페이지: "Access a list of archived CIS Benchmarks in Workbench". WorkBench 벤치마크 페이지는 로그인으로 넘어감. `/unsupported-cis-benchmarks`(무로그인 PDF 목록)에는 AWS 없음. 현재 버전은 `learn.cisecurity.org/benchmarks` 등록 양식으로 제공 | ✅ / 7.0.0을 무료 WorkBench 계정으로 받을 수 있는지 ⚠️(계정 생성이 필요해 이번에 하지 않음. v0.1 첫 주) |
 | CIS 7.0 항목 수·섹션·비율·빈 Checks | 70개, 섹션 2~6, 34/36, 빈 Checks 4개(2.1.2, 2.1.3, 2.1.4, 6.8) | ✅ Prowler `cis_7.0_aws.json@5.53.0` / CIS PDF 대조 ⚠️ |
 | Prowler 매핑 파일의 CIS 본문 포함 | `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` | ✅ |
-| CIS 7.0 섹션 1의 성격 | — | ⚠️ 미확인 |
+| CIS 7.0 섹션 1의 성격 | Prowler 6.0·7.0 매핑과 Tenable 7.0.0 감사 목록 모두 2.x부터 시작. Security Hub 문서는 5.0.0까지만 대응(5.0에서는 섹션 1이 IAM) | ⚠️ 미확인(공개 1차 출처 없음. PDF 목차로 v0.1에서 확인) |
 | CIS 5.0 항목 수·비율 | 63개, 35/28 | ✅ Prowler 메타데이터 |
-| CIS 7.1.0의 7.0.0 대비 변경점 | — | ⚠️ 미확인 |
-| Security Hub CSPM 지원 CIS 버전 | 5.0.0, 3.0.0, 1.4.0, 1.2.0 | ✅ |
+| CIS 7.1.0의 7.0.0 대비 변경점 | CIS 2026-11 월간 업데이트: Organizations·IAM 확대, 접근·자격 증명 관리 지침 보강, **Bedrock 전용 섹션 신설** | ✅ 요지 / 항목 단위 변경 ⚠️(PDF changelog, v0.1) |
+| Security Hub CSPM 지원 CIS 버전 | 5.0.0, 3.0.0, 1.4.0, 1.2.0(6.x·7.x 지원 발표 없음, 보강 때 재확인) | ✅ |
 | Security Hub v5.0.0 컨트롤 수·대응 | 40개. CloudWatch.1~14는 manual check. S3.22/S3.23은 v5.0.0 항목 번호 없음 | ✅ |
 | Security Hub v5.0.0 지원 발표일 | 2025-10-16 | ✅ (AWS What's New 원문 "Posted on: Oct 16, 2025") |
 | LocalStack Community 저장소 | Apache-2.0(LICENSE.txt. API는 NOASSERTION), 아카이브, 마지막 push 2026-03-23, v4.14.0(2026-02-26) | ✅ GitHub API |
@@ -787,7 +787,7 @@ aws-baseline-tests/
 | Trivy, cfn-guard, Cloud Custodian, Steampipe AWS compliance mod | Apache-2.0 | ✅ |
 | ScoutSuite | GPL-2.0, 마지막 릴리스 2024-05 | ✅ |
 | Terrascan | 아카이브 | ✅ |
-| AWS Config CIS 적합성 팩 | v1.4 Level 2 문서 존재 | 🔶 (최신 버전 대응 ⚠️) |
+| AWS Config CIS 적합성 팩 | 문서 샘플 목록은 v1.4 Level 1·2만. awslabs 저장소에 v1.3과 버전 없는 파일 | ✅ (최신 CIS 대응 팩 없음) |
 | 학술 선행 연구 | 조사하지 않음 | ⚠️ 미확인 |
 | CIS 항목 번호·자체 요약의 MIT 배포 허용 범위 | — | ⚖️ |
 | Prowler 매핑 파일 속 CIS 본문의 권리 | — | ⚖️ |
