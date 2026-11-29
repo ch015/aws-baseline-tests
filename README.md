@@ -27,17 +27,19 @@ uv run abt run experiments/v0.1-static.yaml      # 샘플 실행 → results/<ru
 
 샘플 실행은 `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `manifest.json`을 남깁니다. `run_id`는 결과를 바꿀 수 있는 입력 전체의 해시입니다: 실험 파일, 카탈로그, 스키마, 정답(`expected.yaml`), fixture plan 잠금, 정책, 도구 대응표, `abt` 코드, Python 버전, 실제로 실행한 OPA 바이너리의 SHA-256과 버전, (사용 시) Checkov 버전. 목록과 값은 `manifest.json`의 `inputs`에 남습니다. OPA 바이너리는 사용할 때마다 `tools.lock.json`과 대조합니다. 같은 입력이면 `report.md`, `scores.json`, `verdicts.jsonl`이 바이트 단위로 같습니다. 같은 `run_id` 디렉터리가 이미 있는데 내용이 다르면 덮어쓰지 않고 실패합니다. `manifest.json`만 시각과 git 상태 때문에 달라집니다.
 
-샘플 출력 일부(2026-11-29, Checkov 포함 실행):
+샘플 출력 일부(2026-11-29, Checkov 포함 실행, 설계 구현 검토 반영 후). 도구마다 대응 검사가 있는 항목만 채점합니다. 대응 검사가 없는 항목은 실패로 세지 않고 `not covered`로 따로 적습니다.
 
-| tool | \|Q_v\| | VC | macro VDR [bootstrap 95%] | macro FPR |
-|---|---|---|---|---|
-| ours-static | 11 | 0.82 (9/11) [0.52, 0.95] | 0.94 [0.85, 1.00] | 0.00 |
-| b0-always-fail | 11 | 0.00 (0/11) [0.00, 0.26] | 1.00 [1.00, 1.00] | 1.00 |
-| b0-always-pass | 11 | 0.00 (0/11) [0.00, 0.26] | 0.00 [0.00, 0.00] | 0.00 |
-| b1-checkov-narrow | 11 | 0.73 (8/11) [0.43, 0.90] | 0.79 [0.55, 1.00] | 0.00 |
-| b1-checkov-broad | 11 | 0.55 (6/11) [0.28, 0.79] | 0.82 [0.55, 1.00] | 0.14 |
+| tool | \|Q_v\| | not covered | VC | macro VDR [bootstrap 95%] | macro FPR |
+|---|---|---|---|---|---|
+| ours-static | 11 | 0 | 0.91 (10/11) [0.62, 0.98] | 0.97 [0.91, 1.00] | 0.00 |
+| b0-always-fail | 11 | 0 | 0.00 (0/11) [0.00, 0.26] | 1.00 [1.00, 1.00] | 1.00 |
+| b0-always-pass | 11 | 0 | 0.00 (0/11) [0.00, 0.26] | 0.00 [0.00, 0.00] | 0.00 |
+| b1-checkov-narrow | 9 | 2 (2.16, 3.1.1) | 0.56 (5/9) [0.27, 0.81] | 0.87 [0.77, 0.96] | 0.00 |
+| b1-checkov-broad | 9 | 2 (2.16, 3.1.1) | 0.44 (4/9) [0.19, 0.73] | 0.91 [0.81, 1.00] | 0.14 |
 
-이 수치는 **작은 합성 fixture(45개)와 1인 작성 분류에서 나온 예비 결과**입니다. 항목당 위반 변이체가 3개뿐이라 신뢰구간이 넓습니다(`prereg/v0.1.md`). 도구 우열의 근거로 쓰지 마세요.
+도구를 서로 비교할 때는 보고서의 "common item set" 표(모든 도구가 대응 검사를 가진 9개 항목)와 항목 단위 쌍체 비교(부트스트랩 구간, 부호 검정, Holm 보정)를 봅니다. 9개 항목에서 ours-static과 Checkov narrow의 VDR 차이는 0.09 [−0.05, 0.22], 부호 검정 p=0.375(Holm 보정 후 1.0)로, 차이가 있다고 말할 수 없습니다.
+
+이 수치는 **작은 합성 fixture(52개)와 1인 작성 분류에서 나온 예비 결과**입니다. 항목당 위반 변이체가 3~6개라 신뢰구간이 넓습니다(`prereg/v0.1.md`). fixture와 정책을 같은 작성자가 LLM 보조로 만들었으므로 ours-static에 유리할 수 있습니다([DESIGN.md §12](DESIGN.md#12-위험-한계-타당성-위협)). 도구 우열의 근거로 쓰지 마세요.
 
 ### Checkov 기준선(B1, 선택)
 
@@ -46,7 +48,7 @@ uv sync --frozen --extra checkov
 uv run abt run experiments/v0.1-static.yaml --with-checkov
 ```
 
-Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환경에서 실행합니다. 개발 환경에서는 외부 네트워크 연결을 막은 상태에서도 끝까지 실행되는 것을 확인했습니다. Checkov 검사 ID와 CIS 항목의 대응은 연구자가 만든 [specs/tool-maps/checkov.yaml](specs/tool-maps/checkov.yaml)입니다(정책보다 먼저 커밋).
+Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환경에서 실행합니다. Checkov가 실패하면(종료 코드 2 이상, JSON이 아닌 출력) 해당 항목은 `na`가 아니라 `error`로 기록되고 보고서의 Errors 절에 원인이 남습니다. 네트워크 없이 끝까지 실행되는지는 CI의 `checkov-baseline` job이 [scripts/offline-checkov.sh](scripts/offline-checkov.sh)로 확인합니다(`docker run --network none`, 외부 연결 실패를 먼저 확인). 이 스크립트는 아직 CI에서 한 번도 돌지 않았습니다. 개발 환경에서는 macOS 네트워크 차단 샌드박스로 같은 실행을 확인했습니다. Checkov 검사 ID와 CIS 항목의 대응은 연구자가 만든 [specs/tool-maps/checkov.yaml](specs/tool-maps/checkov.yaml)입니다(정책보다 먼저 커밋).
 
 ### 네트워크가 필요한 단계 (테스트와 분리)
 
@@ -56,6 +58,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 | `uv run abt tools fetch [--with-tofu]` | OPA v1.23.0, (선택) OpenTofu v1.13.10 | `tools.lock.json`의 SHA-256. 다르면 거부 |
 | `uv run abt fixtures plan` | 첫 `tofu init` 때 AWS provider 6.74.0 | `fixtures/_provider/.terraform.lock.hcl`의 해시 |
 | `uv run abt catalog crosscheck` | Prowler 5.53.0의 CIS 7.0 매핑 | 고정 커밋 URL + SHA-256 |
+| `uv run abt check-cis-text --fetch-prowler-reference` | 같은 파일(CIS 문구 검사의 참조로 씀. `.work/`에만 저장, 커밋하지 않음) | 고정 커밋 URL + SHA-256 |
 
 `abt fixtures plan`은 fixture를 고쳤을 때만 필요합니다. 생성된 `plan.json`은 커밋돼 있고, `abt fixtures verify`(오프라인)가 입력 해시와 맞는지 확인합니다. plan 단계는 가짜 자격 증명과 닫힌 루프백 포트(`127.0.0.1:9`) endpoint를 쓰므로 AWS에 닿지 않습니다.
 
@@ -63,14 +66,14 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 **되는 것**
 - G0 카탈로그: CIS 7.0.0 전 70개 항목. 분류는 1인 초안(`review_status: draft`)이고, 4개는 주제를 확인하지 못해 미분류입니다. 버전 선택 근거는 [specs/cis/VERSION](specs/cis/VERSION)에 있습니다.
-- 정적 정책(OPA Rego v1) 11개 항목: IAM 2.8, 2.9, 2.13, 2.14, 2.16, Storage 3.1.1, 3.1.4, 3.2.1, 3.2.2, 3.2.3, 3.3.1. `opa test` 36건.
-- 합성 fixture 45개: 준수 12개, 단일 위반 변이체 33개. 모든 항목이 최소 수량(위반 3개, 준수 2개)을 채웁니다. 변이체의 영향 항목 집합은 plan diff로 자동 계산하고, 사람이 검토한 `expected.yaml`과 대조합니다.
-- 채점: VDR, FPR, Abstain, error→fail 민감도, Q_v, VC, Wilson 구간, 항목 군집 부트스트랩. 카탈로그 기준 DeclarativeCoverage와 S-state 비율.
+- 정적 정책(OPA Rego v1) 11개 항목: IAM 2.8, 2.9, 2.13, 2.14, 2.16, Storage 3.1.1, 3.1.4, 3.2.1, 3.2.2, 3.2.3, 3.3.1. `opa test` 52건. 2.14는 provider 스키마에서 뽑은 IAM 정책 연결 경로 13개([specs/provider/](specs/provider/))를 모두 봅니다.
+- 합성 fixture 52개: 준수 14개, 단일 위반 변이체 38개. 모든 항목이 최소 수량(위반 3개, 준수 2개)을 채웁니다. 변이체의 영향 항목 집합은 plan diff로 자동 계산하고, 사람이 검토한 `expected.yaml`과 대조합니다. 검토되지 않은 후보 항목이 있으면 `abt run`이 멈춥니다.
+- 채점: VDR, FPR, Abstain, VDR·FPR의 error→fail 민감도, Q_v(도구별, 공통), VC, VC^0.9, micro 평균, VDR_multi, Wilson 구간, 항목 군집 부트스트랩(10,000회), 도구 간 쌍체 차이와 부호 검정(Holm 보정). 카탈로그 기준 DeclarativeCoverage와 S-state 비율(partial 0.5 가중, 섹션·Level별 분해). 판정 규칙은 손 계산 단위 테스트와 골든 `scores.json`으로 고정합니다.
 - 기준선: B0(항상 pass/fail), B1 Checkov(선택).
-- CIS 문구 검사 `abt check-cis-text`: 사용자 로컬의 CIS 참조 텍스트와 12단어 연속 일치를 찾습니다. 참조가 없으면 건너뜁니다.
+- CIS 문구 검사 `abt check-cis-text`: CIS 참조 텍스트와 12단어 연속 일치를 찾습니다. CI는 고정된 Prowler 매핑의 CIS 필드를 참조로 내려받아 실제로 검사합니다(현재 0건).
 - CI(`.github/workflows/ci.yml`): 비밀값이 필요 없는 job만 있습니다. lint, 검증, 테스트, 두 번 실행 비교, Checkov job.
 
-**알려진 측정 결과(정적 검사의 한계)**: plan 시점에 값이 정해지지 않아 ours-static이 `na`를 낸 경우가 5건입니다. 생략된 `password_reuse_prevention`(2.9), 생략된 EFS `encrypted`(3.3.1), Aurora 인스턴스의 `publicly_accessible` 기본값(3.2.3, 2건), 리소스에 의존하는 `aws_iam_policy_document` 데이터 소스(3.1.1)입니다. 테스트가 이 목록을 고정해 변화가 생기면 알립니다.
+**알려진 측정 결과**: ours-static이 정답과 다른 판정은 1건입니다. 생략된 EFS `encrypted`(3.3.1)는 AWS 문서에 기본값이 없어 정적으로 판정할 수 없으므로 `na`입니다. 이전 판에서 "정적 검사의 한계"로 보고한 나머지 4건은 정책이 판정하지 않았던 것이었습니다(정적으로 판정 가능). 지금은 설정에서 생략된 속성을 문서화된 AWS 기본값으로 판정하고, 데이터 소스로 만든 정책 문서는 그 설정식으로 판정합니다. 테스트는 불일치를 "정적 판정 불가"와 "정책 미구현"(strict xfail)으로 나눠 고정합니다.
 
 **안 되는 것(미구현)**
 - 에뮬레이터 런타임 테스트, 백엔드 A/B/C, Deploy Success·Attribute Support·Agreement(v0.2). 그래서 `E` 분류는 측정되지 않은 초안이고, RAC는 S-state만 셉니다.
@@ -80,6 +83,8 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 - 사전 등록 서명 태그 `prereg-v0.1`. 초안만 [prereg/v0.1.md](prereg/v0.1.md)에 있고, 태그는 소유자가 서명해 만듭니다.
 - 분류와 Checkov 대응표의 2인 독립 작성·κ(v0.4), CIS PDF 원문 대조.
 - 모듈(`child_modules`) 안의 참조 해석, `count`/`for_each` 주소 정규화.
+- 픽스처 단위 McNemar 검정(설계상 참고용 보조), 백엔드·계보별 분해(런타임이 없음).
+- fixture가 정책보다 먼저 작성됐다는 것의 증명. 커밋 순서만 있고, 공개 시점 분리는 다음 항목부터 적용합니다([DESIGN.md §5.5](DESIGN.md#55-정답-검증)).
 - v0.1에는 LLM이나 클라우드를 호출하는 기능이 없습니다. 그래서 비밀값과 `.env`가 필요 없습니다(`.env`는 `.gitignore`에 있음).
 
 ## 무엇을 측정하나
@@ -155,7 +160,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 ## 생성 AI 사용 공개
 
-이 저장소의 설계 문서는 LLM(Anthropic Claude)의 보조를 받아 작성했습니다. 사실 관계는 1차 출처로 확인했습니다. 판정에는 LLM을 쓰지 않습니다. 앞으로의 작성 규칙과 작성 보조 비용 추정은 [DESIGN.md §3.4](DESIGN.md#34-생성-ai-보조-작성-정책)에 있습니다.
+이 저장소의 설계 문서와 v0.1 코드, 정책, fixture는 LLM(Anthropic Claude)의 보조를 받아 작성했습니다. 커밋별 기록은 [docs/ai-use.md](docs/ai-use.md)에 있습니다. 사실 관계는 1차 출처로 확인했습니다. 판정에는 LLM을 쓰지 않습니다. 작성 규칙과 작성 보조 비용 추정은 [DESIGN.md §3.4](DESIGN.md#34-생성-ai-보조-작성-정책)에 있습니다.
 
 ## 로드맵
 

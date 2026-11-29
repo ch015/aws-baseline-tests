@@ -15,9 +15,13 @@ writing) and §4.4 (licensing) first. The short version:
    its `expected.yaml` in a commit before the policy change it tests. Regenerate
    plans with `uv run abt tools fetch --with-tofu && uv run abt fixtures plan --only <family>/`.
    A human must review every `expected.yaml`; the affected-item check
-   (`tests/test_fixtures.py`) must pass.
-4. **AI assistance.** If an LLM helped, add a trailer `AI-Assisted: <model-id>, <date>`
-   to the commit. Expected verdicts and catalog classes are always decided by a person.
+   (`tests/test_fixtures.py`) must pass. Commit order alone does not prove the fixture
+   came first: push the fixture commit before writing the policy (DESIGN §5.5). Before
+   writing mutants, list every provider resource/attribute that can produce the same
+   violation (see `specs/provider/`).
+4. **AI assistance.** If an LLM helped, add a row to `docs/ai-use.md` (model id, date,
+   what it produced). Commits carry no trailers. Expected verdicts and catalog classes
+   are always decided by a person.
 5. **No secrets, no real accounts.** Nothing in this repository needs credentials.
    Never add real account IDs, keys or `.env` files.
 6. Run `uv run ruff check src tests` and `uv run pytest` before opening a PR.
