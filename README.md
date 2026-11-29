@@ -25,7 +25,7 @@ uv run abt run experiments/v0.1-static.yaml      # 샘플 실행 → results/<ru
 
 `make setup`, `make test`, `make sample`은 위 명령을 그대로 감싼 것입니다.
 
-샘플 실행은 `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `manifest.json`을 남깁니다. `run_id`는 입력(실험 파일, 카탈로그, 정책, fixture 잠금, 도구 버전)의 해시입니다. 같은 입력이면 `report.md`, `scores.json`, `verdicts.jsonl`이 바이트 단위로 같습니다. `manifest.json`만 시각 정보 때문에 달라집니다.
+샘플 실행은 `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `manifest.json`을 남깁니다. `run_id`는 결과를 바꿀 수 있는 입력 전체의 해시입니다: 실험 파일, 카탈로그, 스키마, 정답(`expected.yaml`), fixture plan 잠금, 정책, 도구 대응표, `abt` 코드, Python 버전, 실제로 실행한 OPA 바이너리의 SHA-256과 버전, (사용 시) Checkov 버전. 목록과 값은 `manifest.json`의 `inputs`에 남습니다. OPA 바이너리는 사용할 때마다 `tools.lock.json`과 대조합니다. 같은 입력이면 `report.md`, `scores.json`, `verdicts.jsonl`이 바이트 단위로 같습니다. 같은 `run_id` 디렉터리가 이미 있는데 내용이 다르면 덮어쓰지 않고 실패합니다. `manifest.json`만 시각과 git 상태 때문에 달라집니다.
 
 샘플 출력 일부(2026-11-29, Checkov 포함 실행):
 

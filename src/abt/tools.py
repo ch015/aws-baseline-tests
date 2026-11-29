@@ -50,12 +50,28 @@ def tool_path(name: str) -> Path:
     return TOOLS_DIR / name
 
 
+_VERIFIED: dict[Path, tuple[float, int]] = {}
+
+
 def find_tool(name: str) -> Path | None:
-    """Return the pinned binary if it was fetched and still matches the lock."""
+    """Return the fetched binary, or None if it was never fetched.
+
+    The binary's SHA-256 is checked against tools.lock.json before it is returned
+    (once per process per file state). A mismatch raises ChecksumError.
+    """
     path = tool_path(name)
-    marker = TOOLS_DIR / f"{name}.sha256"
-    if not path.is_file() or not marker.is_file():
+    if not path.is_file():
         return None
+    expected = load_lock()[name]["platforms"][platform_key()]["sha256"]
+    st = path.stat()
+    if _VERIFIED.get(path) != (st.st_mtime, st.st_size):
+        actual = sha256_file(path)
+        if actual != expected:
+            raise ChecksumError(
+                f"{path}: sha256 {actual} does not match tools.lock.json ({expected}); "
+                "run `abt tools fetch` again"
+            )
+        _VERIFIED[path] = (st.st_mtime, st.st_size)
     return path
 
 
