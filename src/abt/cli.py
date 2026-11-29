@@ -38,6 +38,55 @@ def _cmd_catalog_crosscheck(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _cmd_fixtures_plan(args: argparse.Namespace) -> int:
+    from .iac import plan_all
+
+    lock = plan_all(only=args.only)
+    print(f"plans.lock.json: {len(lock['fixtures'])} fixtures")
+    return 0
+
+
+def _cmd_fixtures_verify(args: argparse.Namespace) -> int:
+    from .iac import verify_plans
+
+    problems = verify_plans()
+    for line in problems:
+        print(line)
+    print("fixtures ok" if not problems else f"{len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .run import run_experiment
+
+    extra = ["b1-checkov-narrow", "b1-checkov-broad"] if args.with_checkov else []
+    outdir = run_experiment(Path(args.experiment), extra_tools=extra)
+    print((outdir / "report.md").read_text())
+    print(f"results: {outdir}")
+    return 0
+
+
+def _cmd_check_cis_text(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .ngram import find_overlaps, reference_texts, repo_files
+    from .paths import ROOT
+
+    ref = Path(args.reference)
+    if not ref.exists():
+        print(f"skipped: no CIS reference at {ref} (it is local-only and never committed)")
+        return 0
+    targets = {str(p.relative_to(ROOT)): p.read_text(encoding="utf-8", errors="ignore")
+               for p in repo_files(ROOT)}
+    hits = find_overlaps(reference_texts(ref), targets, n=args.n)
+    for name, gram in hits:
+        print(f"{name}: '{gram}'")
+    print(f"checked {len(targets)} files against {ref}: {len(hits)} overlap(s) of {args.n}+ words")
+    return 1 if hits else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="abt", description=__doc__)
     parser.add_argument("--version", action="version", version=f"abt {__version__}")
@@ -57,6 +106,29 @@ def build_parser() -> argparse.ArgumentParser:
     catalog_sub.add_parser(
         "crosscheck", help="(network) compare ids/flags with the pinned Prowler 5.53.0 mapping"
     ).set_defaults(func=_cmd_catalog_crosscheck)
+
+    fixtures = sub.add_parser("fixtures", help="G1/G2 fixtures")
+    fixtures_sub = fixtures.add_subparsers(dest="fixtures_command", required=True)
+    plan = fixtures_sub.add_parser(
+        "plan", help="(network on first run) regenerate plan.json with the pinned OpenTofu and provider"
+    )
+    plan.add_argument("--only", help="fixture id prefix, e.g. s3/ or rds/baseline")
+    plan.set_defaults(func=_cmd_fixtures_plan)
+    fixtures_sub.add_parser(
+        "verify", help="(offline) check committed plan.json files against their inputs"
+    ).set_defaults(func=_cmd_fixtures_verify)
+
+    run = sub.add_parser("run", help="evaluate fixtures and write results/<run_id>/")
+    run.add_argument("experiment", help="experiment file, e.g. experiments/v0.1-static.yaml")
+    run.add_argument("--with-checkov", action="store_true",
+                     help="also run the B1 Checkov baseline (needs `uv sync --extra checkov`)")
+    run.set_defaults(func=_cmd_run)
+
+    cis = sub.add_parser("check-cis-text", help="fail if repository text repeats CIS reference text")
+    cis.add_argument("--reference", default="cis-reference",
+                     help="local CIS reference file or directory (default: cis-reference/)")
+    cis.add_argument("--n", type=int, default=12, help="consecutive words that count as a match")
+    cis.set_defaults(func=_cmd_check_cis_text)
     return parser
 
 

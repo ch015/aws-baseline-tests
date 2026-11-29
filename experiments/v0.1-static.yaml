@@ -1,0 +1,10 @@
+# v0.1 static experiment: ours-static (Rego/OPA) and the B0 sanity baselines on the
+# committed plan JSON fixtures. Offline. Add `--with-checkov` for the B1 baseline.
+name: v0.1-static
+cis_version: 7.0.0
+seed: 20261129
+bootstrap_resamples: 2000
+tools:
+  - ours-static
+  - b0-always-fail
+  - b0-always-pass
