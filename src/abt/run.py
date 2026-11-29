@@ -131,6 +131,7 @@ def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = 
         for f in fixtures:
             verdicts.extend(runner.evaluate(f, items))
     verdicts.sort(key=lambda r: (r["tool"], r["fixture_id"], r["cis_id"]))
+    errors = {tool: runner.error_log for tool, runner in runners.items() if runner.error_log}
 
     sets = item_sets(catalog, fixtures, impacts)
     seed, resamples = int(exp["seed"]), int(exp.get("bootstrap_resamples", 2000))
@@ -147,6 +148,7 @@ def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = 
         },
         "affected_items": {fid: sorted(imp.affected) for fid, imp in sorted(impacts.items())},
         "fixture_problems": fixture_problems,
+        "errors": errors,
         "coverage": coverage(catalog),
         "accuracy": {t: accuracy(catalog, sets, verdicts, t, seed=seed, resamples=resamples) for t in tools},
     }

@@ -10,6 +10,18 @@ def _fmt(r: dict) -> str:
     return f"{r['value']:.2f} ({r['k']}/{r['n']})" + (f" [{ci[0]:.2f}, {ci[1]:.2f}]" if ci else "")
 
 
+def error_section(errors: dict[str, list[dict]]) -> list[str]:
+    """Tool failures behind `error` verdicts. Full stderr is under .work/<tool>-errors/."""
+    if not errors:
+        return []
+    lines = ["", "## Errors", "", "| tool | fixture | exit | stderr (first 300 chars) |", "|---|---|---|---|"]
+    for tool, entries in sorted(errors.items()):
+        for e in entries:
+            text = e["stderr"].replace("|", "\\|")
+            lines.append(f"| {tool} | {e['fixture_id']} | {e['returncode']} | {text} |")
+    return lines
+
+
 def render(scores: dict) -> str:
     cov = scores["coverage"]
     lines = [
@@ -50,6 +62,7 @@ def render(scores: dict) -> str:
             missed = ", ".join(it["missed"]) or ""
             lines.append(f"| {q} | {tool} | {it['N']} | {it['P']} | {_fmt(it['VDR'])} | "
                          f"{_fmt(it['FPR'])} | {_fmt(it['Abstain'])} | {missed} |")
+    lines += error_section(scores.get("errors", {}))
     if scores["fixture_problems"]:
         lines += ["", "## Fixture problems", ""] + [f"- {p}" for p in scores["fixture_problems"]]
     lines.append("")
