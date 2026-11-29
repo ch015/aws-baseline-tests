@@ -1,0 +1,33 @@
+aws-baseline-tests
+Copyright (c) 2026 CH015
+Licensed under the MIT License (see LICENSE).
+
+This repository contains no CIS Benchmark text. CIS AWS Foundations Benchmark is a
+work of the Center for Internet Security; its free PDF is offered for non-commercial
+use and CIS terms link it to CC BY-NC-SA 4.0. Item numbers and this project's own
+short summaries are used to identify items.
+
+Third-party material committed in this repository
+-------------------------------------------------
+1. specs/cis/v7.0.0/*.yaml, fields `id`, `section`, `profile`, `cis_assessment`,
+   `prowler_checks`: facts and check identifiers taken from
+   prowler-cloud/prowler, file prowler/compliance/aws/cis_7.0_aws.json at commit
+   4e3e5b3ae31df7f6cd6d7e0c7eba0ae09c1d0b21 (tag 5.53.0), Apache License 2.0,
+   Copyright Prowler contributors. No other field of that file is copied.
+   `abt catalog crosscheck` re-downloads it and checks SHA-256
+   c50f0aaed3caf4bd9df74b1a8f899862b087016b2a38cfbf3664bc290ba30bd6.
+2. specs/tool-maps/checkov.yaml: Checkov check identifiers (bridgecrewio/checkov
+   3.4.11, Apache License 2.0). Only identifiers are used; the mapping to CIS items
+   is this project's own work.
+3. fixtures/_provider/.terraform.lock.hcl: provider hashes recorded by OpenTofu for
+   hashicorp/aws 6.74.0 (MPL-2.0) from registry.opentofu.org.
+4. fixtures/*/*/plan.json: output of OpenTofu v1.13.10 (MPL-2.0) with the AWS provider
+   6.74.0 (MPL-2.0) for this project's own synthetic configurations. They describe
+   fake resources only; nothing was applied to any account.
+
+Downloaded at setup, not redistributed
+--------------------------------------
+- OPA v1.23.0 (Apache-2.0), OpenTofu v1.13.10 (MPL-2.0, optional): tools.lock.json,
+  SHA-256 checked, stored in .tools/ (gitignored).
+- Python packages pinned in uv.lock, each under its own license; Checkov 3.4.11
+  (Apache-2.0) only with the optional `checkov` extra.

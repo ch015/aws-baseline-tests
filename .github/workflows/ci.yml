@@ -1,0 +1,65 @@
+# CI needs no secrets: every job runs on committed fixtures with pinned tools.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (uv.lock) and fetch OPA (SHA-256 checked)
+        run: |
+          uv sync --frozen
+          uv run abt tools fetch
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Validate catalog and fixtures (offline)
+        run: |
+          uv run abt catalog validate
+          uv run abt fixtures verify
+      - name: Tests
+        run: uv run pytest
+      - name: Sample run twice and compare
+        run: |
+          uv run abt run experiments/v0.1-static.yaml > /dev/null
+          cp -r results /tmp/first
+          rm -rf results
+          uv run abt run experiments/v0.1-static.yaml > /dev/null
+          for f in scores.json report.md verdicts.jsonl; do cmp results/*/$f /tmp/first/*/$f; done
+      - name: CIS phrase check (skips when no local reference)
+        run: uv run abt check-cis-text
+
+  checkov-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Install with the optional Checkov extra
+        run: |
+          uv sync --frozen --extra checkov
+          uv run abt tools fetch
+      - name: Checkov integration test and B1 run
+        run: |
+          uv run pytest -m checkov
+          uv run abt run experiments/v0.1-static.yaml --with-checkov
