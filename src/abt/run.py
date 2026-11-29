@@ -20,7 +20,7 @@ from .impact import compute_impacts
 from .paths import FIXTURES_DIR, POLICIES_DIR, RESULTS_DIR, ROOT, SPECS_DIR
 from .report import render
 from .runners import CheckovRunner, ConstantRunner, OpaRunner
-from .scoring import accuracy, coverage, item_sets
+from .scoring import score_all
 from .tools import find_tool, sha256_file
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -133,25 +133,11 @@ def run_experiment(path: Path, *, extra_tools: list[str] = (), out_root: Path = 
     verdicts.sort(key=lambda r: (r["tool"], r["fixture_id"], r["cis_id"]))
     errors = {tool: runner.error_log for tool, runner in runners.items() if runner.error_log}
 
-    sets = item_sets(catalog, fixtures, impacts)
-    seed, resamples = int(exp["seed"]), int(exp.get("bootstrap_resamples", 2000))
-    scores = {
-        "experiment": exp["name"],
-        "run_id": run_id,
-        "cis_version": exp["cis_version"],
-        "tools": tools,
-        "fixtures": {
-            "total": len(fixtures),
-            "compliant": sum(1 for f in fixtures if f.kind == "compliant"),
-            "mutant": sum(1 for f in fixtures if f.kind == "mutant"),
-            "multi_violation": len(sets.multi),
-        },
-        "affected_items": {fid: sorted(imp.affected) for fid, imp in sorted(impacts.items())},
-        "fixture_problems": fixture_problems,
-        "errors": errors,
-        "coverage": coverage(catalog),
-        "accuracy": {t: accuracy(catalog, sets, verdicts, t, seed=seed, resamples=resamples) for t in tools},
-    }
+    covered = {tool: runner.covered_items(items) for tool, runner in runners.items()}
+    scores = score_all(
+        exp=exp, run_id=run_id, tools=tools, catalog=catalog, fixtures=fixtures, impacts=impacts,
+        verdicts=verdicts, covered=covered, fixture_problems=fixture_problems, errors=errors,
+    )
     verdict_lines = "".join(json.dumps({"run_id": run_id, **rec}, sort_keys=True) + "\n" for rec in verdicts)
     _write_outputs(outdir, {
         "verdicts.jsonl": verdict_lines,

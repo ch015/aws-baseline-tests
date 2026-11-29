@@ -3,7 +3,7 @@
 name: v0.1-static
 cis_version: 7.0.0
 seed: 20261129
-bootstrap_resamples: 2000
+bootstrap_resamples: 10000
 tools:
   - ours-static
   - b0-always-fail

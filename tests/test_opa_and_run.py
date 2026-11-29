@@ -63,7 +63,10 @@ def test_verdict_records_are_whitelisted(opa_path, tmp_path):
 def test_checkov_baseline_runs_offline(opa_path, checkov_available, tmp_path):
     out = run_experiment(ROOT / "experiments" / "v0.1-static.yaml",
                          extra_tools=["b1-checkov-narrow"], out_root=tmp_path)
-    acc = json.loads((out / "scores.json").read_text())["accuracy"]["b1-checkov-narrow"]
-    # Researcher map has no Checkov check for these items (specs/tool-maps/checkov.yaml).
-    assert acc["items"]["2.16"]["VDR"]["value"] == 0.0
-    assert acc["items"]["3.1.1"]["VDR"]["value"] == 0.0
+    scores = json.loads((out / "scores.json").read_text())
+    acc = scores["accuracy"]["b1-checkov-narrow"]
+    # Researcher map has no Checkov check for these items: reported, not scored (review M-01).
+    assert acc["not_covered"] == ["2.16", "3.1.1"]
+    assert "2.16" not in acc["Q_v"] and "3.1.1" not in acc["Q_v"]
+    assert "2.16" not in scores["common_Q_v"]
+    assert scores["errors"] == {}

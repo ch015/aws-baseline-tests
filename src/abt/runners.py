@@ -60,6 +60,9 @@ class OpaRunner:
         self.policies_dir = policies_dir
         self.error_log: list[dict] = []
 
+    def covered_items(self, items: list[str]) -> set[str]:
+        return set(items)
+
     def evaluate(self, fixture: Fixture, items: list[str]) -> list[dict]:
         cmd = [
             str(self.opa), "eval", "--format", "json",
@@ -95,6 +98,9 @@ class ConstantRunner:
         self.verdict = verdict
         self.name = f"b0-always-{verdict}"
         self.error_log: list[dict] = []
+
+    def covered_items(self, items: list[str]) -> set[str]:
+        return set(items)
 
     def evaluate(self, fixture: Fixture, items: list[str]) -> list[dict]:
         return [record(fixture.id, q, self.name, self.verdict) for q in items]
@@ -140,6 +146,10 @@ class CheckovRunner:
         self.map = load_tool_map("checkov")["items"]
         self._cache: dict[str, list | None] = {}
         self.error_log: list[dict] = []
+
+    def covered_items(self, items: list[str]) -> set[str]:
+        """Items with at least one mapped check; the rest are `not covered` (review M-01)."""
+        return {q for q in items if self.map.get(q, {}).get(self.scope)}
 
     def raw(self, fixture: Fixture) -> list[tuple[str, str, str]] | None:
         """Parsed results, or None when Checkov failed (exit code > 1 or unreadable output)."""
