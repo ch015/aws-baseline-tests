@@ -452,7 +452,7 @@ $$\text{DriftDetectionRate}_t = \frac{|\{x \in G3 : v_t(x,q_x) = \text{fail}\}|}
 - 표본 단위: 픽스처는 항목 안에 군집되어 있어 서로 독립이 아니다. 그래서 **주 분석 단위는 항목**이다.
 - 비율 지표(VC, RAC, ClaimPrecision 등 항목 수 기반)에는 **Wilson 95% CI**를 붙인다.
 - 도구 간 주 비교에는 항목 단위 쌍체 차이(예: VDR_t1(q) − VDR_t2(q))의 **항목 클러스터 부트스트랩 95% CI**(10,000회, 시드 고정)를 쓰고, 보조로 **부호 검정**을 쓴다. 픽스처 단위 **McNemar 검정**은 독립성 가정이 깨지므로 참고용 보조로만 보고한다.
-- **검정력에 관한 사전 서술**: |Q_v|가 30~50개 규모라고 보면, 항목 단위 비율 차이 0.10을 95% CI로 구분하기는 어렵다(Wilson 반폭이 대략 0.13~0.17. 추정치이며 ⚠️ v0.1에서 실제 |Q_v|로 다시 계산한다). 그래서 H2는 "CI 하한 > 0"이라는 약한 기준으로 판정하고, 효과 크기는 점추정과 CI로 보고한다. 표본이 부족하다는 점을 결과에 명시한다.
+- **검정력에 관한 사전 서술**: |Q_v|가 30~50개 규모라고 보면, 항목 단위 비율 차이 0.10을 95% CI로 구분하기는 어렵다(p=0.5일 때 95% Wilson 반폭은 n=30에서 0.169, n=40에서 0.148, n=50에서 0.134다. 계산은 확인했다 ✅. 입력인 |Q_v| 규모가 가정이므로 ⚠️ v0.1에서 실제 |Q_v|로 다시 계산한다). 그래서 H2는 "CI 하한 > 0"이라는 약한 기준으로 판정하고, 효과 크기는 점추정과 CI로 보고한다. 표본이 부족하다는 점을 결과에 명시한다.
 - 주요 비교가 여러 개면 Holm 보정을 한다.
 - 모든 지표를 섹션별, Level별, 백엔드별, 계보별로 분해해 보고한다.
 
@@ -505,7 +505,7 @@ A는 `localstack-core/localstack/services/providers.py@v4.14.0`, B는 `moto/` �
 | IAM | 혼합(`IamProvider` + Moto fallback. 액세스 키 생성·조회·`GetAccessKeyLastUsed`는 Moto) ✅ | 있음 | 있음(암호 정책, 자격 증명 보고서, 가상 MFA) ✅ | moto, floci (+일부 연산 localstack-native) |
 | STS | 대부분 Moto ✅ | 있음 | 있음 ✅ | moto, floci |
 | S3 | native(Moto 없음) ✅ | 있음 | 있음. MFA Delete 없음, 버킷 정책 평가는 기본 꺼짐 ✅ | localstack-native, moto, floci |
-| S3 Control(계정 수준 퍼블릭 액세스 차단) | 대부분 Moto(태그 연산만 native) ✅ | 있음 | ⚠️ 미확인 | moto(+floci ⚠️) |
+| S3 Control(계정 수준 퍼블릭 액세스 차단) | 대부분 Moto(태그 연산만 native) ✅ | 있음 | ⚠️ 미확인(v0.2 평가) | moto(+floci ⚠️) |
 | Config | 전부 Moto(빈 provider 클래스) ✅ | 있음 | 있음 ✅ | moto, floci |
 | KMS | native ✅ | 있음 | 있음(키 회전 포함) ✅ | localstack-native, moto, floci |
 | EC2(보안 그룹, NACL, flow log, EBS 기본 암호화, IMDSv2) | 대부분 Moto ✅ | 있음 | 있음 ✅ | moto, floci (+일부 연산 localstack-native) |
@@ -513,10 +513,10 @@ A는 `localstack-core/localstack/services/providers.py@v4.14.0`, B는 `moto/` �
 | CloudWatch(경보) | native(기본 v2) ✅ | 있음 | 있음 ✅ | localstack-native, moto, floci |
 | SNS | native ✅ | 있음 | 있음 ✅ | localstack-native, moto, floci |
 | **CloudTrail** | **없음** ✅ | 있음 | 있음 ✅ | moto, floci |
-| Security Hub | 없음 ✅ | 있음(범위 ⚠️) | 부분(컨트롤·finding 평가 없음) ✅ | moto(+floci 부분) |
+| Security Hub | 없음 ✅ | 있음(범위 ⚠️, v0.2 측정) | 부분(컨트롤·finding 평가 없음) ✅ | moto(+floci 부분) |
 | IAM Access Analyzer | 없음 ✅ | **없음**(모듈 없음) ✅ | 부분(analyzer CRUD, `ValidatePolicy`만. finding API 없음) ✅ | 사실상 없음 → `R` 후보 |
 | RDS, EFS | 없음 ✅ | 있음 | 있음 ✅ | moto, floci |
-| Organizations, Account | 없음 ✅ | 있음 | ⚠️ 미확인 | moto(+floci ⚠️) |
+| Organizations, Account | 없음 ✅ | 있음 | ⚠️ 미확인(v0.2 평가) | moto(+floci ⚠️) |
 
 이 표에서 나오는 설계 결과는 세 가지다.
 - CloudTrail·Config·EC2·IAM 항목은 A가 독립 계보를 보태지 못한다. 이 항목들의 E_strict는 **Floci가 v0.2 평가를 통과할 때만** 성립한다. Floci가 부적합하면 Logging 섹션 대부분이 E_lenient에 머문다(§15 열린 질문 4).
@@ -850,7 +850,7 @@ aws-baseline-tests/
 | CIS AWS Foundations 최신 버전(CIS 페이지 표시) | 7.1.0. CIS 월간 업데이트: 7.0.0은 2026-04 게시물, 7.1.0은 2026-11 게시물의 "Updated Last Month" 목록 | ✅ / 정확한 발표일 🔶(월 단위만. 일자는 PDF 표지로 v0.1에서 확인) |
 | CIS PDF 라이선스 | 벤치마크 페이지: "freely available in PDF format for non-commercial use". 약관 목차의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크 대상: `creativecommons.org/licenses/by-nc-sa/4.0/legalcode` | ✅ (링크 대상 기준) |
 | CIS 과거 버전 제공 방식 | 벤치마크 페이지: "Access a list of archived CIS Benchmarks in Workbench". WorkBench 벤치마크 페이지는 로그인으로 넘어감. `/unsupported-cis-benchmarks`(무로그인 PDF 목록)에는 AWS 없음. 현재 버전은 `learn.cisecurity.org/benchmarks` 등록 양식으로 제공 | ✅ / 7.0.0을 무료 WorkBench 계정으로 받을 수 있는지 ⚠️(계정 생성이 필요해 이번에 하지 않음. v0.1 첫 주) |
-| CIS 7.0 항목 수·섹션·비율·빈 Checks | 70개, 섹션 2~6, 34/36, 빈 Checks 4개(2.1.2, 2.1.3, 2.1.4, 6.8) | ✅ Prowler `cis_7.0_aws.json@5.53.0` / CIS PDF 대조 ⚠️ |
+| CIS 7.0 항목 수·섹션·비율·빈 Checks | 70개, 섹션 2~6, 34/36, 빈 Checks 4개(2.1.2, 2.1.3, 2.1.4, 6.8) | ✅ Prowler `cis_7.0_aws.json@5.53.0` / CIS PDF 대조 ⚠️(PDF 입수 후 v0.1) |
 | Prowler 매핑 파일의 CIS 본문 포함 | `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` | ✅ |
 | CIS 7.0 섹션 1의 성격 | Prowler 6.0·7.0 매핑과 Tenable 7.0.0 감사 목록 모두 2.x부터 시작. Security Hub 문서는 5.0.0까지만 대응(5.0에서는 섹션 1이 IAM) | ⚠️ 미확인(공개 1차 출처 없음. PDF 목차로 v0.1에서 확인) |
 | CIS 5.0 항목 수·비율 | 63개, 35/28 | ✅ Prowler 메타데이터 |
@@ -896,7 +896,7 @@ aws-baseline-tests/
 | Prowler 매핑 파일 속 CIS 본문의 권리 | — | ⚖️ |
 | Prowler 실행 결과에 CIS 문구 필드가 실리는지 | CIS compliance CSV 모델(`AWSCISModel`)에 RationaleStatement·RemediationProcedure·AuditProcedure 등 포함. CIS AWS는 OCSF compliance 출력 설정이 없음 | ✅ CSV / OCSF 경로 없음은 🔶 |
 | BUSL Terraform의 연구용 로컬 사용 | 일반적 해석상 허용 | ⚖️ |
-| 검정력 추정치(Wilson 반폭 0.13~0.17) | n=30~50, p≈0.5 가정 계산 | ⚠️ (v0.1에서 실제 \|Q_v\|로 재계산) |
+| 검정력 추정치(Wilson 반폭 0.134~0.169) | n=30/40/50, p=0.5, z=1.96으로 재계산: 0.169/0.148/0.134 | ✅ 계산 / 입력 \|Q_v\| 규모 ⚠️(G0 분류와 픽스처 수가 정해지는 v0.1에서 재계산) |
 | 실행 시간 추정(9~18시간) | 가정에 따른 계산 | ⚠️ (v0.2 실측) |
 | E6 1회 비용 추정(약 USD 5.04) | us-east-1 공식 요금 페이지·Price List API(게시 2026-11-25) 단가 × 가정 수량(§7.5) | ✅ 단가 / 금액은 추정(E6 첫 실행 실측으로 갱신) |
 | KMS 삭제 예약 키 요금 | KMS 요금 페이지: 삭제 예약된 고객 관리형 키는 무료 | ✅ (이전 초안의 "삭제 대기 중 비용 발생" 서술 정정) |
@@ -926,4 +926,4 @@ aws-baseline-tests/
 |---|---|---|
 | 2026-11-29 | v0 | 최초 초안 |
 | 2026-11-29 | v0.1 | 독립 검토 반영. blocker 2건, major 9건 해결. minor는 R-25(3) 저작권자 표기를 제외하고 반영. 세부 내용은 별도 보관한 검토 대응 기록 |
-| 2026-11-29 | v0.1.1 | 저작권자 표기를 소유자 확인으로 확정(§15). |
+| 2026-11-29 | v0.1.1 | 보강. 저작권자 표기를 소유자 확인으로 확정(§15). CIS·AWS 문서 사실 재확인(§4.1). 서비스별 구현 계보 표와 시간 조작·소스 빌드·도구 동작 확인(§4.2, §7.3, §9). 선행 연구 1차 조사(§4.3). E6와 LLM 보조 비용 추정(§7.5, §3.4). 남은 미확인 항목에 다음 확인 시점 기록(§14) |
