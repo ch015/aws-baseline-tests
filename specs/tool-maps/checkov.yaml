@@ -1,0 +1,55 @@
+# Researcher-made map: Checkov check id -> CIS AWS Foundations 7.0.0 item (DESIGN §6.2, rule 1-5).
+# Written and committed before the ours-static policies, from Checkov 3.4.11 `checkov --list`
+# names only (no Checkov code was read for this). Open-source Checkov ships no CIS AWS mapping.
+#
+# Criteria
+#   narrow: the check tests the same configuration attribute the CIS item names.
+#   broad : narrow + checks that test a closely related but wider/narrower property.
+# Aggregation per (fixture, item): fail if any mapped check FAILED on any resource;
+# pass if at least one mapped check PASSED and none failed; na if none ran.
+# Items with no mapped check are reported as "not covered", not as fail.
+tool: checkov
+tool_version: 3.4.11
+cis_version: 7.0.0
+author: CH015
+written_on: 2026-11-29
+second_author: null   # DESIGN §6.2 asks for two independent maps and kappa; pending (v0.4)
+items:
+  "2.8":
+    narrow: [CKV_AWS_10]
+    broad: [CKV_AWS_10]
+  "2.9":
+    narrow: [CKV_AWS_13]
+    broad: [CKV_AWS_13]
+    note: Checkov's reuse threshold is not stated in the check name; mapped by purpose
+  "2.13":
+    narrow: [CKV_AWS_40]
+    broad: [CKV_AWS_40]
+  "2.14":
+    narrow: [CKV_AWS_62, CKV_AWS_1, CKV_AWS_274]
+    broad: [CKV_AWS_62, CKV_AWS_1, CKV_AWS_274, CKV_AWS_355]
+    note: CKV_AWS_62/1 flag "*:*" policies whether attached or not; CIS targets attached ones
+  "2.16":
+    narrow: []
+    broad: []
+    note: no Checkov terraform check found for an instance profile on aws_instance
+  "3.1.1":
+    narrow: []
+    broad: []
+    note: no Checkov terraform check found for an aws:SecureTransport deny statement
+  "3.1.4":
+    narrow: [CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56]
+    broad: [CKV_AWS_53, CKV_AWS_54, CKV_AWS_55, CKV_AWS_56, CKV2_AWS_6]
+  "3.2.1":
+    narrow: [CKV_AWS_16, CKV_AWS_96]
+    broad: [CKV_AWS_16, CKV_AWS_96]
+  "3.2.2":
+    narrow: [CKV_AWS_226]
+    broad: [CKV_AWS_226]
+  "3.2.3":
+    narrow: [CKV_AWS_17]
+    broad: [CKV_AWS_17]
+  "3.3.1":
+    narrow: [CKV_AWS_42]
+    broad: [CKV_AWS_42, CKV_AWS_184]
+    note: CKV_AWS_184 additionally requires a customer managed KMS key (stricter than CIS)
