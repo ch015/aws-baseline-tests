@@ -1,6 +1,6 @@
 # aws-baseline-tests 설계 문서 (DESIGN.md)
 
-- 상태: **초안 v0.1 (코드 없음, 독립 검토 반영)**. 검토 원문은 [REVIEW.md](REVIEW.md), 처리 결과는 [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md)에 있다.
+- 상태: **초안 v0.1 (코드 없음, 독립 검토 반영)**. 
 - 작성일: 2026-11-29 (같은 날 검토 반영)
 - 라이선스: MIT (이 저장소의 코드와 문서). CIS Benchmark 본문, 외부 도구, 컨테이너 이미지는 각자의 라이선스를 따른다(§4 참조).
 
@@ -513,7 +513,6 @@ score → report
 ```
 aws-baseline-tests/
 ├── DESIGN.md  README.md  LICENSE  NOTICE  CONTRIBUTING.md  CITATION.cff
-├── REVIEW.md  REVIEW-RESPONSE.md           # 설계 검토 기록
 ├── pyproject.toml  uv.lock                 # 오케스트레이터, 런타임 테스트, 채점기
 ├── compose.yaml                            # 백엔드 컨테이너(digest 고정, 루프백 바인딩)
 ├── backends/localstack-ce-4.14.0/          # v4.14.0 소스 빌드 정의(소스 커밋 SHA 고정)
@@ -813,11 +812,11 @@ aws-baseline-tests/
 4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지.
 5. 실계정 보정(E6)을 v1.0 범위에 넣을지. 비용과 안전 부담이 있다.
 6. 외부 픽스처 기여자와 독립 분류자(순환성 완화, κ)를 확보할 수 있는지.
-7. LICENSE 저작권자 표기("CH015")를 유지할지. 프로젝트 소유자가 지정한 표기이며, 공개 전에 소유자가 최종 확인한다(REVIEW-RESPONSE R-25).
+7. LICENSE 저작권자 표기("CH015")를 유지할지. 프로젝트 소유자가 지정한 표기이며, 공개 전에 소유자가 최종 확인한다(설계 검토 R-25).
 
 ## 16. 변경 이력
 
 | 날짜 | 버전 | 내용 |
 |---|---|---|
 | 2026-11-29 | v0 | 최초 초안 |
-| 2026-11-29 | v0.1 | 독립 검토(REVIEW.md) 반영. blocker 2건, major 9건 해결. minor는 R-25(3) 저작권자 표기를 제외하고 반영. 세부 내용은 REVIEW-RESPONSE.md |
+| 2026-11-29 | v0.1 | 독립 검토 반영. blocker 2건, major 9건 해결. minor는 R-25(3) 저작권자 표기를 제외하고 반영. 세부 내용은 별도 보관한 검토 대응 기록 |

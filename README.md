@@ -1,6 +1,6 @@
 # aws-baseline-tests
 
-> **상태: 설계 단계 (코드 없음).** 이 README는 초안입니다. 설계 전체는 [DESIGN.md](DESIGN.md)에 있습니다. 설계 검토 기록은 [REVIEW.md](REVIEW.md)와 [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md)에 있습니다.
+> **상태: 설계 단계 (코드 없음).** 이 README는 초안입니다. 설계 전체는 [DESIGN.md](DESIGN.md)에 있습니다. 독립 설계 검토를 반영했습니다(검토 기록은 저장소 밖에 별도 보관).
 
 CIS AWS Foundations Benchmark 기준선을 두 가지 테스트로 표현합니다. 하나는 **IaC 정책 테스트(OPA/Conftest)**이고, 다른 하나는 **에뮬레이터 런타임 테스트**입니다. 이 테스트들로 실제 AWS 계정 없이 재현 가능하게 검증하는 연구 프로젝트입니다.
 
