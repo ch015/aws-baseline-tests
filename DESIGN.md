@@ -1,6 +1,6 @@
 # aws-baseline-tests 설계 문서 (DESIGN.md)
 
-- 상태: **초안 v0.1 (코드 없음, 독립 검토 반영)**. 
+- 상태: **설계 v0.1.1 + 구현 v0.1(정적 검사만)**. 실제로 구현된 범위는 §13 "v0.1 구현 현황"에 있다. 그 밖의 절(특히 §7 실험, §8.2 디렉터리 구조)은 설계이며, 그 표에 없는 기능은 아직 구현되지 않았다.
 - 작성일: 2026-11-29 (같은 날 검토 반영)
 - 라이선스: MIT (이 저장소의 코드와 문서). CIS Benchmark 본문, 외부 도구, 컨테이너 이미지는 각자의 라이선스를 따른다(§4 참조).
 
@@ -611,6 +611,8 @@ score → report
 
 ### 8.2 디렉터리 구조 (계획)
 
+v0.1 실제 구조와의 차이(plan JSON 위치, fixture 디렉터리, 정책 경로, `tools.lock.json`)는 §13 "v0.1 구현 현황"에 있다.
+
 ```
 aws-baseline-tests/
 ├── DESIGN.md  README.md  LICENSE  NOTICE  CONTRIBUTING.md  CITATION.cff
@@ -800,6 +802,30 @@ aws-baseline-tests/
   - `abt run experiments/v0.1-static.yaml` 한 번으로 커버리지와 정확도 보고서가 나오고, 다시 실행해도 같은 수치가 나온다.
   - 대상 항목이 모두 최소 픽스처 수를 충족한다.
 
+#### v0.1 구현 현황 (2026-11-29)
+
+| 계획 항목 | 상태 | 실제 구현과 설계의 차이 |
+|---|---|---|
+| CIS 버전 결정 | **보류** | PDF를 구하지 못해 결정 규칙을 끝내지 못했다. 7.0.0을 잠정 유지하고 근거를 `specs/cis/VERSION`에 적었다 |
+| G0 카탈로그 | **부분** | 70개 항목 파일. 분류는 1인 초안이고 **2인 검토는 하지 않았다**. 4개 항목(2.1.2~2.1.4, 6.8)은 주제를 확인하지 못해 미분류다. 구현한 11개 항목에만 `condition`, `iac_watch`, `apis`, `impl_lineage`가 있다. §5.1의 `specs/cis/v7.0.0/<id>.yaml` 구조를 따른다 |
+| 시간 의존 항목 목록 | 완료(초안) | `time_dependent: true`는 2.7, 2.11, 2.12 |
+| `specs/lineage/` | **미구현** | 서비스별 계보는 각 항목의 `impl_lineage`에만 있다 |
+| 사전 등록 | **초안만** | `prereg/v0.1.md`. 서명 태그 `prereg-v0.1`은 소유자가 만든다. v0.1의 \|Q_v\|=11에서 Wilson 반폭은 0.254다 |
+| OpenTofu·provider 고정, plan JSON | 완료 | `tools.lock.json`(OPA·OpenTofu SHA-256), `fixtures/_provider/.terraform.lock.hcl`. **설계와 달리 plan JSON을 `.work/`가 아니라 fixture 옆에 커밋한다.** 테스트를 오프라인으로 돌리기 위해서다. `fixtures/plans.lock.json`이 입력 해시를 기록하고 `abt fixtures verify`가 대조한다 |
+| Rego 정책과 `opa test` | 완료 | 11개 항목(IAM 2.8, 2.9, 2.13, 2.14, 2.16, Storage 3.1.1, 3.1.4, 3.2.1, 3.2.2, 3.2.3, 3.3.1), 테스트 36건. **설계와 달리 Conftest 대신 `opa eval`을 직접 쓴다**(의존성 1개 감소). 디렉터리는 섹션별이 아니라 `policies/cis_7_0/i<id>.rego`, 테스트는 `policies/test/`다 |
+| G1/G2 픽스처 | 완료 | 45개(준수 12, 단일 위반 변이체 33). 모두 \|N_q\|≥3, \|P_q\|≥2, 연산자 2종 이상. 숫자 항목은 경계 쌍 포함. **변이체는 손으로 썼다.** 연산자 자동 적용기와 `specs/mutations/operators.yaml`은 미구현이고, 연산자 이름만 `expected.yaml`에 기록한다. 디렉터리는 §8.2의 `baseline/`·`mutants/` 대신 `fixtures/<family>/<fixture>/`다 |
+| 영향 항목 집합 | 완료(방식 조정) | §5.3은 연산자 기록으로 계산한다고 했다. v0.1은 부모 fixture와 변이체의 plan diff를 카탈로그 `iac_watch`와 대조해 후보 C(x)를 자동 계산하고, 사람이 검토한 `expected.yaml`의 `fail`과 교집합을 I(x)로 쓴다. 후보에 검토되지 않은 항목이 있거나, 변화로 설명되지 않는 `fail`이 있으면 테스트가 실패한다. v0.1에는 다중 위반 변이체가 없다 |
+| 채점기·매니페스트 | 완료 | VDR, FPR, Abstain, error→fail 민감도, Q_v, VC, Wilson, 항목 군집 부트스트랩. 커버리지는 초안 분류 기준이며, `E`를 측정하지 않았으므로 RAC는 S-state만 센다. 판정 레코드 필드는 §8.1과 조금 다르다: `lineage`·`duration_ms`를 빼고 `resource_logical_ids`·`check_ids`(목록)를 쓴다. 정적 실행에는 계보가 없고, 소요 시간은 결정론적 출력을 깨기 때문이다 |
+| 기준선 B0, B1 | 완료 | B1 Checkov 3.4.11은 선택 extra다. 대응표는 정책보다 먼저 커밋했다(2인 작성·κ는 v0.4). 외부 네트워크를 막은 상태에서 실행이 끝나는 것을 개발 환경에서 확인했다 |
+| CIS 문구 검사 | 완료(로컬) | `abt check-cis-text`. CI에는 참조 텍스트가 없어 건너뛴다. 개발 환경에서 Prowler 5.53.0 매핑의 CIS 필드를 참조로 돌려 12단어 일치 0건을 확인했다 |
+| AI 사용 기록 CI 검사 | **미구현** | 커밋 트레일러(`AI-Assisted:`)는 지키고 있지만 CI가 강제하지는 않는다 |
+| 도구 코드 유사도 검사(§3.4-3) | **미구현** | 도구를 아직 고르지 않았다 |
+| 선행 연구 정독 | **미완** | §4.3 표는 서지 확인 수준이다 |
+
+v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`·`scores.json`·`verdicts.jsonl`이 바이트 단위로 같고, 11개 항목 모두 최소 수량 충족). 다만 위 표의 **보류·부분·미구현** 항목은 v0.2 착수 전에 처리할 일로 넘긴다.
+
+**v0.1 측정에서 나온 사실**: plan 시점에 값이 정해지지 않아 ours-static이 `na`를 낸 경우가 5건 있다. 생략된 `password_reuse_prevention`(2.9), 생략된 EFS `encrypted`(3.3.1), Aurora 인스턴스의 `publicly_accessible` 기본값(3.2.3, 2건), 리소스에 의존하는 `aws_iam_policy_document`(3.1.1)이다. 같은 fixture에서 Checkov는 미정 값을 위반으로 보는 경우가 있어(2.9) 판정 방식이 다르다. 이 차이는 v0.2 런타임 판정과 비교할 첫 대상이다.
+
 ### v0.2: 에뮬레이터 런타임
 - 백엔드 A(digest와 소스 빌드)와 B(Moto, seed 설정)의 어댑터, endpoint override, 상태 초기화.
 - 백엔드 C(Floci) 평가를 시작하고 사용 가능 여부를 판정한다.
@@ -927,3 +953,4 @@ aws-baseline-tests/
 | 2026-11-29 | v0 | 최초 초안 |
 | 2026-11-29 | v0.1 | 독립 검토 반영. blocker 2건, major 9건 해결. minor는 R-25(3) 저작권자 표기를 제외하고 반영. 세부 내용은 별도 보관한 검토 대응 기록 |
 | 2026-11-29 | v0.1.1 | 보강. 저작권자 표기를 소유자 확인으로 확정(§15). CIS·AWS 문서 사실 재확인(§4.1). 서비스별 구현 계보 표와 시간 조작·소스 빌드·도구 동작 확인(§4.2, §7.3, §9). 선행 연구 1차 조사(§4.3). E6와 LLM 보조 비용 추정(§7.5, §3.4). 남은 미확인 항목에 다음 확인 시점 기록(§14) |
+| 2026-11-29 | v0.1 구현 | 정적 검사 v0.1 구현. 설계와 달라진 점(plan JSON 커밋, `opa eval` 직접 사용, 손으로 쓴 변이체, plan diff 기반 영향 항목 계산, 판정 레코드 필드)과 미구현 항목을 §13 "v0.1 구현 현황"에 기록 |

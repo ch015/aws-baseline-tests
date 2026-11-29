@@ -1,10 +1,86 @@
 # aws-baseline-tests
 
-> **상태: 설계 단계 (코드 없음).** 이 README는 초안입니다. 설계 전체는 [DESIGN.md](DESIGN.md)에 있습니다. 독립 설계 검토를 반영했습니다(검토 기록은 저장소 밖에 별도 보관).
+> **상태: v0.1 (정적 검사만).** IaC plan 정적 정책, 채점기, 비교 기준선 B0/B1이 동작합니다. 에뮬레이터 런타임(v0.2 이후)은 아직 없습니다. 설계 전체는 [DESIGN.md](DESIGN.md)에 있습니다. 독립 설계 검토를 반영했습니다(검토 기록은 저장소 밖에 별도 보관).
 
 CIS AWS Foundations Benchmark 기준선을 두 가지 테스트로 표현합니다. 하나는 **IaC 정책 테스트(OPA/Conftest)**이고, 다른 하나는 **에뮬레이터 런타임 테스트**입니다. 이 테스트들로 실제 AWS 계정 없이 재현 가능하게 검증하는 연구 프로젝트입니다.
 
 *Expressing the CIS AWS Foundations Benchmark as policy-as-code and emulator-based tests, and measuring how much of it can be verified reproducibly without an AWS account.*
+
+## 빠른 시작
+
+요구 사항
+- macOS 또는 Linux, amd64·arm64
+- Python 3.12 또는 3.13 (`.python-version`은 3.12)
+- [uv](https://docs.astral.sh/uv/) (0.12.19에서 확인. 더 낮은 버전은 시험하지 않음)
+- 네트워크는 설치 단계(PyPI, OPA 내려받기)에만 필요합니다. 테스트와 샘플 실행은 오프라인으로 동작합니다.
+
+```sh
+git clone https://github.com/ch015/aws-baseline-tests.git
+cd aws-baseline-tests
+uv sync --frozen                                 # uv.lock에 고정된 Python 의존성
+uv run abt tools fetch                           # OPA v1.23.0 (SHA-256 검증 후 .tools/에 저장)
+uv run pytest                                    # 전체 테스트 (로컬 fixture만 사용)
+uv run abt run experiments/v0.1-static.yaml      # 샘플 실행 → results/<run_id>/
+```
+
+`make setup`, `make test`, `make sample`은 위 명령을 그대로 감싼 것입니다.
+
+샘플 실행은 `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `manifest.json`을 남깁니다. `run_id`는 입력(실험 파일, 카탈로그, 정책, fixture 잠금, 도구 버전)의 해시입니다. 같은 입력이면 `report.md`, `scores.json`, `verdicts.jsonl`이 바이트 단위로 같습니다. `manifest.json`만 시각 정보 때문에 달라집니다.
+
+샘플 출력 일부(2026-11-29, Checkov 포함 실행):
+
+| tool | \|Q_v\| | VC | macro VDR [bootstrap 95%] | macro FPR |
+|---|---|---|---|---|
+| ours-static | 11 | 0.82 (9/11) [0.52, 0.95] | 0.94 [0.85, 1.00] | 0.00 |
+| b0-always-fail | 11 | 0.00 (0/11) [0.00, 0.26] | 1.00 [1.00, 1.00] | 1.00 |
+| b0-always-pass | 11 | 0.00 (0/11) [0.00, 0.26] | 0.00 [0.00, 0.00] | 0.00 |
+| b1-checkov-narrow | 11 | 0.73 (8/11) [0.43, 0.90] | 0.79 [0.55, 1.00] | 0.00 |
+| b1-checkov-broad | 11 | 0.55 (6/11) [0.28, 0.79] | 0.82 [0.55, 1.00] | 0.14 |
+
+이 수치는 **작은 합성 fixture(45개)와 1인 작성 분류에서 나온 예비 결과**입니다. 항목당 위반 변이체가 3개뿐이라 신뢰구간이 넓습니다(`prereg/v0.1.md`). 도구 우열의 근거로 쓰지 마세요.
+
+### Checkov 기준선(B1, 선택)
+
+```sh
+uv sync --frozen --extra checkov
+uv run abt run experiments/v0.1-static.yaml --with-checkov
+```
+
+Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환경에서 실행합니다. 개발 환경에서는 외부 네트워크 연결을 막은 상태에서도 끝까지 실행되는 것을 확인했습니다. Checkov 검사 ID와 CIS 항목의 대응은 연구자가 만든 [specs/tool-maps/checkov.yaml](specs/tool-maps/checkov.yaml)입니다(정책보다 먼저 커밋).
+
+### 네트워크가 필요한 단계 (테스트와 분리)
+
+| 명령 | 내려받는 것 | 검증 |
+|---|---|---|
+| `uv sync --frozen` | PyPI 패키지 | `uv.lock`의 해시 |
+| `uv run abt tools fetch [--with-tofu]` | OPA v1.23.0, (선택) OpenTofu v1.13.10 | `tools.lock.json`의 SHA-256. 다르면 거부 |
+| `uv run abt fixtures plan` | 첫 `tofu init` 때 AWS provider 6.74.0 | `fixtures/_provider/.terraform.lock.hcl`의 해시 |
+| `uv run abt catalog crosscheck` | Prowler 5.53.0의 CIS 7.0 매핑 | 고정 커밋 URL + SHA-256 |
+
+`abt fixtures plan`은 fixture를 고쳤을 때만 필요합니다. 생성된 `plan.json`은 커밋돼 있고, `abt fixtures verify`(오프라인)가 입력 해시와 맞는지 확인합니다. plan 단계는 가짜 자격 증명과 닫힌 루프백 포트(`127.0.0.1:9`) endpoint를 쓰므로 AWS에 닿지 않습니다.
+
+## v0.1에서 되는 것과 안 되는 것
+
+**되는 것**
+- G0 카탈로그: CIS 7.0.0 전 70개 항목. 분류는 1인 초안(`review_status: draft`)이고, 4개는 주제를 확인하지 못해 미분류입니다. 버전 선택 근거는 [specs/cis/VERSION](specs/cis/VERSION)에 있습니다.
+- 정적 정책(OPA Rego v1) 11개 항목: IAM 2.8, 2.9, 2.13, 2.14, 2.16, Storage 3.1.1, 3.1.4, 3.2.1, 3.2.2, 3.2.3, 3.3.1. `opa test` 36건.
+- 합성 fixture 45개: 준수 12개, 단일 위반 변이체 33개. 모든 항목이 최소 수량(위반 3개, 준수 2개)을 채웁니다. 변이체의 영향 항목 집합은 plan diff로 자동 계산하고, 사람이 검토한 `expected.yaml`과 대조합니다.
+- 채점: VDR, FPR, Abstain, error→fail 민감도, Q_v, VC, Wilson 구간, 항목 군집 부트스트랩. 카탈로그 기준 DeclarativeCoverage와 S-state 비율.
+- 기준선: B0(항상 pass/fail), B1 Checkov(선택).
+- CIS 문구 검사 `abt check-cis-text`: 사용자 로컬의 CIS 참조 텍스트와 12단어 연속 일치를 찾습니다. 참조가 없으면 건너뜁니다.
+- CI(`.github/workflows/ci.yml`): 비밀값이 필요 없는 job만 있습니다. lint, 검증, 테스트, 두 번 실행 비교, Checkov job.
+
+**알려진 측정 결과(정적 검사의 한계)**: plan 시점에 값이 정해지지 않아 ours-static이 `na`를 낸 경우가 5건입니다. 생략된 `password_reuse_prevention`(2.9), 생략된 EFS `encrypted`(3.3.1), Aurora 인스턴스의 `publicly_accessible` 기본값(3.2.3, 2건), 리소스에 의존하는 `aws_iam_policy_document` 데이터 소스(3.1.1)입니다. 테스트가 이 목록을 고정해 변화가 생기면 알립니다.
+
+**안 되는 것(미구현)**
+- 에뮬레이터 런타임 테스트, 백엔드 A/B/C, Deploy Success·Attribute Support·Agreement(v0.2). 그래서 `E` 분류는 측정되지 않은 초안이고, RAC는 S-state만 셉니다.
+- Prowler(B3), Trivy(B2), Security Hub 비교, Claim Gap(v0.3), drift(v0.5), 실계정 보정 E6.
+- 변이 연산자로 변이체를 자동 생성하는 기능. v0.1 변이체는 손으로 썼고 연산자 이름만 기록합니다.
+- 엄격 모드 정책(`policies/strict/`), Conftest 실행 경로(v0.1은 `opa eval`을 직접 씁니다).
+- 사전 등록 서명 태그 `prereg-v0.1`. 초안만 [prereg/v0.1.md](prereg/v0.1.md)에 있고, 태그는 소유자가 서명해 만듭니다.
+- 분류와 Checkov 대응표의 2인 독립 작성·κ(v0.4), CIS PDF 원문 대조.
+- 모듈(`child_modules`) 안의 참조 해석, `count`/`for_each` 주소 정규화.
+- v0.1에는 LLM이나 클라우드를 호출하는 기능이 없습니다. 그래서 비밀값과 `.env`가 필요 없습니다(`.env`는 `.gitignore`에 있음).
 
 ## 무엇을 측정하나
 
@@ -23,7 +99,7 @@ CIS AWS Foundations Benchmark 기준선을 두 가지 테스트로 표현합니�
 
 가설과 판정 기준은 v0.1 시작 시점에 사전 등록합니다. 관련 선행 연구와 이 프로젝트가 메우려는 공백은 [DESIGN.md §4.3](DESIGN.md#43-선행-연구와-관련-자료)에 정리했습니다.
 
-## 구성 요소 (계획)
+## 구성 요소 (설계 전체. v0.1 구현 범위는 위 절)
 
 - **정적**: OpenTofu `plan` JSON을 Conftest(Rego) 정책으로 검사합니다.
 - **런타임**: 에뮬레이터에 apply한 뒤 pytest와 boto3로 상태를 조회합니다.
@@ -45,13 +121,15 @@ CIS AWS Foundations Benchmark 기준선을 두 가지 테스트로 표현합니�
 > - 이 프로젝트는 계정 없이 재현할 수 있어야 하므로, 아카이브된 마지막 무계정 버전과 Moto, Floci를 기본 경로로 씁니다.
 > - 자세한 내용은 [DESIGN.md §7.3](DESIGN.md#73-에뮬레이터-백엔드-전략)을 보세요.
 
-## 사용법
+## 명령
 
-아직 없습니다. 계획된 CLI는 다음과 같습니다.
-
-```sh
-abt run experiments/v0.1-static.yaml
-```
+| 명령 | 하는 일 |
+|---|---|
+| `abt catalog validate` | 카탈로그 스키마 검증 |
+| `abt fixtures verify` | 커밋된 plan JSON과 입력 해시 대조(오프라인) |
+| `abt run <experiment.yaml> [--with-checkov]` | 평가와 채점, `results/<run_id>/` 생성 |
+| `abt check-cis-text [--reference PATH]` | CIS 문구 중복 검사 |
+| `abt tools fetch [--with-tofu]`, `abt fixtures plan`, `abt catalog crosscheck` | 네트워크 단계(위 표) |
 
 ## 안전 원칙
 
@@ -67,7 +145,7 @@ abt run experiments/v0.1-static.yaml
 
 ## 라이선스
 
-- 이 저장소의 코드와 문서: [MIT](LICENSE). 저작권자 표기 `CH015`는 프로젝트 소유자의 공개 GitHub 핸들(`ch015`)입니다.
+- 이 저장소의 코드와 문서: [MIT](LICENSE). 커밋한 서드파티 자료(식별자, provider 해시, plan 출력)의 출처는 [NOTICE](NOTICE)에 있습니다. 저작권자 표기 `CH015`는 프로젝트 소유자의 공개 GitHub 핸들(`ch015`)입니다.
 - CIS Benchmark 본문은 Center for Internet Security의 저작물입니다. 무료 PDF는 비상업 용도로 제공되며, CIS 약관은 CC BY-NC-SA 4.0으로 연결됩니다.
   - 이 저장소는 CIS 본문을 재배포하지 않습니다. 항목 번호와 자체 작성한 요약만 담습니다.
   - 외부 도구 출력(예: Prowler 결과)도 CIS 문구 필드를 제거한 뒤에만 공개 결과에 넣습니다.
