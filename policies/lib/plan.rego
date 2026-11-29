@@ -27,6 +27,30 @@ refs(address, attr) := rs if {
 	rs := config(address).expressions[attr].references
 } else := []
 
+# The attribute has an expression in the configuration (set by the author, maybe unknown).
+configured(address, attr) if config(address).expressions[attr]
+
+# The author left the attribute out; its planned value, if any, is a provider default.
+# Review M-03: an omitted attribute is judged by the documented AWS default, not as unknown.
+omitted(address, attr) if {
+	config(address)
+	not configured(address, attr)
+}
+
+# Configuration block of a data source, e.g. "data.aws_iam_policy_document.x".
+data_config(address) := c if {
+	some c in input.configuration.root_module.resources
+	c.mode == "data"
+	c.address == address
+}
+
+# Data source address behind a reference like "data.aws_iam_policy_document.x.json".
+data_address(ref) := concat(".", array.slice(parts, 0, 3)) if {
+	parts := split(ref, ".")
+	parts[0] == "data"
+	count(parts) >= 3
+}
+
 # True when the attribute is only known after apply.
 unknown(address, attr) if {
 	some rc in input.resource_changes

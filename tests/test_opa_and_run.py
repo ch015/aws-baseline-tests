@@ -19,17 +19,6 @@ KNOWN_DISAGREEMENTS = {
     ("efs/m-enc-unset", "3.3.1"): ("static-undecidable",
         "encrypted omitted; CreateFileSystem documents no default "
         "(https://docs.aws.amazon.com/efs/latest/ug/API_CreateFileSystem.html)"),
-    ("iam_password/m-reuse-unset", "2.9"): ("policy-gap", "omitted -> AWS default 0 (UpdateAccountPasswordPolicy)"),
-    ("rds/equiv-aurora-defaults", "3.2.3"): ("policy-gap", "omitted -> Aurora default false (CreateDBInstance)"),
-    ("rds/m-minor-cluster-instance", "3.2.3"): ("policy-gap", "omitted -> Aurora default false"),
-    ("rds/m-public-aurora-default-subnet", "3.2.3"): ("policy-gap", "omitted + subnet group 'default' -> true"),
-    ("s3/equiv-account-pab", "3.1.1"): ("policy-gap", "policy comes from a data source; its configuration is in the plan"),
-    ("s3/equiv-lowercase-key", "3.1.1"): ("policy-gap", "condition keys are case-insensitive"),
-    ("s3/equiv-boolifexists", "3.1.1"): ("policy-gap", "BoolIfExists form not recognised"),
-    ("iam_principals/m-admin-role-inline-block", "2.14"): ("policy-gap", "aws_iam_role.inline_policy not judged"),
-    ("iam_principals/m-admin-role-managed-arns", "2.14"): ("policy-gap", "aws_iam_role.managed_policy_arns not judged"),
-    ("iam_principals/m-admin-role-attach-exclusive", "2.14"): ("policy-gap", "*_policy_attachments_exclusive not judged"),
-    ("iam_principals/m-user-attach-exclusive", "2.13"): ("policy-gap", "user exclusive attachments not judged"),
 }
 
 POLICY_GAPS = sorted(k for k, (kind, _) in KNOWN_DISAGREEMENTS.items() if kind == "policy-gap")

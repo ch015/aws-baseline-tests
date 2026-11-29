@@ -1,16 +1,20 @@
 # CIS 7.0.0 2.8 (own summary): account password policy minimum length is at least 14.
+# Omitted: provider and AWS default 6 (UpdateAccountPasswordPolicy) -> fail.
 package abt.cis_7_0.i2_8
 
 import data.abt.lib.plan
 
 cis_id := "2.8"
 
+attr := "minimum_password_length"
+
 targets := plan.of_type("aws_iam_account_password_policy")
 
-undetermined := {r.address | some r in targets; plan.unknown(r.address, "minimum_password_length")}
+# Only an expression the author wrote can be "unknown"; an omitted value takes the AWS default.
+undetermined := {r.address | some r in targets; plan.unknown(r.address, attr); plan.configured(r.address, attr)}
 
 compliant(r) if {
-	v := r.values.minimum_password_length
+	v := r.values[attr]
 	is_number(v)
 	v >= 14
 }

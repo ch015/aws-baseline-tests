@@ -1391,21 +1391,21 @@
     "3.3.1"
    ],
    "VC": {
-    "k": 5,
+    "k": 10,
     "n": 11,
-    "value": 0.4545,
+    "value": 0.9091,
     "wilson95": [
-     0.2127,
-     0.7199
+     0.6226,
+     0.9838
     ]
    },
    "VC_0.9": {
-    "k": 5,
+    "k": 10,
     "n": 11,
-    "value": 0.4545,
+    "value": 0.9091,
     "wilson95": [
-     0.2127,
-     0.7199
+     0.6226,
+     0.9838
     ]
    },
    "VDR_multi": {},
@@ -1442,28 +1442,26 @@
      "N": 4,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_principals/m-user-attach-exclusive"
-     ]
+     "missed": []
     },
     "2.14": {
      "Abstain": {
@@ -1496,30 +1494,26 @@
      "N": 6,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 6,
       "n": 6,
-      "value": 0.5,
+      "value": 1.0,
       "wilson95": [
-       0.1876,
-       0.8124
+       0.6097,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 6,
       "n": 6,
-      "value": 0.5,
+      "value": 1.0,
       "wilson95": [
-       0.1876,
-       0.8124
+       0.6097,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_principals/m-admin-role-attach-exclusive",
-      "iam_principals/m-admin-role-inline-block",
-      "iam_principals/m-admin-role-managed-arns"
-     ]
+     "missed": []
     },
     "2.16": {
      "Abstain": {
@@ -1627,12 +1621,12 @@
     },
     "2.9": {
      "Abstain": {
-      "k": 1,
+      "k": 0,
       "n": 5,
-      "value": 0.2,
+      "value": 0.0,
       "wilson95": [
-       0.0362,
-       0.6245
+       0.0,
+       0.4345
       ]
      },
      "FPR": {
@@ -1656,55 +1650,53 @@
      "N": 3,
      "P": 2,
      "VDR": {
-      "k": 2,
+      "k": 3,
       "n": 3,
-      "value": 0.6667,
+      "value": 1.0,
       "wilson95": [
-       0.2077,
-       0.9385
+       0.4385,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 2,
+      "k": 3,
       "n": 3,
-      "value": 0.6667,
+      "value": 1.0,
       "wilson95": [
-       0.2077,
-       0.9385
+       0.4385,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_password/m-reuse-unset"
-     ]
+     "missed": []
     },
     "3.1.1": {
      "Abstain": {
-      "k": 1,
+      "k": 0,
       "n": 7,
-      "value": 0.1429,
+      "value": 0.0,
       "wilson95": [
-       0.0257,
-       0.5131
+       0.0,
+       0.3543
       ]
      },
      "FPR": {
-      "k": 2,
+      "k": 0,
       "n": 4,
-      "value": 0.5,
+      "value": 0.0,
       "wilson95": [
-       0.15,
-       0.85
+       0.0,
+       0.4899
       ]
      },
      "FPR_error_as_fail": {
-      "k": 2,
+      "k": 0,
       "n": 4,
-      "value": 0.5,
+      "value": 0.0,
       "wilson95": [
-       0.15,
-       0.85
+       0.0,
+       0.4899
       ]
      },
      "N": 3,
@@ -1728,10 +1720,7 @@
       ]
      },
      "covered": true,
-     "false_positives": [
-      "s3/equiv-boolifexists",
-      "s3/equiv-lowercase-key"
-     ],
+     "false_positives": [],
      "missed": []
     },
     "3.1.4": {
@@ -1892,12 +1881,12 @@
     },
     "3.2.3": {
      "Abstain": {
-      "k": 2,
+      "k": 0,
       "n": 6,
-      "value": 0.3333,
+      "value": 0.0,
       "wilson95": [
-       0.0968,
-       0.7
+       0.0,
+       0.3903
       ]
      },
      "FPR": {
@@ -1921,28 +1910,26 @@
      "N": 4,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "rds/m-public-aurora-default-subnet"
-     ]
+     "missed": []
     },
     "3.3.1": {
      "Abstain": {
@@ -2002,35 +1989,35 @@
    "macro_FPR": {
     "bootstrap95": [
      0.0,
-     0.1364
+     0.0
     ],
     "items": 11,
-    "value": 0.0455
+    "value": 0.0
    },
    "macro_VDR": {
     "bootstrap95": [
-     0.7424,
-     0.947
+     0.9091,
+     1.0
     ],
     "items": 11,
-    "value": 0.8485
+    "value": 0.9697
    },
    "micro_FPR": {
-    "k": 2,
+    "k": 0,
     "n": 26,
-    "value": 0.0769,
+    "value": 0.0,
     "wilson95": [
-     0.0214,
-     0.2414
+     0.0,
+     0.1287
     ]
    },
    "micro_VDR": {
-    "k": 31,
+    "k": 37,
     "n": 38,
-    "value": 0.8158,
+    "value": 0.9737,
     "wilson95": [
-     0.6658,
-     0.9078
+     0.8651,
+     0.9953
     ]
    },
    "not_covered": [],
@@ -3429,21 +3416,21 @@
     "3.3.1"
    ],
    "VC": {
-    "k": 5,
+    "k": 10,
     "n": 11,
-    "value": 0.4545,
+    "value": 0.9091,
     "wilson95": [
-     0.2127,
-     0.7199
+     0.6226,
+     0.9838
     ]
    },
    "VC_0.9": {
-    "k": 5,
+    "k": 10,
     "n": 11,
-    "value": 0.4545,
+    "value": 0.9091,
     "wilson95": [
-     0.2127,
-     0.7199
+     0.6226,
+     0.9838
     ]
    },
    "VDR_multi": {},
@@ -3480,28 +3467,26 @@
      "N": 4,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_principals/m-user-attach-exclusive"
-     ]
+     "missed": []
     },
     "2.14": {
      "Abstain": {
@@ -3534,30 +3519,26 @@
      "N": 6,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 6,
       "n": 6,
-      "value": 0.5,
+      "value": 1.0,
       "wilson95": [
-       0.1876,
-       0.8124
+       0.6097,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 6,
       "n": 6,
-      "value": 0.5,
+      "value": 1.0,
       "wilson95": [
-       0.1876,
-       0.8124
+       0.6097,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_principals/m-admin-role-attach-exclusive",
-      "iam_principals/m-admin-role-inline-block",
-      "iam_principals/m-admin-role-managed-arns"
-     ]
+     "missed": []
     },
     "2.16": {
      "Abstain": {
@@ -3665,12 +3646,12 @@
     },
     "2.9": {
      "Abstain": {
-      "k": 1,
+      "k": 0,
       "n": 5,
-      "value": 0.2,
+      "value": 0.0,
       "wilson95": [
-       0.0362,
-       0.6245
+       0.0,
+       0.4345
       ]
      },
      "FPR": {
@@ -3694,55 +3675,53 @@
      "N": 3,
      "P": 2,
      "VDR": {
-      "k": 2,
+      "k": 3,
       "n": 3,
-      "value": 0.6667,
+      "value": 1.0,
       "wilson95": [
-       0.2077,
-       0.9385
+       0.4385,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 2,
+      "k": 3,
       "n": 3,
-      "value": 0.6667,
+      "value": 1.0,
       "wilson95": [
-       0.2077,
-       0.9385
+       0.4385,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "iam_password/m-reuse-unset"
-     ]
+     "missed": []
     },
     "3.1.1": {
      "Abstain": {
-      "k": 1,
+      "k": 0,
       "n": 7,
-      "value": 0.1429,
+      "value": 0.0,
       "wilson95": [
-       0.0257,
-       0.5131
+       0.0,
+       0.3543
       ]
      },
      "FPR": {
-      "k": 2,
+      "k": 0,
       "n": 4,
-      "value": 0.5,
+      "value": 0.0,
       "wilson95": [
-       0.15,
-       0.85
+       0.0,
+       0.4899
       ]
      },
      "FPR_error_as_fail": {
-      "k": 2,
+      "k": 0,
       "n": 4,
-      "value": 0.5,
+      "value": 0.0,
       "wilson95": [
-       0.15,
-       0.85
+       0.0,
+       0.4899
       ]
      },
      "N": 3,
@@ -3766,10 +3745,7 @@
       ]
      },
      "covered": true,
-     "false_positives": [
-      "s3/equiv-boolifexists",
-      "s3/equiv-lowercase-key"
-     ],
+     "false_positives": [],
      "missed": []
     },
     "3.1.4": {
@@ -3930,12 +3906,12 @@
     },
     "3.2.3": {
      "Abstain": {
-      "k": 2,
+      "k": 0,
       "n": 6,
-      "value": 0.3333,
+      "value": 0.0,
       "wilson95": [
-       0.0968,
-       0.7
+       0.0,
+       0.3903
       ]
      },
      "FPR": {
@@ -3959,28 +3935,26 @@
      "N": 4,
      "P": 2,
      "VDR": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "VDR_error_as_fail": {
-      "k": 3,
+      "k": 4,
       "n": 4,
-      "value": 0.75,
+      "value": 1.0,
       "wilson95": [
-       0.3006,
-       0.9544
+       0.5101,
+       1.0
       ]
      },
      "covered": true,
      "false_positives": [],
-     "missed": [
-      "rds/m-public-aurora-default-subnet"
-     ]
+     "missed": []
     },
     "3.3.1": {
      "Abstain": {
@@ -4040,35 +4014,35 @@
    "macro_FPR": {
     "bootstrap95": [
      0.0,
-     0.1364
+     0.0
     ],
     "items": 11,
-    "value": 0.0455
+    "value": 0.0
    },
    "macro_VDR": {
     "bootstrap95": [
-     0.7424,
-     0.947
+     0.9091,
+     1.0
     ],
     "items": 11,
-    "value": 0.8485
+    "value": 0.9697
    },
    "micro_FPR": {
-    "k": 2,
+    "k": 0,
     "n": 26,
-    "value": 0.0769,
+    "value": 0.0,
     "wilson95": [
-     0.0214,
-     0.2414
+     0.0,
+     0.1287
     ]
    },
    "micro_VDR": {
-    "k": 31,
+    "k": 37,
     "n": 38,
-    "value": 0.8158,
+    "value": 0.9737,
     "wilson95": [
-     0.6658,
-     0.9078
+     0.8651,
+     0.9953
     ]
    },
    "not_covered": [],
@@ -4210,11 +4184,11 @@
   {
    "VDR_diff": {
     "bootstrap95": [
-     -0.2576,
-     -0.053
+     -0.0909,
+     0.0
     ],
     "items": 11,
-    "value": -0.1515
+    "value": -0.0303
    },
    "items": [
     "2.8",
@@ -4230,11 +4204,11 @@
     "3.3.1"
    ],
    "sign_test": {
-    "negative": 5,
-    "p_holm": 0.0625,
-    "p_two_sided": 0.0625,
+    "negative": 1,
+    "p_holm": 1.0,
+    "p_two_sided": 1.0,
     "positive": 0,
-    "ties": 6
+    "ties": 10
    },
    "tools": [
     "ours-static",
@@ -4244,11 +4218,11 @@
   {
    "VDR_diff": {
     "bootstrap95": [
-     0.7424,
-     0.947
+     0.9091,
+     1.0
     ],
     "items": 11,
-    "value": 0.8485
+    "value": 0.9697
    },
    "items": [
     "2.8",
