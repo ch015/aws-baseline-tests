@@ -1,0 +1,6 @@
+kind: compliant
+variant: equivalent
+description: Account-level public access block instead of bucket-level; policy built with aws_iam_policy_document.
+expected:
+  3.1.1: pass
+  3.1.4: pass

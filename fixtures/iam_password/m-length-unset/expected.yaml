@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: remove_attr
+description: Length omitted; provider default applies.
+expected:
+  '2.8': fail

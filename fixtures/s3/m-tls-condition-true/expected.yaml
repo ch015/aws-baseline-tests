@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: Deny condition inverted (denies HTTPS instead of HTTP).
+expected:
+  3.1.1: fail

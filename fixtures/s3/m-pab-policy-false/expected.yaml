@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: block_public_policy turned off.
+expected:
+  3.1.4: fail

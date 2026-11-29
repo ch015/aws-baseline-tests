@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: Instance made publicly accessible.
+expected:
+  3.2.3: fail

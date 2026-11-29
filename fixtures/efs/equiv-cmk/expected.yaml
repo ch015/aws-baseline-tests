@@ -1,0 +1,5 @@
+kind: compliant
+variant: equivalent
+description: Encrypted with a customer managed KMS key.
+expected:
+  3.3.1: pass

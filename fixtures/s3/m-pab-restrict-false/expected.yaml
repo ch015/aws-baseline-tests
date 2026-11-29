@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: restrict_public_buckets turned off.
+expected:
+  3.1.4: fail

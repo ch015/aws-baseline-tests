@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: Encryption turned off.
+expected:
+  3.3.1: fail

@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: remove_attr
+description: Encryption omitted.
+expected:
+  3.3.1: fail

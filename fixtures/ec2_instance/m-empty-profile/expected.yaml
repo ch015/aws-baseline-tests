@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: remove_attr
+description: Instance profile set to an empty string.
+expected:
+  '2.16': fail

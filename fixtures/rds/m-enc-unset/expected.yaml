@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: remove_attr
+description: Storage encryption omitted.
+expected:
+  3.2.1: fail

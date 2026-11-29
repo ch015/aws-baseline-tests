@@ -1,0 +1,7 @@
+kind: mutant
+parent: baseline
+operator: retarget_principal
+description: Group attachment replaced by an aws_iam_policy_attachment that names the user.
+expected:
+  '2.13': fail
+  '2.14': pass

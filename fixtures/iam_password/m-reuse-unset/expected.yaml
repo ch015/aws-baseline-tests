@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: remove_attr
+description: Reuse prevention omitted.
+expected:
+  '2.9': fail

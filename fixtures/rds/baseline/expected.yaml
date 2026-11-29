@@ -1,0 +1,7 @@
+kind: compliant
+variant: baseline
+description: Encrypted, auto minor upgrades on, not public; all set explicitly.
+expected:
+  3.2.1: pass
+  3.2.2: pass
+  3.2.3: pass

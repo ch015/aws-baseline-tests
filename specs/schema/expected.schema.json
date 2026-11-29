@@ -8,7 +8,7 @@
     "kind": {"enum": ["compliant", "mutant"]},
     "description": {"type": "string"},
     "parent": {"type": "string", "description": "compliant fixture this mutant was derived from (same family)"},
-    "operator": {"enum": ["flip_bool", "weaken_number", "remove_attr", "remove_block", "drop_resource", "add_noncompliant", "wildcard_policy", "replace_statement"]},
+    "operator": {"enum": ["flip_bool", "weaken_number", "remove_attr", "remove_block", "drop_resource", "add_noncompliant", "wildcard_policy", "replace_statement", "retarget_principal"]},
     "variant": {"enum": ["baseline", "equivalent", "boundary"], "description": "compliant fixtures only"},
     "expected": {
       "type": "object", "minProperties": 1,

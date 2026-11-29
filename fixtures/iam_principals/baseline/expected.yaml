@@ -1,0 +1,6 @@
+kind: compliant
+variant: baseline
+description: User gets permissions only via a group; least-privilege customer policy; role with ReadOnlyAccess.
+expected:
+  '2.13': pass
+  '2.14': pass

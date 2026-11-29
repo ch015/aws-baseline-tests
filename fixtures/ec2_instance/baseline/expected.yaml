@@ -1,0 +1,5 @@
+kind: compliant
+variant: baseline
+description: Instance uses an instance profile defined in the same configuration.
+expected:
+  '2.16': pass

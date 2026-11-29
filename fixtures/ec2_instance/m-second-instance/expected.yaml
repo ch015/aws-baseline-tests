@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Second instance without a profile.
+expected:
+  '2.16': fail

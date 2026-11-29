@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: flip_bool
+description: Auto minor version upgrade turned off.
+expected:
+  3.2.2: fail

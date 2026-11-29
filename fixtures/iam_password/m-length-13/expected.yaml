@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: weaken_number
+description: Length one below the boundary.
+expected:
+  '2.8': fail

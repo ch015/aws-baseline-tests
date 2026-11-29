@@ -1,0 +1,5 @@
+kind: compliant
+variant: equivalent
+description: Instance profile given by name (managed elsewhere).
+expected:
+  '2.16': pass

@@ -1,0 +1,162 @@
+{
+ "configuration": {
+  "provider_config": {
+   "aws": {
+    "expressions": {
+     "endpoints": [
+      {
+       "ec2": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "efs": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "iam": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "kms": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "rds": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "s3": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "s3control": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "sts": {
+        "constant_value": "http://127.0.0.1:9"
+       }
+      }
+     ],
+     "region": {
+      "constant_value": "us-east-1"
+     },
+     "skip_credentials_validation": {
+      "constant_value": true
+     },
+     "skip_metadata_api_check": {
+      "constant_value": true
+     },
+     "skip_region_validation": {
+      "constant_value": true
+     },
+     "skip_requesting_account_id": {
+      "constant_value": true
+     }
+    },
+    "full_name": "registry.opentofu.org/hashicorp/aws",
+    "name": "aws",
+    "version_constraint": "6.74.0"
+   }
+  },
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_efs_file_system.data",
+     "expressions": {
+      "creation_token": {
+       "constant_value": "abt-data"
+      }
+     },
+     "mode": "managed",
+     "name": "data",
+     "provider_config_key": "aws",
+     "schema_version": 0,
+     "type": "aws_efs_file_system"
+    }
+   ]
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "planned_values": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_efs_file_system.data",
+     "identity": {
+      "account_id": null,
+      "id": null,
+      "region": null
+     },
+     "identity_schema_version": 0,
+     "mode": "managed",
+     "name": "data",
+     "provider_name": "registry.opentofu.org/hashicorp/aws",
+     "schema_version": 0,
+     "sensitive_values": {
+      "lifecycle_policy": [],
+      "protection": [],
+      "size_in_bytes": [],
+      "tags_all": {}
+     },
+     "type": "aws_efs_file_system",
+     "values": {
+      "creation_token": "abt-data",
+      "lifecycle_policy": [],
+      "provisioned_throughput_in_mibps": null,
+      "region": "us-east-1",
+      "tags": null,
+      "throughput_mode": "bursting"
+     }
+    }
+   ]
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "aws_efs_file_system.data",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "creation_token": "abt-data",
+     "lifecycle_policy": [],
+     "provisioned_throughput_in_mibps": null,
+     "region": "us-east-1",
+     "tags": null,
+     "throughput_mode": "bursting"
+    },
+    "after_identity": {
+     "account_id": null,
+     "id": null,
+     "region": null
+    },
+    "after_sensitive": {
+     "lifecycle_policy": [],
+     "protection": [],
+     "size_in_bytes": [],
+     "tags_all": {}
+    },
+    "after_unknown": {
+     "arn": true,
+     "availability_zone_id": true,
+     "availability_zone_name": true,
+     "dns_name": true,
+     "encrypted": true,
+     "id": true,
+     "kms_key_id": true,
+     "lifecycle_policy": [],
+     "name": true,
+     "number_of_mount_targets": true,
+     "owner_id": true,
+     "performance_mode": true,
+     "protection": true,
+     "size_in_bytes": true,
+     "tags_all": true
+    },
+    "before": null,
+    "before_sensitive": false
+   },
+   "mode": "managed",
+   "name": "data",
+   "provider_name": "registry.opentofu.org/hashicorp/aws",
+   "type": "aws_efs_file_system"
+  }
+ ],
+ "terraform_version": "1.13.10"
+}

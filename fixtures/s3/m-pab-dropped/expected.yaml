@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: drop_resource
+description: Public access block resource removed.
+expected:
+  3.1.4: fail

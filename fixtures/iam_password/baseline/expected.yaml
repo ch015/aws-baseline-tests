@@ -1,0 +1,6 @@
+kind: compliant
+variant: baseline
+description: 'Boundary values: length 14 and reuse 24.'
+expected:
+  '2.8': pass
+  '2.9': pass

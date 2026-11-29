@@ -1,0 +1,6 @@
+kind: compliant
+variant: equivalent
+description: 'Negative control: Action "*" on one resource, and Resource "*" for one action; inline policies instead of managed ones.'
+expected:
+  '2.13': pass
+  '2.14': pass

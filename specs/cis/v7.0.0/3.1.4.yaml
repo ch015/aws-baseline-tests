@@ -19,10 +19,30 @@ numeric_condition: false
 iac_watch:
 - type: aws_s3_bucket_public_access_block
   attr: '*'
+- type: aws_s3_bucket_public_access_block
+  attr: block_public_acls
+- type: aws_s3_bucket_public_access_block
+  attr: block_public_policy
+- type: aws_s3_bucket_public_access_block
+  attr: ignore_public_acls
+- type: aws_s3_bucket_public_access_block
+  attr: restrict_public_buckets
 - type: aws_s3_account_public_access_block
   attr: '*'
+- type: aws_s3_account_public_access_block
+  attr: block_public_acls
+- type: aws_s3_account_public_access_block
+  attr: block_public_policy
+- type: aws_s3_account_public_access_block
+  attr: ignore_public_acls
+- type: aws_s3_account_public_access_block
+  attr: restrict_public_buckets
+- type: aws_s3_bucket_public_access_block
+  attr: bucket
 - type: aws_s3_bucket
   attr: '*'
+- type: aws_s3_bucket
+  attr: bucket
 apis:
 - service: s3
   api: GetPublicAccessBlock

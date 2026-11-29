@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: wildcard_policy
+description: Attached customer policy widened to Action "*" on Resource "*".
+expected:
+  '2.14': fail

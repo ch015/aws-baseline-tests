@@ -1,0 +1,146 @@
+{
+ "configuration": {
+  "provider_config": {
+   "aws": {
+    "expressions": {
+     "endpoints": [
+      {
+       "ec2": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "efs": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "iam": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "kms": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "rds": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "s3": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "s3control": {
+        "constant_value": "http://127.0.0.1:9"
+       },
+       "sts": {
+        "constant_value": "http://127.0.0.1:9"
+       }
+      }
+     ],
+     "region": {
+      "constant_value": "us-east-1"
+     },
+     "skip_credentials_validation": {
+      "constant_value": true
+     },
+     "skip_metadata_api_check": {
+      "constant_value": true
+     },
+     "skip_region_validation": {
+      "constant_value": true
+     },
+     "skip_requesting_account_id": {
+      "constant_value": true
+     }
+    },
+    "full_name": "registry.opentofu.org/hashicorp/aws",
+    "name": "aws",
+    "version_constraint": "6.74.0"
+   }
+  },
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_iam_account_password_policy.this",
+     "expressions": {
+      "allow_users_to_change_password": {
+       "constant_value": true
+      },
+      "minimum_password_length": {
+       "constant_value": 14
+      },
+      "require_lowercase_characters": {
+       "constant_value": true
+      },
+      "require_numbers": {
+       "constant_value": true
+      },
+      "require_symbols": {
+       "constant_value": true
+      },
+      "require_uppercase_characters": {
+       "constant_value": true
+      }
+     },
+     "mode": "managed",
+     "name": "this",
+     "provider_config_key": "aws",
+     "schema_version": 0,
+     "type": "aws_iam_account_password_policy"
+    }
+   ]
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "planned_values": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_iam_account_password_policy.this",
+     "mode": "managed",
+     "name": "this",
+     "provider_name": "registry.opentofu.org/hashicorp/aws",
+     "schema_version": 0,
+     "sensitive_values": {},
+     "type": "aws_iam_account_password_policy",
+     "values": {
+      "allow_users_to_change_password": true,
+      "minimum_password_length": 14,
+      "require_lowercase_characters": true,
+      "require_numbers": true,
+      "require_symbols": true,
+      "require_uppercase_characters": true
+     }
+    }
+   ]
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "aws_iam_account_password_policy.this",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "allow_users_to_change_password": true,
+     "minimum_password_length": 14,
+     "require_lowercase_characters": true,
+     "require_numbers": true,
+     "require_symbols": true,
+     "require_uppercase_characters": true
+    },
+    "after_sensitive": {},
+    "after_unknown": {
+     "expire_passwords": true,
+     "hard_expiry": true,
+     "id": true,
+     "max_password_age": true,
+     "password_reuse_prevention": true
+    },
+    "before": null,
+    "before_sensitive": false
+   },
+   "mode": "managed",
+   "name": "this",
+   "provider_name": "registry.opentofu.org/hashicorp/aws",
+   "type": "aws_iam_account_password_policy"
+  }
+ ],
+ "terraform_version": "1.13.10"
+}

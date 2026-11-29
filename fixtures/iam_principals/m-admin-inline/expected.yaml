@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Inline role policy with "*" actions on "*" resources (list form).
+expected:
+  '2.14': fail

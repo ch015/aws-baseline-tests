@@ -1,0 +1,7 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Managed policy attached directly to a user.
+expected:
+  '2.13': fail
+  '2.14': pass

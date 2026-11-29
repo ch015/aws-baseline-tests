@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: AWS managed AdministratorAccess attached to a role.
+expected:
+  '2.14': fail

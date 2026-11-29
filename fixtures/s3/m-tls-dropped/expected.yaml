@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: drop_resource
+description: Bucket policy removed.
+expected:
+  3.1.1: fail

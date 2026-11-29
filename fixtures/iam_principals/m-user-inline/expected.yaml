@@ -1,0 +1,7 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Inline policy on a user.
+expected:
+  '2.13': fail
+  '2.14': pass

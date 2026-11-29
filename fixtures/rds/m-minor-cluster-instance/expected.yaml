@@ -1,0 +1,8 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Aurora instance with auto minor upgrade off added.
+expected:
+  3.2.1: pass
+  3.2.2: fail
+  3.2.3: pass

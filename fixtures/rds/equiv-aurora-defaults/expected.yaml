@@ -1,0 +1,7 @@
+kind: compliant
+variant: equivalent
+description: Aurora cluster (encrypted) with an instance that relies on provider defaults for minor upgrades and public access.
+expected:
+  3.2.1: pass
+  3.2.2: pass
+  3.2.3: pass

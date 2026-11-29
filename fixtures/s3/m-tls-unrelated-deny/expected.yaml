@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: replace_statement
+description: Policy replaced with an unrelated deny statement.
+expected:
+  3.1.1: fail

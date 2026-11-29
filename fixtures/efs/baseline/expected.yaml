@@ -1,0 +1,5 @@
+kind: compliant
+variant: baseline
+description: Encrypted with the AWS managed key.
+expected:
+  3.3.1: pass

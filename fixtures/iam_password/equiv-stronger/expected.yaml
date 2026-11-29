@@ -1,0 +1,6 @@
+kind: compliant
+variant: equivalent
+description: Stronger than required (length 20).
+expected:
+  '2.8': pass
+  '2.9': pass
