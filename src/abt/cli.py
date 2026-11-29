@@ -80,6 +80,14 @@ def _cmd_check_cis_text(args: argparse.Namespace) -> int:
     from .paths import ROOT
 
     ref = Path(args.reference)
+    if args.fetch_prowler_reference:
+        from .catalog import PROWLER_SHA256, PROWLER_URL
+        from .ngram import fetch_prowler_reference
+        from .paths import WORK_DIR
+
+        ref = fetch_prowler_reference(WORK_DIR / "cis-reference" / "cis_7.0_aws.json",
+                                      url=PROWLER_URL, sha256=PROWLER_SHA256)
+        print(f"reference: {ref} (pinned Prowler 5.53.0 mapping, sha256 verified, not committed)")
     if not ref.exists():
         print(f"skipped: no CIS reference at {ref} (it is local-only and never committed)")
         return 0
@@ -135,6 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
     cis.add_argument("--reference", default="cis-reference",
                      help="local CIS reference file or directory (default: cis-reference/)")
     cis.add_argument("--n", type=int, default=12, help="consecutive words that count as a match")
+    cis.add_argument("--fetch-prowler-reference", action="store_true",
+                     help="(network) use the CIS text fields of the pinned Prowler 5.53.0 mapping as reference")
     cis.set_defaults(func=_cmd_check_cis_text)
     return parser
 

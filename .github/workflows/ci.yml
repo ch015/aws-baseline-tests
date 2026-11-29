@@ -42,8 +42,8 @@ jobs:
           rm -rf results
           uv run abt run experiments/v0.1-static.yaml > /dev/null
           for f in scores.json report.md verdicts.jsonl; do cmp results/*/$f /tmp/first/*/$f; done
-      - name: CIS phrase check (skips when no local reference)
-        run: uv run abt check-cis-text
+      - name: CIS phrase check against the pinned Prowler mapping (download, SHA-256 checked, not kept)
+        run: uv run abt check-cis-text --fetch-prowler-reference
 
   checkov-baseline:
     runs-on: ubuntu-24.04

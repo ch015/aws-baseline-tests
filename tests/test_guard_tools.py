@@ -6,7 +6,7 @@ from abt import guard, tools
 
 
 def test_isolated_env_drops_real_credentials(monkeypatch):
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAREALLOOKINGKEY00")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "NOT-A-KEY-inherited-value")
     monkeypatch.setenv("AWS_PROFILE", "prod")
     env = guard.isolated_env()
     assert env["AWS_ACCESS_KEY_ID"] == guard.FAKE_ACCESS_KEY

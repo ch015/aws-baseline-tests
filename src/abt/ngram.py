@@ -8,9 +8,11 @@ never committed (cis-reference/ is gitignored).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
+import urllib.request
 from pathlib import Path
 
 _WORD = re.compile(r"[a-z0-9]+(?:['’][a-z]+)?")
@@ -50,9 +52,9 @@ def reference_texts(path: Path) -> list[str]:
 
 def repo_files(root: Path) -> list[Path]:
     try:
-        out = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True,
-                             timeout=30, check=True).stdout.split()
-        files = [root / p for p in out]
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True,
+                             timeout=30, check=True).stdout.decode("utf-8")
+        files = [root / p for p in out.split("\0") if p]
     except (OSError, subprocess.SubprocessError):
         files = [p for p in root.rglob("*") if p.is_file() and ".git" not in p.parts]
     return [p for p in files if p.suffix in TEXT_SUFFIXES and p.name != "plan.json"]
@@ -67,3 +69,19 @@ def find_overlaps(reference: list[str], targets: dict[str, str], n: int = 12) ->
         for gram in sorted(ngrams(words(text), n) & ref):
             hits.append((name, " ".join(gram)))
     return hits
+
+
+def fetch_prowler_reference(dest: Path, *, url: str, sha256: str, timeout: float = 60.0) -> Path:
+    """Download the pinned Prowler CIS mapping as a phrase-check reference (network).
+
+    The file holds CIS text, so it is written only to a gitignored work directory and
+    never committed or redistributed. The SHA-256 must match the pin.
+    """
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
+        raw = resp.read()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != sha256:
+        raise RuntimeError(f"reference sha256 mismatch: expected {sha256}, got {digest}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(raw)
+    return dest
