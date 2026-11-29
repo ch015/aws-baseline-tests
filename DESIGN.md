@@ -167,13 +167,13 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
 | Terraform AWS Provider | `hashicorp/terraform-provider-aws` | MPL-2.0 ✅ | v6.74.0 (2026-11-23) ✅ | 활성 | OpenTofu/Terraform 공용 provider |
 | terraform-local (tflocal) | `localstack/terraform-local` | Apache-2.0 ✅ | 릴리스 없음 | **아카이브됨** ✅ | 사용하지 않음. endpoint 설정을 직접 생성한다 |
 | Terratest | `gruntwork-io/terratest` | Apache-2.0 ✅ | `modules/core/v2.0.0` (2026-09-23) ✅ | 활성 | 비교 검토 후 기본으로 채택하지 않음(§10). 모듈 구조 변경은 ⚠️ |
-| LocalStack (Community, 구 저장소) | `localstack/localstack` | Apache-2.0 ✅ (LICENSE.txt 원문. API는 NOASSERTION) | v4.14.0 (2026-02-26) ✅ | **아카이브됨(마지막 push 2026-03-23)** ✅ | 백엔드 A. **`moto-ext[all]>=5.1.22`에 의존한다** ✅(v4.14.0 `pyproject.toml`). 그래서 Moto와 독립적이지 않다(§7.3) |
+| LocalStack (Community, 구 저장소) | `localstack/localstack` | Apache-2.0 ✅ (LICENSE.txt 원문. API는 NOASSERTION) | v4.14.0 (2026-02-26) ✅ | **아카이브됨(마지막 push 2026-03-23)** ✅ | 백엔드 A. **`moto-ext[all]>=5.1.22`에 의존한다** ✅(v4.14.0 `pyproject.toml`). Dockerfile이 설치하는 잠금 파일은 `moto-ext==5.1.24`다 ✅(`requirements-runtime.txt`). 그래서 Moto와 독립적이지 않다. 서비스별 위임 범위는 §7.3 표 ✅. **CloudTrail, Security Hub, Access Analyzer, RDS, EFS, Organizations는 Community 4.14.0에 provider가 없다** ✅(`services/providers.py`) |
 | LocalStack for AWS (현행 단일 이미지) | Docker Hub `localstack/localstack` | 2026-03-23 시행 이용약관 적용 ✅. 수정·재배포 금지, 비상업 조건 | 2026.11.1 (2026-11-27) ✅ | 활성, **auth token 필요** ✅ | 백엔드 D(선택). 재현성 필수 경로에서 뺀다 |
 | Moto | `getmoto/moto` | Apache-2.0 ✅ | 5.2.6 (2026-11-23) ✅ | 활성 | 백엔드 B. server mode 내부 API에는 `/moto-api/reset`, `/moto-api/seed`가 있고, **시계 조작 endpoint는 없다** ✅ |
-| Floci | `floci-io/floci` | MIT ✅ | 2.5.0 (2026-11-15) ✅ | 활성, 2026-02 생성(신생) ✅ | 백엔드 C. **Java로 구현한 별도 코드베이스**다 ✅(주 언어 Java). 무토큰 동작은 README의 주장이다 ✅. 실제 동작 범위는 ⚠️ |
+| Floci | `floci-io/floci` | MIT ✅ | 2.5.0 (2026-11-15) ✅ | 활성, 2026-02 생성(신생) ✅ | 백엔드 C. **Java로 구현한 별도 코드베이스**다 ✅(주 언어 Java, `pom.xml`에 Moto·LocalStack 의존 없음. Moto 이름은 동작 비교 주석에만 나온다). README: "No account. No auth token. No feature gates." ✅. 문서·핸들러 기준 지원 서비스는 §7.3 표 ✅. 실제 AWS와 같은 동작인지는 ⚠️(v0.2 측정) |
 | LocalEmu | `localemu/localemu` | Apache-2.0 ✅ (LICENSE 원문, Atlassian 저작권 표기 포함. API는 NOASSERTION) | v1.4.0 (2026-11-06) ✅ | 활성. GitHub 포크는 아님(`fork: false`). 저작권 표기로 보아 **LocalStack 코드에서 파생**됐다 ✅ | 사용하지 않음(v0.x). LocalStack 계보라 독립 백엔드가 되지 않는다. 대체 후보로만 기록 |
-| Checkov | `bridgecrewio/checkov` | Apache-2.0 ✅ | 3.4.11 (2026-11-25) ✅ | 활성 | 정적 비교 기준선(정확도만). 저장소 안에 CIS AWS 항목 매핑 파일을 찾지 못했다 🔶. `benchmarks` 메타데이터는 플랫폼 연동 모듈(`policy_metadata_integration.py`)에서 받아온다 ✅ |
-| Prowler | `prowler-cloud/prowler` | Apache-2.0 ✅ | 5.53.0 (2026-11-27) ✅ | 활성 | 런타임 비교 기준선. CIS 1.4~7.0 매핑 파일이 있다 ✅. `AWS_ENDPOINT_URL` 환경 변수를 STS 클라이언트에 넘긴다 ✅(`aws_provider.py`). 전 리전 열거와 서비스별 검사가 에뮬레이터에서 동작하는지는 ⚠️ → 🔶 |
+| Checkov | `bridgecrewio/checkov` | Apache-2.0 ✅ | 3.4.11 (2026-11-25) ✅ | 활성 | 정적 비교 기준선(정확도만). 3.4.11 소스에 CIS AWS 매핑이 없다 ✅("CIS" 단어 일치는 모두 Kubernetes 검사 주석. `check.benchmarks` 기본값은 `{}`). `benchmarks`는 **API 키(`BC_API_KEY`/`--bc-api-key`)가 있을 때만** 플랫폼에서 받아온다 ✅(`policy_metadata_integration.py` 84행, `platform_integration.py` 993–1001행). 키 없는 공개 경로는 `guideline`과 `id`만 받는다 ✅. 문서는 CIS AWS 준수 검사를 한다고 적지만 오픈소스판 코드로는 뒷받침되지 않는다 |
+| Prowler | `prowler-cloud/prowler` | Apache-2.0 ✅ | 5.53.0 (2026-11-27) ✅ | 활성 | 런타임 비교 기준선. CIS 1.4~7.0 매핑 파일이 있고 7.1은 없다 ✅(5.53.0과 2026-11-27 master). `AWS_ENDPOINT_URL`을 STS 클라이언트에 명시적으로 넘긴다 ✅. 다른 클라이언트(리전별 클라이언트, `describe_regions`, 서비스 기반 클래스)는 `endpoint_url`을 지정하지 않는다 ✅. 그래서 botocore의 전역 환경 변수 처리(botocore 1.31.0부터, Prowler는 1.40.61 고정)로 같은 endpoint를 따른다 ✅(코드 판독). 후보 리전은 내장 `aws_regions_by_service.json`과 `describe_regions` 결과의 교집합이다 ✅. 실제 실행 동작은 🔶(v0.3) |
 | Trivy | `aquasecurity/trivy` | Apache-2.0 ✅ | v0.76.2 (2026-11-05) ✅ | 활성 | 선택 정적 기준선 |
 | cfn-guard | `aws-cloudformation/cloudformation-guard` | Apache-2.0 ✅ | 3.4.0 ✅ | 활성 | CloudFormation으로 확장할 때의 후보 |
 | Cloud Custodian | `cloud-custodian/cloud-custodian` | Apache-2.0 ✅ | 0.9.53.0 ✅ | 활성 | 관련 도구(v1.0 이후 비교 후보) |
@@ -199,14 +199,17 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
    - 출처 링크
 
    설명, 근거(rationale), 감사·교정 절차 문구는 복사하지 않는다. 항목 번호와 사실(어떤 설정 값을 요구하는지)만 쓰는 것이 허용되는지는 해석이 필요하다 ⚖️. 보수적으로 운영한다. 유입 방지 검사는 §3.4-2에 있다.
-2. **Prowler 매핑 파일에는 CIS 본문이 들어 있다** ✅. 각 항목의 `Attributes`에 `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` 필드가 있다(`cis_7.0_aws.json@5.53.0` 직접 확인). Prowler 실행 결과(JSON/CSV/HTML)에도 이 필드가 실릴 수 있다 ⚠️. 그래서 아래처럼 다룬다.
+2. **Prowler 매핑 파일에는 CIS 본문이 들어 있다** ✅. 각 항목의 `Attributes`에 `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` 필드가 있다(`cis_7.0_aws.json@5.53.0` 직접 확인). Prowler의 CIS compliance CSV 출력에도 이 필드가 실린다 ✅(`lib/outputs/compliance/cis/models.py@5.53.0`의 `AWSCISModel`: `Requirements_Attributes_RationaleStatement`, `..._RemediationProcedure`, `..._AuditProcedure` 등). CIS AWS 매핑에는 OCSF용 `Outputs` 설정이 없어 compliance 출력은 CSV 경로로만 나오는 것으로 보인다 🔶. 그래서 아래처럼 다룬다.
    - 매핑 파일을 저장소에 복사하지 않는다. 고정 버전에서 실행할 때 내려받는다(§9).
    - runner가 도구 출력을 정규화할 때 **허용 필드 목록(whitelist)**에 있는 필드만 남긴다(§8.1). 나머지는 버린다. 원본 도구 출력은 `.work/`(gitignore)에만 두고 공개 결과로 승격하지 않는다.
    - `releases/`로 승격하기 전에 CI가 §3.4-2의 CIS 문구 검사를 통과해야 한다.
 3. **컨테이너 이미지**
    - 이미지를 재배포하지 않고, digest로 지정해 사용자가 직접 pull하게 한다.
    - LocalStack 이용약관(2026-03-23 시행) ✅은 "LocalStack Emulator(s)" 정의에 배포 산출물(컨테이너 이미지 포함)을 넣는다. 수정·복제·배포는 사전 서면 동의 없이 금지하고, 무료 이용은 비상업으로 제한한다. 예외는 대역폭 절감 목적의 미러링뿐이다.
-   - **이 약관이 Apache-2.0 소스로 만든 과거 Community 이미지(4.14.0)에도 적용되는지는 약관에 적혀 있지 않다** ⚖️. 2025-12 공식 블로그는 과거 태그를 "인증 없이 계속 실행할 수 있다"고만 밝혔다 ✅.
+   - **이 약관이 Apache-2.0 소스로 만든 과거 Community 이미지(4.14.0)에도 적용되는지는 약관에 적혀 있지 않다** ⚖️. 2026-11-29 재확인에서도 약관 본문에는 Apache-2.0, open source, Community, 과거 버전·태그에 관한 언급이 없다 ✅. Emulator 정의는 "connects to the Service via the LocalStack Platform"인 배포 산출물이라고 적는다. 이 문구가 플랫폼에 연결하지 않는 과거 이미지를 제외하는지는 해석 문제다 ⚖️.
+   - 2025-12-18 공식 블로그(2026-03-17 갱신)는 "prior version tags will still be available to run without authentication", "the source code for prior versions ... will remain openly available on GitHub"라고 밝혔다 ✅. 라이선스나 약관 적용은 언급하지 않는다.
+   - `4.14.0` 태그는 2026-11-29에도 익명으로 pull할 수 있다(Docker Hub `tag_status: active`, 레지스트리 manifest HEAD 200, digest 동일) ✅.
+   - 이 항목은 문서 조사로 더 확인할 수 없다. 다음 확인: v0.2 착수 시 LocalStack에 서면 문의(아래 (a)).
 
    그래서 아래처럼 운영한다.
    - (a) LocalStack에 서면 확인을 요청하고 답변을 `docs/licensing/localstack.md`에 기록한다.
@@ -431,7 +434,7 @@ $$\text{DriftDetectionRate}_t = \frac{|\{x \in G3 : v_t(x,q_x) = \text{fail}\}|}
 | B0-always-fail / B0-always-pass | 모든 항목을 무조건 fail 또는 pass로 판정 | 지표가 제대로 동작하는지 확인. VDR과 FPR의 상한·하한 |
 | B1-checkov | Checkov 기본 정책 묶음(고정 버전), plan JSON 입력 | 정적 기존 도구. **정확도만 비교, Claim Gap 제외**(§6.2) |
 | B2-trivy (선택) | Trivy config 스캔 | 정적 기존 도구 2. Checkov와 같은 규칙으로 처리 |
-| B3-prowler | Prowler CIS 7.0 프레임워크. `AWS_ENDPOINT_URL`로 에뮬레이터를 대상으로 실행 | 런타임 기존 도구. STS endpoint 전달은 확인했다 ✅. 전 리전 열거(`describe_regions`)와 서비스별 검사 동작은 v0.3 착수 시 확인한다 ⚠️. 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다 |
+| B3-prowler | Prowler CIS 7.0 프레임워크. `AWS_ENDPOINT_URL`로 에뮬레이터를 대상으로 실행 | 런타임 기존 도구. STS endpoint 전달과, 나머지 클라이언트가 `AWS_ENDPOINT_URL`을 botocore 경유로 따른다는 점은 코드로 확인했다 ✅. 실제 실행에서 리전 열거와 서비스별 검사가 끝까지 도는지는 v0.3 착수 시 확인한다 🔶. 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다 |
 | B4-securityhub-doc | Security Hub v5.0.0 대응표 | 문서상 주장 커버리지 비교만 한다(계정 필요, 실행 안 함). v5.0.0 crosswalk로 비교 |
 | **ours-static** | 이 프로젝트의 Rego 정책 | — |
 | **ours-runtime** | 이 프로젝트의 pytest + boto3 검사 | — |
@@ -442,7 +445,7 @@ $$\text{DriftDetectionRate}_t = \frac{|\{x \in G3 : v_t(x,q_x) = \text{fail}\}|}
 |---|---|---|---|---|---|
 | A | LocalStack Community `4.14.0`. Docker Hub digest `sha256:3ebc3759…` ✅. **v4.14.0 소스 빌드 이미지도 둔다** | `localstack-native` + `moto`(서비스별로 다름. `moto-ext` 의존 ✅) | 아니오 ✅ (과거 태그는 인증 없이 실행 가능, 공식 블로그) | **예** | 아카이브되어 보안 패치와 기능 업데이트가 없다 ✅. 이미지 이용 조건은 ⚖️(§4.4-3) |
 | B | Moto server `5.2.6` | `moto` | 아니오 | **예** | 활성 유지보수. `/moto-api/reset`으로 상태 초기화, `/moto-api/seed`로 ID 생성을 결정적으로 만든다 ✅. 시계 조작 endpoint는 없다 ✅ |
-| C | Floci `2.5.0` | `floci`(Java, 별도 코드베이스) ✅ | 아니오(README의 주장) ✅/동작 ⚠️ | **엄격 기준의 필수 후보** | 신생 프로젝트(2026-02 생성) ✅. 지원 범위 ⚠️. v0.2에서 평가를 시작한다 |
+| C | Floci `2.5.0` | `floci`(Java, 별도 코드베이스, Moto·LocalStack 의존 없음) ✅ | 아니오 ✅(README·소스. 자격 증명은 비어 있지 않은 아무 값) | **엄격 기준의 필수 후보** | 신생 프로젝트(2026-02 생성) ✅. 서비스 범위는 아래 표 ✅. 동작 충실도는 ⚠️. v0.2에서 평가를 시작한다 |
 | D | LocalStack for AWS `2026.x` | `localstack-native` + ? ⚠️ | **예**(auth token) ✅ | 아니오 | 비상업 Hobby 무료 플랜과 OSS 후원 라이선스(승인 필요)가 있다 ✅. 결과는 참고 열로만 보고 |
 
 **E 판정 기준**
@@ -450,6 +453,33 @@ $$\text{DriftDetectionRate}_t = \frac{|\{x \in G3 : v_t(x,q_x) = \text{fail}\}|}
 - **E_lenient**: 백엔드 1개 이상이 지원하고, 판정이 기대 판정과 같다.
 - **C를 확보하지 못할 때**: Floci가 v0.2 평가에서 쓸 수 없는 상태로 판정되면 E_strict는 "A의 `localstack-native` 대 B" 쌍으로만 성립한다. 이 제약을 결과에 명시한다.
 - 백엔드 A는 아카이브된 이미지다. 루프백(localhost)에만 바인딩하고 외부 네트워크에 노출하지 않는다(§11).
+
+**서비스별 구현 계보 (2026-11-29 소스 확인)**
+
+A는 `localstack-core/localstack/services/providers.py@v4.14.0`, B는 `moto/` 모듈 목록`@5.2.6`, C는 `docs/services/`와 핸들러`@2.5.0` 기준이다. "있음"은 서비스 구현이 있다는 뜻이다. CIS 판정에 필요한 연산과 속성이 모두 있는지는 v0.2의 AttributeSupport 측정 대상이다 ⚠️.
+
+| 서비스 | A LocalStack 4.14.0 | B Moto 5.2.6 | C Floci 2.5.0 | E_strict에 쓸 수 있는 계보 |
+|---|---|---|---|---|
+| IAM | 혼합(`IamProvider` + Moto fallback. 액세스 키 생성·조회·`GetAccessKeyLastUsed`는 Moto) ✅ | 있음 | 있음(암호 정책, 자격 증명 보고서, 가상 MFA) ✅ | moto, floci (+일부 연산 localstack-native) |
+| STS | 대부분 Moto ✅ | 있음 | 있음 ✅ | moto, floci |
+| S3 | native(Moto 없음) ✅ | 있음 | 있음. MFA Delete 없음, 버킷 정책 평가는 기본 꺼짐 ✅ | localstack-native, moto, floci |
+| S3 Control(계정 수준 퍼블릭 액세스 차단) | 대부분 Moto(태그 연산만 native) ✅ | 있음 | ⚠️ 미확인 | moto(+floci ⚠️) |
+| Config | 전부 Moto(빈 provider 클래스) ✅ | 있음 | 있음 ✅ | moto, floci |
+| KMS | native ✅ | 있음 | 있음(키 회전 포함) ✅ | localstack-native, moto, floci |
+| EC2(보안 그룹, NACL, flow log, EBS 기본 암호화, IMDSv2) | 대부분 Moto ✅ | 있음 | 있음 ✅ | moto, floci (+일부 연산 localstack-native) |
+| CloudWatch Logs(메트릭 필터) | 혼합 ✅ | 있음 | 있음 ✅ | moto, floci (+일부) |
+| CloudWatch(경보) | native(기본 v2) ✅ | 있음 | 있음 ✅ | localstack-native, moto, floci |
+| SNS | native ✅ | 있음 | 있음 ✅ | localstack-native, moto, floci |
+| **CloudTrail** | **없음** ✅ | 있음 | 있음 ✅ | moto, floci |
+| Security Hub | 없음 ✅ | 있음(범위 ⚠️) | 부분(컨트롤·finding 평가 없음) ✅ | moto(+floci 부분) |
+| IAM Access Analyzer | 없음 ✅ | **없음**(모듈 없음) ✅ | 부분(analyzer CRUD, `ValidatePolicy`만. finding API 없음) ✅ | 사실상 없음 → `R` 후보 |
+| RDS, EFS | 없음 ✅ | 있음 | 있음 ✅ | moto, floci |
+| Organizations, Account | 없음 ✅ | 있음 | ⚠️ 미확인 | moto(+floci ⚠️) |
+
+이 표에서 나오는 설계 결과는 세 가지다.
+- CloudTrail·Config·EC2·IAM 항목은 A가 독립 계보를 보태지 못한다. 이 항목들의 E_strict는 **Floci가 v0.2 평가를 통과할 때만** 성립한다. Floci가 부적합하면 Logging 섹션 대부분이 E_lenient에 머문다(§15 열린 질문 4).
+- A 대 B 쌍의 일치율은 S3·KMS·CloudWatch·SNS에서만 독립 쌍 비교로 쓴다. 나머지 서비스에서는 공유 구현 쌍으로 분류한다(§6.3).
+- Access Analyzer 기반 항목은 무계정 백엔드로 판정할 수 없다. `R`로 분류하고 Q_v에서 뺀다.
 
 ### 7.4 실행 절차 (항목·픽스처 단위)
 
@@ -560,12 +590,12 @@ aws-baseline-tests/
 |---|---|---|
 | CIS 버전 | `specs/cis/VERSION` | v7.0.0(잠정), crosswalk v5.0.0. 결정 규칙은 §4.1 |
 | 백엔드 A (Docker Hub) | 태그가 아니라 **매니페스트 digest** | LocalStack CE `4.14.0` = `sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a` ✅ (멀티 아키텍처 인덱스 digest, Docker Hub API) |
-| 백엔드 A (소스 빌드) | `localstack/localstack` v4.14.0 태그의 커밋 SHA + 빌드 결과 digest 기록 | 소스는 Apache-2.0 ✅. 저장소에 Dockerfile이 있다 ✅. 빌드가 외부 패키지(PyPI의 `moto-ext` 등)에 의존하므로, 의존성도 해시로 고정한다. 빌드가 재현되는지는 ⚠️ v0.2에서 검증 |
+| 백엔드 A (소스 빌드) | `localstack/localstack` v4.14.0 태그의 커밋 SHA + 빌드 결과 digest 기록 | 소스는 Apache-2.0 ✅. 저장소에 Dockerfile이 있다 ✅. 베이스 이미지는 digest로 고정돼 있다 ✅(`python:3.13.12-slim-trixie@sha256:…`). 하지만 원본 Dockerfile은 그대로는 재현되지 않는다 ✅. `requirements-*.txt`는 `==` 고정이지만 해시가 없다. 빌드 중에 고정되지 않은 것을 내려받는다: apt 패키지, `nodejs.org/dist/latest-v22.x`, `npm@latest`, `pip install --upgrade awscli…`, **`pip install --upgrade --pre localstack`(현재 CLI를 가져옴)**, `lpm install`(GitHub 릴리스, Maven, `dynamodb_local_latest.zip`). 그래서 이 프로젝트는 이 부분들을 고정한 **수정 Dockerfile**을 `backends/localstack-ce-4.14.0/`에 둔다(Apache-2.0 수정본, 변경 사항 표시). 목표는 비트 단위 동일이 아니라 기능 동등이다. 공개 digest와 같은 이미지는 만들 수 없다. 기능 동등 여부는 ⚠️ v0.2에서 A(Docker Hub)와 A(소스 빌드)의 판정 비교로 검증 |
 | 이미지 보존 | 이미지를 OCI 아카이브(`docker save`)로 만들어 해시를 기록하고, 보존처를 정한다 | Apache-2.0 소스 빌드 이미지만 공개 보존 대상이다. Docker Hub 이미지는 약관 확인 결과(§4.4-3)에 따라 다룬다. 소스 보존은 Software Heritage 같은 공개 아카이브를 검토한다 ⚠️ |
 | Moto | PyPI 정확한 버전 + 해시(`uv.lock`) 또는 이미지 digest | 5.2.6 ✅ |
 | Floci | 이미지 digest 또는 릴리스 아티팩트 해시 | 2.5.0 ✅ (digest는 v0.2에서 기록) |
 | OpenTofu | 바이너리 버전 + SHA-256 | v1.13.10 ✅ |
-| AWS provider | `.terraform.lock.hcl` 커밋 | v6.74.0 ✅ (백엔드 A와 호환되는지는 ⚠️. 호환되지 않으면 더 낮은 버전으로 고정하고 기록) |
+| AWS provider | `.terraform.lock.hcl` 커밋 | v6.74.0 ✅ (백엔드 A와 호환되는지는 ⚠️. 공개 근거가 없다: LocalStack 문서는 "5.x and later"만 적고, 저장소 테스트는 provider를 고정하지 않는다. v0.2 첫 apply에서 확인한다. 호환되지 않으면 v4.14.0 공개일(2026-02-26) 무렵 provider로 낮춰 고정하고 기록) |
 | OPA / Conftest | 바이너리 버전 + SHA-256 | v1.23.0 / v0.71.1 ✅ |
 | Checkov / Prowler / Trivy | 정확한 버전(`uv.lock` 또는 바이너리 해시) | 3.4.11 / 5.53.0 / v0.76.2 ✅ |
 | Prowler compliance 매핑 | Prowler 릴리스 태그의 파일 SHA-256 | 5.53.0 시점 `cis_7.0_aws.json` |
@@ -580,8 +610,10 @@ aws-baseline-tests/
 - **시간 의존 항목 처리(결정)**
   - server mode 백엔드(A·B·C)에서 시간을 기다리지 않는다.
   - Moto는 in-process 모드에서 시간 고정 라이브러리로 생성일을 조작해 판정할 수 있다. 이런 항목은 `E-inproc`로 분류한다(§5.1).
-  - LocalStack 4.14.0과 Floci에서 생성일 주입이나 시계 조작이 되는지는 ⚠️ 미확인이다. v0.1에서 확인한다.
-  - 지원되지 않으면 해당 항목은 `R`로 분류한다.
+  - LocalStack 4.14.0: 지원되는 시계 조작·생성일 주입 수단이 없다 ✅. 소스 트리에 `freezegun`·`time_machine`·`faketime`이 없고, 시간 관련 설정 변수가 없다. 내부 endpoint(`/_localstack/{info,init,plugins,config,diagnose,usage,health,swagger}`)에도 없다. init hook(`.py`)이 같은 프로세스에서 실행되므로 Moto 백엔드 객체의 생성일을 바꿀 수는 있어 보인다 🔶(문서화되지 않음, 시험하지 않음). 이 방법은 에뮬레이터 내부를 고치는 것이라 E 판정에 쓰지 않는다. v0.2에서 편차 조사용으로만 시험한다.
+  - Floci 2.5.0: 시계 조작 기능을 찾지 못했다 ✅(`ClockProducer`가 `Clock.systemUTC()`를 반환하고, 시간 관련 설정 키와 관리 endpoint가 없다). 문서화되지 않은 경로까지 없다고 단정하지는 않는다.
+  - 덧붙여 LocalStack 4.14.0에서는 IAM 액세스 키의 마지막 사용 시각이 Moto가 처리한 요청에서만 갱신된다 ✅(`moto/core/responses.py`의 `mark_account_as_visited`). native 서비스(S3, KMS, SNS, CloudWatch) 호출로는 갱신되지 않는다. 미사용 자격 증명 항목의 편차 카탈로그에 기록한다.
+  - 그래서 시간 의존 항목은 A·C에서 `E`가 될 수 없다. Moto in-process로 되면 `E-inproc`, 아니면 `R`로 분류한다(결정).
   - RAC는 시간 항목을 포함한 값과 제외한 값을 모두 보고한다(§6.1).
 
 ### 9.3 실행 매니페스트
@@ -639,7 +671,7 @@ aws-baseline-tests/
 
 1. **허가된 대상만**: 기본 실험은 로컬 에뮬레이터에서만 돈다. 실제 AWS를 대상으로 하는 경로(E6)는 사용자 소유 샌드박스 계정에서, 명시적 플래그와 계정 ID 허용 목록과 비용 상한이 모두 있을 때만 실행한다(§7.5). 제3자 계정, 공개 인터넷 자산, 남의 클라우드 리소스를 스캔하는 기능은 만들지 않는다.
 2. **실데이터 금지**: 실제 자격 증명, 실제 계정 ID, 실제 IaC 저장소, 실제 스캔 결과를 쓰지 않는다. 에뮬레이터용 자격 증명은 `test`/`test` 같은 더미 값으로 고정한다. 저장소에 실제 형식의 액세스 키 문자열을 넣지 않는다(secret 스캐너 오탐도 피한다).
-3. **자격 증명 누출 방지**: 오케스트레이터는 실행 전에 환경 변수와 `~/.aws` 설정을 무시하도록 격리한다(`AWS_CONFIG_FILE=/dev/null`, `AWS_SHARED_CREDENTIALS_FILE=/dev/null`, 명시적 endpoint 강제). endpoint가 AWS 공용 도메인을 향하면 실행을 중단하는 가드를 둔다. **이 격리와 가드는 Prowler·Checkov 같은 하위 프로세스에도 똑같이 적용한다.** 하위 프로세스 환경 변수를 화이트리스트로 구성하고 `AWS_ENDPOINT_URL`을 에뮬레이터 주소로 강제한다. Prowler는 STS 외 클라이언트도 이 변수를 따르는지 확인되지 않았다 ⚠️. 그래서 v0.3에서 Prowler 실행 중 외부 네트워크 접속을 차단한 상태(컨테이너 네트워크 격리 또는 방화벽)로 공용 endpoint 호출이 0건인지 검증한다.
+3. **자격 증명 누출 방지**: 오케스트레이터는 실행 전에 환경 변수와 `~/.aws` 설정을 무시하도록 격리한다(`AWS_CONFIG_FILE=/dev/null`, `AWS_SHARED_CREDENTIALS_FILE=/dev/null`, 명시적 endpoint 강제). endpoint가 AWS 공용 도메인을 향하면 실행을 중단하는 가드를 둔다. **이 격리와 가드는 Prowler·Checkov 같은 하위 프로세스에도 똑같이 적용한다.** 하위 프로세스 환경 변수를 화이트리스트로 구성하고 `AWS_ENDPOINT_URL`을 에뮬레이터 주소로 강제한다. Prowler의 STS 외 클라이언트는 `endpoint_url`을 지정하지 않으므로 botocore가 이 변수를 적용한다 ✅(코드 판독). 하지만 실제 실행으로는 확인하지 않았다. 그래서 v0.3에서 Prowler 실행 중 외부 네트워크 접속을 차단한 상태(컨테이너 네트워크 격리 또는 방화벽)로 공용 endpoint 호출이 0건인지 검증한다.
 4. **위반 구성은 연구용 픽스처다**: 변이체는 일부러 안전하지 않게 만든 구성이다(공개 버킷, `0.0.0.0/0` 등). README와 픽스처 디렉터리에 "실제 환경에 적용 금지" 경고를 둔다. 실계정 경로에서는 위험 변이체 차단 목록을 적용한다.
 5. **아카이브된 이미지 위험**: 백엔드 A는 더 이상 보안 패치를 받지 않는다 ✅.
    - **에뮬레이터 컨테이너(A·B·C·D)**에는 다음 규칙을 적용한다.
@@ -657,7 +689,7 @@ aws-baseline-tests/
 | 위험·위협 | 설명 | 대응 |
 |---|---|---|
 | **무계정 LocalStack 단종** ✅ | Community 저장소가 아카이브됐고, 현행판은 토큰이 필요하다 | 마지막 무계정 버전을 digest로 고정하고 소스 빌드 경로를 둔다(A). Moto(B)와 Floci(C)를 병행한다. 토큰 백엔드(D)는 참고용이다 |
-| **백엔드 비독립성** ✅ | LocalStack 4.14.0은 `moto-ext`에 의존한다. A–B 일치가 공통 결함을 숨길 수 있다 | 계보 표기(`impl_lineage`), 독립 쌍과 공유 쌍 분리 보고, E_strict에 서로 다른 계보 2개 요구, Floci를 필수 후보로 둠(§6.3, §7.3) |
+| **백엔드 비독립성** ✅ | LocalStack 4.14.0은 `moto-ext`에 의존하고, IAM·STS·Config·EC2 등은 Moto로 처리한다(§7.3 서비스별 표). CloudTrail은 A에 아예 없다. A–B 일치가 공통 결함을 숨길 수 있다 | 계보 표기(`impl_lineage`), 독립 쌍과 공유 쌍 분리 보고, E_strict에 서로 다른 계보 2개 요구, Floci를 필수 후보로 둠(§6.3, §7.3) |
 | 에뮬레이터 충실도 | 에뮬레이터에서 "통과"해도 실제 AWS에서는 다를 수 있다. **백엔드 일치 ≠ AWS 충실도** | 결론을 "에뮬레이터 간 합의"로 한정한다. 편차 카탈로그를 만든다. 선택적으로 실계정 보정(E6)을 한다 |
 | 백엔드 A 이미지 조건·가용성 | Docker Hub 이미지에 2026-03-23 약관이 적용되는지 불명확하다 ⚖️. 과거 태그를 언제까지 제공하는지도 밝혀지지 않았다 | LocalStack에 서면 확인을 요청하고, 소스 빌드 경로와 OCI 아카이브 보존을 준비한다(§4.4-3, §9.1) |
 | 백엔드 A 노후화 | provider 신버전과 호환성이 깨지거나 새 AWS API가 빠질 수 있다 | provider 버전을 함께 고정한다. 호환성이 깨지면 기록한다. B·C 지원 범위로 보완한다 |
@@ -669,8 +701,8 @@ aws-baseline-tests/
 | 가설의 자명성 | 임계값을 잘못 잡으면 결과를 보기 전에 가설이 사실상 확정된다 | 가설을 정량 예측으로 쓰고 사전 등록한다(§2.1) |
 | CIS 버전 변동 | 7.1.0 이후 개정되면 항목 번호가 바뀔 수 있다 | 버전 고정과 버전 간 crosswalk 유지 |
 | CIS 라이선스 해석 | 항목 번호와 요구 조건 서술이 어디까지 허용되는지 불명확하다 ⚖️ | 문구를 복사하지 않고 자체 요약만 쓴다. 도구 출력은 whitelist로 정규화한다. 의문이 생기면 CIS에 문의한다 |
-| Prowler 에뮬레이터 동작 | STS 외 서비스와 리전 열거가 에뮬레이터에서 동작하는지 미확인이다 ⚠️ | 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다. 결과에 명시한다 |
-| 시간 의존 항목 | server mode 백엔드에서 시간 경과를 재현할 수 없다(Moto ✅, 나머지 ⚠️) | `E-inproc` 분류, RAC를 시간 항목 포함/제외 두 가지로 보고 |
+| Prowler 에뮬레이터 동작 | endpoint 전달은 코드로 확인했다 ✅. 리전 열거와 서비스별 검사가 에뮬레이터에서 끝까지 도는지는 실행해 봐야 안다 🔶 | 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다. 결과에 명시한다 |
+| 시간 의존 항목 | server mode 백엔드에서 시간 경과를 재현할 수 없다(Moto, LocalStack 4.14.0, Floci 모두 지원 수단 없음 ✅) | `E-inproc` 분류, RAC를 시간 항목 포함/제외 두 가지로 보고 |
 | 단일 리전·단일 계정 한계 | "전 리전" 항목을 에뮬레이터에서 완전히 재현하기 어렵다 | `partial`로 표기한다. 리전 수를 늘린 확장 실험은 v0.6+ |
 | 표본 크기·검정력 | \|Q_v\|가 수십 개 규모라 검정력이 낮다 | 항목 단위 분석, 신뢰구간 중심 보고, 사전 서술한 한계(§6.6) |
 | 실행 시간 | 전체 실행이 수 시간 이상 걸릴 수 있다(추정) | 변경분 실행, 야간 전체 실행, reset API(§7.4) |
@@ -683,8 +715,8 @@ aws-baseline-tests/
 ### v0.1: 카탈로그와 기반 (정적만)
 - CIS 7.0.0 PDF를 구할 수 있는지와 7.1.0 변경점을 확인하고, 버전을 결정한다(§4.1 결정 규칙).
 - G0 카탈로그 작성: 전 항목 분류 초안(1인 작성 + 1인 검토), `time_dependent`, `apis`.
-- 시간 의존 항목 목록을 확정하고, LocalStack 4.14.0·Floci의 생성일 주입 지원 여부를 확인한다.
-- LocalStack 4.14.0의 서비스별 Moto 위임 여부를 조사한다(`specs/lineage/`).
+- 시간 의존 항목 목록을 확정한다(LocalStack 4.14.0·Floci에는 생성일 주입 수단이 없음을 확인했다, §9.2).
+- §7.3 서비스별 계보 표를 `specs/lineage/`로 옮기고, CIS 판정에 쓰는 연산 단위로 세분한다.
 - **사전 등록**: §2.1 가설과 판정 기준, |Q_v| 기반 검정력 재계산 결과를 `prereg/`에 쓰고 서명 태그 `prereg-v0.1`로 고정한다.
 - OpenTofu와 provider 고정, plan JSON 생성 파이프라인.
 - IAM·Storage 섹션의 S-state/S-decl 항목 10개 안팎에 대해 Rego 정책과 `opa test` 작성.
@@ -757,33 +789,33 @@ aws-baseline-tests/
 | Security Hub v5.0.0 지원 발표일 | 2025-10-16 | ✅ (AWS What's New 원문 "Posted on: Oct 16, 2025") |
 | LocalStack Community 저장소 | Apache-2.0(LICENSE.txt. API는 NOASSERTION), 아카이브, 마지막 push 2026-03-23, v4.14.0(2026-02-26) | ✅ GitHub API |
 | LocalStack 4.14.0의 Moto 의존 | `pyproject.toml@v4.14.0`: `"moto-ext[all]>=5.1.22"` | ✅ |
-| LocalStack 4.14.0의 서비스별 Moto 위임 범위 | — | ⚠️ 미확인(v0.1 조사) |
+| LocalStack 4.14.0의 서비스별 Moto 위임 범위 | `services/providers.py@v4.14.0`: S3·KMS·SNS·CloudWatch(v2) native. IAM·STS·EC2·Logs·S3 Control 혼합 또는 대부분 Moto. Config 전부 Moto. CloudTrail·Security Hub·Access Analyzer·RDS·EFS·Organizations·Account provider 없음. 잠금 파일 `moto-ext==5.1.24` | ✅ 서비스 단위 / 연산 단위 ⚠️(v0.1에서 `specs/lineage/`로 세분) |
 | LocalStack auth token 필요 시점 | 2026-03-23부터 단일 이미지에 토큰 필요(블로그). changelog상 해당 릴리스는 "v2026.03, March 23, 2026". Docker Hub 태그 `2026.03.0` 존재 | ✅ (날짜 기준. 2026.03 릴리스 노트도 토큰 요구를 명시) |
 | LocalStack 무료 플랜·OSS 제도 | Hobby(비상업), Student, OSS 프로젝트 후원(승인 필요) | ✅ (공식 라이선스 문서) |
 | LocalStack 이용약관 | 2026-03-23 시행. Emulator 정의에 컨테이너 이미지 포함. 수정·배포 금지. 무료 이용은 비상업. 미러링만 예외 | ✅ |
-| 약관이 과거 Apache-2.0 Community 이미지에 적용되는지 | 약관에 언급 없음 | ⚖️ |
+| 약관이 과거 Apache-2.0 Community 이미지에 적용되는지 | 2026-11-29 재확인: 약관에 Apache-2.0·Community·과거 버전 언급 없음. 블로그는 과거 태그 무인증 실행과 소스 공개 유지만 밝힘 | ⚖️ (문서로는 더 확인 불가. v0.2 착수 시 서면 문의) |
 | 과거 Community 태그의 무인증 실행 | 가능(2025-12 블로그 FAQ). 제공 기한 언급 없음 | ✅ |
 | LocalStack `4.14.0` 이미지 digest | `sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a` | ✅ (Docker Hub API) |
-| LocalStack v4.14.0 소스 빌드 재현성 | 저장소에 Dockerfile 있음 | ✅ / 빌드 재현 ⚠️ |
+| LocalStack v4.14.0 소스 빌드 재현성 | 베이스 이미지 digest 고정. 요구 파일은 `==` 고정, 해시 없음. 빌드 중 고정되지 않은 내려받기(apt, Node `latest-v22.x`, `npm@latest`, `pip --upgrade --pre localstack`, `lpm install`) | ✅ 원본 그대로는 비트 단위 재현 불가 / 고정한 수정 Dockerfile의 기능 동등성 ⚠️(v0.2 빌드) |
 | LocalStack 현행 최신 태그 | 2026.11.1(2026-11-27) | ✅ |
 | terraform-local | Apache-2.0, 아카이브 | ✅ |
 | Moto | Apache-2.0, 5.2.6, server mode 문서, IMPLEMENTATION_COVERAGE.md | ✅ |
 | Moto server 내부 API | `/moto-api/reset`, `/moto-api/reset-auth`, `/moto-api/seed` 등. 시계 조작 endpoint 없음 | ✅ (`moto_api/_internal/urls.py@5.2.6`) |
-| LocalStack 4.14.0·Floci의 시간 조작 지원 | — | ⚠️ 미확인 |
-| Moto·LocalStack CE·Floci의 항목별 API 지원 | — | ⚠️ 미확인(v0.2 측정 대상) |
-| Floci | MIT, 2.5.0, 2026-02 생성, 주 언어 Java, README는 무토큰을 주장 | ✅ / 동작 범위 ⚠️ |
+| LocalStack 4.14.0·Floci의 시간 조작 지원 | LocalStack: 시간 라이브러리·설정·내부 endpoint 없음, init hook 경로만 이론상 가능(시험 안 함). Floci: `ClockProducer`가 `Clock.systemUTC()`, 설정 키 없음 | ✅ 지원 수단 없음(문서화되지 않은 경로는 단정 안 함) |
+| Moto·LocalStack CE·Floci의 항목별 API 지원 | 서비스 단위 존재 여부는 §7.3 표로 확인 | 🔶 (연산·속성 단위는 v0.2 AttributeSupport 측정 대상) |
+| Floci | MIT, 2.5.0, 2026-02 생성, 주 언어 Java, Moto·LocalStack 의존 없음, README "No account. No auth token.". 서비스 범위는 §7.3 표(CloudTrail·Config·KMS·EC2 등 있음, S3 MFA Delete 없음, Security Hub·Access Analyzer 부분) | ✅ 문서·핸들러 / 동작 충실도 ⚠️(v0.2 측정) |
 | LocalEmu | Apache-2.0(LICENSE 원문, Atlassian 저작권 표기. API는 NOASSERTION), v1.4.0(2026-11-06), `fork: false` | ✅ |
 | OPA / Conftest | Apache-2.0, v1.23.0 / v0.71.1 (Conftest API는 NOASSERTION) | ✅ |
 | OPA v1 문법 필수화 | v1.0.0(2024-12-20) 릴리스 노트: `if`·`contains` 필수 | ✅ |
 | OpenTofu | MPL-2.0, v1.13.10 | ✅ |
 | Terraform | BUSL-1.1(1.6.0 이후, LICENSE 원문. API는 NOASSERTION), v1.17.2. Additional Use Grant 원문 | ✅ |
 | AWS provider | MPL-2.0, v6.74.0 | ✅ |
-| provider v6.74.0과 LocalStack CE 4.14.0의 호환성 | — | ⚠️ 미확인 |
+| provider v6.74.0과 LocalStack CE 4.14.0의 호환성 | 공개된 호환성 진술·이슈 없음. LocalStack 문서는 "terraform-provider-aws version 5.x and later"만 표기 | ⚠️ (문서로 확인 불가. v0.2 첫 apply에서 확인) |
 | Terratest | Apache-2.0, `modules/core/v2.0.0` | ✅ / 모듈 구조 변경 ⚠️ |
 | Checkov | Apache-2.0, 3.4.11 | ✅ |
-| Checkov의 CIS AWS 매핑 | 저장소 코드 검색에서 CIS AWS 매핑 파일을 찾지 못함("CIS" 검색 결과는 주로 Kubernetes 검사). `benchmarks` 메타데이터는 플랫폼 연동 모듈(`policy_metadata_integration.py`)에서 받음 | 🔶 (오픈소스판 자체 매핑 없음은 코드 검색 기준, 단정 아님. 플랫폼 연동에 API 키가 필요한지는 ⚠️) |
-| Prowler | Apache-2.0, 5.53.0, CIS 1.4/1.5/2.0/3.0/4.0/5.0/6.0/7.0 매핑 파일 | ✅ |
-| Prowler의 사용자 지정 endpoint | `aws_provider.py@5.53.0`이 `AWS_ENDPOINT_URL`을 STS 클라이언트에 전달 | 🔶 (리전 열거·서비스별 동작 ⚠️) |
+| Checkov의 CIS AWS 매핑 | 3.4.11 소스에 CIS AWS 매핑 없음("CIS" 일치는 Kubernetes 주석뿐, `benchmarks` 기본값 `{}`). `benchmarks`는 API 키가 설정된 경우에만 고객 run config에서 채움. 키 없는 공개 경로는 `guideline`·`id`만 | ✅ |
+| Prowler | Apache-2.0, 5.53.0, CIS 1.4/1.5/2.0/3.0/4.0/5.0/6.0/7.0 매핑 파일. 7.1 매핑은 5.53.0과 master(2026-11-27)에 없음 | ✅ |
+| Prowler의 사용자 지정 endpoint | STS에는 명시 전달. 다른 클라이언트와 `describe_regions`는 `endpoint_url`을 지정하지 않아 botocore 전역 변수(1.31.0부터, Prowler는 1.40.61)를 따름. 후보 리전은 내장 JSON ∩ `describe_regions` | ✅ 코드 판독 / 실제 실행 🔶(v0.3) |
 | Trivy, cfn-guard, Cloud Custodian, Steampipe AWS compliance mod | Apache-2.0 | ✅ |
 | ScoutSuite | GPL-2.0, 마지막 릴리스 2024-05 | ✅ |
 | Terrascan | 아카이브 | ✅ |
@@ -791,7 +823,7 @@ aws-baseline-tests/
 | 학술 선행 연구 | 조사하지 않음 | ⚠️ 미확인 |
 | CIS 항목 번호·자체 요약의 MIT 배포 허용 범위 | — | ⚖️ |
 | Prowler 매핑 파일 속 CIS 본문의 권리 | — | ⚖️ |
-| Prowler 실행 결과에 CIS 문구 필드가 실리는지 | — | ⚠️ 미확인(v0.3에서 출력 확인) |
+| Prowler 실행 결과에 CIS 문구 필드가 실리는지 | CIS compliance CSV 모델(`AWSCISModel`)에 RationaleStatement·RemediationProcedure·AuditProcedure 등 포함. CIS AWS는 OCSF compliance 출력 설정이 없음 | ✅ CSV / OCSF 경로 없음은 🔶 |
 | BUSL Terraform의 연구용 로컬 사용 | 일반적 해석상 허용 | ⚖️ |
 | 검정력 추정치(Wilson 반폭 0.13~0.17) | n=30~50, p≈0.5 가정 계산 | ⚠️ (v0.1에서 실제 \|Q_v\|로 재계산) |
 | 실행 시간 추정(9~18시간) | 가정에 따른 계산 | ⚠️ (v0.2 실측) |
@@ -810,7 +842,7 @@ aws-baseline-tests/
 1. CIS 대상 버전: v7.0.0을 쓸지 v7.1.0을 쓸지. §4.1 결정 규칙으로 v0.1 첫 작업에서 정한다.
 2. 현행 LocalStack(토큰 필요)을 결과표에 넣을지. 넣는다면 "참고 열"로만 둔다. OSS 후원 라이선스를 신청할지도 정해야 한다.
 3. LocalStack이 과거 이미지 이용 조건에 대해 서면 확인을 주지 않으면, Docker Hub 이미지를 기본 경로에서 빼고 소스 빌드만 쓸지 정해야 한다.
-4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지.
+4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지. CloudTrail·Config·IAM·EC2 항목의 E_strict가 Floci에 달려 있어(§7.3 서비스별 표) 영향이 크다.
 5. 실계정 보정(E6)을 v1.0 범위에 넣을지. 비용과 안전 부담이 있다.
 6. 외부 픽스처 기여자와 독립 분류자(순환성 완화, κ)를 확보할 수 있는지.
 
