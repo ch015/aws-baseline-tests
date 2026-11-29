@@ -1,0 +1,823 @@
+# aws-baseline-tests 설계 문서 (DESIGN.md)
+
+- 상태: **초안 v0.1 (코드 없음, 독립 검토 반영)**. 검토 원문은 [REVIEW.md](REVIEW.md), 처리 결과는 [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md)에 있다.
+- 작성일: 2026-11-29 (같은 날 검토 반영)
+- 라이선스: MIT (이 저장소의 코드와 문서). CIS Benchmark 본문, 외부 도구, 컨테이너 이미지는 각자의 라이선스를 따른다(§4 참조).
+
+> **사실 확인 표기 규칙**
+> - ✅ **확인**: 작성일 기준으로 1차 출처를 직접 확인함. 1차 출처는 저장소 LICENSE 파일, GitHub API 메타데이터, 소스 파일, Docker Hub API, 공식 문서·블로그다. 확인 방법은 §14 "사실 확인 로그"에 기록.
+> - 🔶 **부분 확인**: 일부만 1차 출처로 확인함. 확인되지 않은 범위를 함께 적는다.
+> - ⚠️ **미확인**: 일반 지식이나 추정에 기반함. 구현 전에 확인해야 함.
+> - ⚖️ **법적 해석 필요**: 사실은 확인했지만 적용 방식이 라이선스 해석에 달려 있음. 이 문서는 법률 자문이 아님.
+
+## 목차
+
+- [0. 한 줄 요약](#0-한-줄-요약)
+- [1. 배경과 동기](#1-배경과-동기)
+- [2. 연구 질문](#2-연구-질문-research-questions)
+- [3. 범위와 비범위](#3-범위와-비범위)
+- [4. 표준, 도구, 데이터와 라이선스](#4-표준-도구-데이터와-라이선스)
+- [5. 정답(평가) 데이터 구성](#5-정답평가-데이터-구성)
+- [6. 평가 지표 정의](#6-평가-지표-정의)
+- [7. 실험 설계와 기준선](#7-실험-설계와-기준선)
+- [8. 아키텍처와 디렉터리 구조](#8-아키텍처와-디렉터리-구조)
+- [9. 재현성](#9-재현성)
+- [10. 언어와 의존성 선택 근거](#10-언어와-의존성-선택-근거)
+- [11. 윤리와 안전](#11-윤리와-안전)
+- [12. 위험, 한계, 타당성 위협](#12-위험-한계-타당성-위협)
+- [13. 로드맵](#13-로드맵)
+- [14. 사실 확인 로그](#14-사실-확인-로그)
+- [15. 열린 질문과 결정 사항](#15-열린-질문과-결정-사항)
+- [16. 변경 이력](#16-변경-이력)
+
+---
+
+## 0. 한 줄 요약
+
+CIS AWS Foundations Benchmark의 각 권고 항목(requirement)을 두 가지로 표현한다. 하나는 **IaC 정적 정책 테스트(OPA/Conftest)**이고, 다른 하나는 **에뮬레이터 배포 후 런타임 테스트**다. 이 위에서 실제 AWS 계정 없이 **어디까지 자동 검증할 수 있는지** 측정한다. 그 측정을 **얼마나 믿을 수 있는지**는 정답 픽스처(준수 구성과 위반 변이체)로 검증한다. 같은 조건에서 Checkov·Prowler 등 공개 도구와도 비교한다.
+
+## 1. 배경과 동기
+
+- CIS AWS Foundations Benchmark는 AWS 계정 보안 기준선으로 널리 쓰인다. AWS Security Hub CSPM, Prowler 같은 도구가 이 기준에 대응하는 검사를 제공한다 ✅(§4.2).
+  - 그런데 도구마다 "지원한다"고 주장하는 항목의 범위가 다르다.
+  - 그 주장이 실제로 위반을 잡아내는지, 공개적으로 재현할 수 있게 검증한 자료는 찾지 못했다. ⚠️ 미확인: 체계적으로 조사하지 않았음(§4.3 조사 과제).
+- 같은 벤치마크 안에서도 항목마다 검증 방법이 다르다.
+  - IaC 선언만 보고 판정할 수 있는 항목이 있다. 예: S3 Block Public Access 설정.
+  - 배포된 상태를 API로 봐야 하는 항목이 있다. 예: 기본 보안 그룹 규칙.
+  - 실제 계정에서만 볼 수 있는 항목이 있다. 예: root 사용자 MFA, 자격 증명 보고서.
+  - 사람이 절차를 검토해야 하는 항목이 있다. 예: 연락처 정보 유지.
+
+  이 구분을 항목별로 명시하고 수치로 낸 공개 자료는 부족하다 ⚠️ 미확인.
+- 보안 기준선 테스트를 실제 계정 없이 돌릴 수 있으면 두 가지 이점이 있다. CI에서 변경 때마다 검증할 수 있고, 실데이터를 노출하지 않고 누구나 재현할 수 있다. 하지만 에뮬레이터가 실제 AWS와 다르게 동작하면 테스트 결과가 거짓 안심을 준다. 그래서 **에뮬레이터 충실도(fidelity)**를 지표로 다룬다. 단, 실계정과 비교하지 않는 한, 측정할 수 있는 것은 "에뮬레이터 간 합의"까지다(§6.3, §12).
+- **외부 환경 변화(중요)**: 원래 계획의 핵심 도구인 LocalStack의 배포 방식이 바뀌었다.
+  - 무계정 Community 배포판의 GitHub 저장소는 아카이브 상태다(마지막 push 2026-03-23) ✅ GitHub API.
+  - 2026-03-23 릴리스(v2026.03)부터는 실행할 때 auth token(계정)이 필요하다 ✅ 공식 블로그·changelog.
+  - 무료 Hobby 플랜은 비상업 용도로 제한된다 ✅ 공식 라이선스 문서·이용약관.
+
+  그래서 "계정 없이 재현"이라는 목표를 지키려면 에뮬레이터 전략을 다시 짜야 한다(§7.3, §12).
+
+## 2. 연구 질문 (Research Questions)
+
+| ID | 질문 | 핵심 지표(§6) |
+|---|---|---|
+| **RQ1 자동화 가능 범위** | CIS 항목을 네 경로로 나눌 때 각 경로로 검증할 수 있는 비율은 몇 %인가? (a) IaC 선언 검사 (b) 계정 없는 에뮬레이터 런타임 (c) 실제 계정에서만 (d) 수동으로만 | Declarative Coverage, RAC(엄격/완화, 시간 항목 포함/제외), 분류 분포 |
+| **RQ2 테스트 정확도** | 작성한 정책과 런타임 테스트가 위반 구성은 잡아내고, 준수 구성은 통과시키는가? | Violation Detection Recall(VDR), FPR, Abstain, Validated Coverage |
+| **RQ3 에뮬레이터 합의와 지원 범위** | 구현 계보가 서로 독립인 에뮬레이터들이 같은 판정을 내는가? 지원하지 않거나 다르게 동작하는 API는 무엇인가? | Deploy Success, Attribute Support, 계보별 Inter-backend Agreement와 κ, Comparable Rate, (선택) Real-AWS Agreement |
+| **RQ4 도구 비교** | 실행 가능한 도구가 **검증 가능한 항목 범위(Q_v) 안에서** 주장하는 커버리지 중 실제로 검증된 비율은 얼마인가? | Claim Precision / Claim Gap(실행 도구만), 도구별 VDR/FPR, 문서상 주장 커버리지 비교(Security Hub) |
+| **RQ5 선언 vs 런타임** (v0.5) | 정적 검사와 런타임 검사는 어디서 엇갈리는가? IaC 밖에서 생긴 변경(drift)을 정적 검사가 얼마나 놓치는가? | Static–Runtime Agreement, Drift Detection Rate |
+
+### 2.1 가설 (사전 등록)
+
+v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(`prereg-v0.1`)으로 고정한다. 결과를 본 뒤에는 바꾸지 않는다. 바꿔야 하면 바꾼 이유와 함께 별도 가설로 추가한다. 판정은 모두 §6.6의 95% 신뢰구간(CI)을 기준으로 한다.
+
+- **H1 (자동화 범위)**: v7.0.0 항목에 대해 두 가지를 예측한다.
+  - (a) **RAC_strict, 시간 항목 제외**의 점추정이 **[0.30, 0.55]** 구간에 들어간다.
+  - (b) CIS가 "Manual"로 표기한 항목 중 **10개 이상**이 이 프로젝트 기준으로 `E` 또는 `S-state`로 분류된다. 주된 후보는 Monitoring 섹션의 메트릭 필터·경보 구성 항목이다.
+
+  근거: Prowler 메타데이터상 Automated는 34/70이다 ✅. 여기서 실계정 전용(root, 자격 증명 보고서, Organizations 등)과 시간 의존 항목이 빠지고, Manual 중 구성 존재 여부로 판정할 수 있는 항목이 더해진다. (a)는 점추정이 구간 밖이면 기각하고, (b)는 9개 이하면 기각한다.
+- **H2 (주장과 검증의 차이)**: 실행 가능한 런타임 도구 t(Prowler)에 대해, 해당 백엔드가 판정에 필요한 속성을 지원하는 검증 가능 집합 Q_{v,b}(§6.2)에서 **Claim Gap_t ≥ 0.10이고 95% CI 하한 > 0**이다. 차이는 주로 부분 검사 때문에 생긴다고 예측한다(조건 일부만 확인, 다중 리전 조건을 단일 리전에서만 확인). Security Hub와 Checkov는 H2 대상이 아니다(§6.2).
+- **H3 (drift)**: G3 drift 변이체에서 정적 검사의 Drift Detection Rate ≤ **0.05**이고, 런타임 검사(ours-runtime)는 지원 범위 안에서 ≥ **0.80**이다.
+- **H4 (에뮬레이터 합의)**: **독립 계보 쌍**(§7.3)의 판정 일치율은 서비스마다 다르다. "관리형 보안 서비스" 성격의 API(CloudTrail, Config, Security Hub, Access Analyzer)의 κ는 핵심 리소스 API(S3, IAM, EC2 VPC)의 κ보다 **0.2 이상 낮다**. ⚠️ 사전 근거가 약한 예측이다. 이 가설은 공유 구현 쌍(LocalStack 4.14.0과 Moto)이 아니라 독립 계보 쌍으로만 검정한다.
+
+## 3. 범위와 비범위
+
+### 3.1 범위 (In scope)
+
+- **기준 문서**: CIS Amazon Web Services Foundations Benchmark.
+  - 기본 대상 버전은 **v7.0.0(잠정)**이다(§4.1 버전 선택).
+  - Security Hub와 비교하려고 **v5.0.0 대응표(crosswalk)**를 함께 둔다.
+- **IaC**: OpenTofu/Terraform HCL. 분석 입력은 `plan` JSON(`show -json`)이다. CloudFormation은 v0.6 이후 후보다.
+- **정적 검사**: Rego 정책(OPA)을 Conftest 실행기로 돌린다.
+- **런타임 검사**: 에뮬레이터에 apply한 뒤 AWS API로 상태를 조회하는 테스트(pytest + boto3, §10).
+- **에뮬레이터 백엔드(복수, 계보 구분)**: 자세한 구성은 §7.3에 있다.
+  - LocalStack Community 마지막 무계정 버전(digest 고정 + 소스 빌드 경로)
+  - Moto server
+  - Floci(독립 계보, 엄격 기준의 필수 후보)
+  - (선택) 현행 LocalStack(auth token 필요)
+- **비교 도구**
+  - Checkov: 정확도만 비교한다.
+  - (선택) Trivy misconfiguration 스캔
+  - Prowler: `AWS_ENDPOINT_URL` 경로로 에뮬레이터를 대상으로 실행한다. 🔶 부분 확인.
+  - Security Hub CSPM: 계정이 필요하므로 **문서상 매핑만** 비교한다.
+- **정답 데이터**: 이 프로젝트가 직접 작성한 Terraform 픽스처. 준수 기준선, 항목별 위반 변이체, drift 변이체로 구성한다.
+
+### 3.2 비범위 (Out of scope)
+
+- 실제 AWS 계정 스캔을 기본 실험으로 하는 것. 실제 계정 보정 실험(§7.5 E6)은 **본인 소유의 격리된 샌드박스 계정에서, 사용자가 명시적으로 켤 때만** 한다. CI에서는 절대 실행하지 않는다.
+- 운영용 정책 라이브러리 제공. 이 저장소의 정책은 연구용 기준선이다.
+- CIS 외 프레임워크(AWS FSBP, NIST 800-53, PCI DSS, ISO 27001) 평가. 대응표 링크만 둔다(v1.0 이후 검토).
+- 다중 계정·AWS Organizations 구조 자체의 에뮬레이션. 해당 항목은 "실제 계정 전용"으로 분류만 한다.
+- 탐지·모니터링 경보가 실제로 울리는지 시험하는 것(예: CloudWatch 경보 → SNS 전달까지의 종단 간 동작). 메트릭 필터와 경보 **구성의 존재 여부**까지만 검사한다.
+- 상용 CSPM 도구 비교(라이선스와 계정 문제).
+- CIS Benchmark 본문(설명, 근거, 감사 절차, 교정 절차) 재배포. §4.4 참조.
+- **LLM을 판정기나 매퍼로 쓰는 것.** 이 프로젝트의 모든 판정은 결정론적인 정책과 테스트가 낸다. 작성 보조로 LLM을 쓰는 경우는 §3.4의 규칙을 따른다.
+
+### 3.3 클린룸 원칙
+
+- 공개 표준(CIS 공개 PDF, AWS 공개 문서), 공개 도구, 일반 지식만 사용한다.
+- 특정 조직의 내부 정책, 비공개 IaC, 비공개 스캔 결과는 참조하지 않는다. 기여 가이드(CONTRIBUTING, v0.1)에 같은 원칙을 적고, 기여자에게 확인을 받는다.
+- 외부 도구의 정책 코드(Checkov·Prowler 검사 구현)는 **비교 대상**이다. 그 코드를 복사해서 이 프로젝트 정책을 만들지 않는다. 이 프로젝트 정책은 CIS 항목 정의와 AWS API 문서만 보고 작성한다(순환성 위험, §12).
+
+### 3.4 생성 AI 보조 작성 정책
+
+**사용 사실 공개**: 이 설계 문서의 초안과 검토 반영본은 LLM(Anthropic Claude, Claude Code 환경, 2026-11-29)의 보조를 받아 작성했다. 사실 관계는 §14의 1차 출처로 확인했다.
+
+앞으로 정책(Rego), 런타임 테스트, 픽스처, G0 카탈로그를 작성할 때 LLM 보조를 쓰면 아래 규칙을 지킨다.
+
+1. **기록**: 생성물마다 커밋 메시지 트레일러(`AI-Assisted: <model-id>, <date>`)로 사용 사실과 모델 ID·날짜를 남긴다. 판정 결과에는 LLM 호출이 들어가지 않으므로, 실험 재현성은 모델 버전에 영향을 받지 않는다.
+2. **CIS 문구 유입 검사**: CI에서 저장소 텍스트와 CIS 문구의 n-gram 중복을 검사한다. 비교 기준은 사용자 로컬에만 둔 CIS PDF 추출본, 또는 고정 버전 Prowler 매핑의 CIS 필드다. 연속 12단어 이상 일치하면 실패로 처리한다(임계값은 v0.1에 보정). 비교 기준 텍스트는 저장소에 넣지 않는다.
+3. **도구 코드 유사도 검사**: 이 프로젝트 정책이 Checkov·Prowler 검사 구현과 구조적으로 겹치는지 검사한다(토큰 단위 유사도, 도구는 v0.1에 선정). 임계값을 넘으면 사람이 검토한다. LLM이 해당 도구 코드를 학습했을 가능성이 있다. 그래서 이 검사로 §3.3 원칙이 의도와 달리 깨지지 않았는지 확인한다.
+4. **사람의 최종 확정**: 픽스처의 기대 판정(`expected.yaml`)과 G0 분류(`class`)는 반드시 사람이 확정한다. LLM 제안을 그대로 커밋하지 않는다.
+5. 위 검사의 결과를 결과 보고서의 타당성 위협 절에 함께 보고한다.
+
+## 4. 표준, 도구, 데이터와 라이선스
+
+### 4.1 기준 표준
+
+| 항목 | 출처 | 라이선스/조건 | 확인 | 비고 |
+|---|---|---|---|---|
+| CIS AWS Foundations Benchmark | cisecurity.org/benchmark/amazon_web_services | 벤치마크 페이지에는 "freely available in PDF format for non-commercial use"라고 적혀 있다 ✅. 약관 목차 페이지의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크는 **CC BY-NC-SA 4.0** legalcode를 가리킨다 ✅ | ✅ (링크 대상 기준. 별도 본문 조항은 없음) | 최신 버전 표시는 **7.1.0** ✅. 발표일은 표시되지 않음 ⚠️. 지원이 끝난 과거 버전은 최신 목록에 없고 WorkBench 아카이브(`/unsupported-cis-benchmarks`)로 안내된다 ✅. 7.0.0 PDF를 정상 경로로 받을 수 있는지와 로그인이 필요한지는 ⚠️ |
+| CIS v7.0.0 항목 구성 | Prowler `cis_7.0_aws.json@5.53.0` | Prowler 저장소는 Apache-2.0. **파일에 CIS 본문이 들어 있다**(§4.4-2) ✅ / 그 본문의 권리는 ⚖️ | ✅ Prowler 메타데이터 / CIS 원문 대조 ⚠️ | 70개 항목. 섹션별로 2 IAM 26, 3 Storage 9, 4 Logging 10, 5 Monitoring 16, 6 Networking 9. Automated 34 / Manual 36. `Checks`가 빈 항목은 2.1.2, 2.1.3, 2.1.4, 6.8이다 ✅. 번호가 2부터 시작한다(6.0 매핑도 같음). 섹션 1의 성격은 ⚠️ |
+| CIS v5.0.0 항목 구성 | Prowler `cis_5.0_aws.json@5.53.0` | 위와 같음 | ✅ Prowler 메타데이터 | 63개 항목, 섹션 1~5. Automated 35 / Manual 28 |
+| AWS Security Hub CSPM CIS 표준 | docs.aws.amazon.com/securityhub/.../cis-aws-foundations-benchmark.html | AWS 문서 | ✅ | 지원 버전은 5.0.0, 3.0.0, 1.4.0, 1.2.0이다. v5.0.0 표준의 컨트롤은 40개다. CloudWatch.1~14는 v5.0.0에서 "Not supported – manual check"다. S3.22/S3.23은 대응표에 v5.0.0 항목 번호가 없다. v5.0.0 Level 1·2 CIS 인증을 받았다. v5.0.0 지원은 **2025-10-16** 발표 ✅(AWS What's New) |
+| AWS Config 적합성 팩 "Operational Best Practices for CIS" | docs.aws.amazon.com/config | AWS 문서 | 🔶 (v1.4 Level 2 페이지 존재만 확인) | 최신 CIS 버전에 대응하는지는 ⚠️. 참고용 |
+
+**버전 선택**: 기본 대상은 v7.0.0(잠정)이다.
+1. 공개 도구(Prowler)에 항목 번호 매핑이 이미 있어 RQ4 비교를 할 수 있다 ✅.
+2. 7.1.0은 CIS 페이지에서 최신으로 확인했다 ✅. 하지만 항목 목록과 7.0.0 대비 변경점은 확인하지 못했다 ⚠️.
+3. Security Hub는 5.0.0까지만 지원한다 ✅. 그래서 5.0.0 crosswalk를 따로 둔다.
+
+**결정 규칙(v0.1 첫 작업)**: 아래 조건 중 하나라도 해당하면 7.1.0을 채택한다. 결정 근거는 `specs/cis/VERSION`에 기록한다.
+- (a) 7.0.0 PDF를 정상 경로(아카이브)로 구할 수 없다.
+- (b) 7.1.0의 변경 항목이 전체의 10% 미만이다.
+- (c) Prowler가 7.1 매핑을 내놓았다.
+
+7.1.0을 채택하면 Prowler 비교는 대응하는 7.0 항목으로 crosswalk한다.
+
+### 4.2 도구
+
+확인일은 2026-11-29다. "최신"은 GitHub latest release 기준이다. 라이선스 열은 **LICENSE 원문 기준**으로 적고, GitHub API의 `spdx_id`가 다르면 함께 적는다.
+
+| 도구 | 저장소 | 라이선스 | 최신 버전 | 상태 | 용도 |
+|---|---|---|---|---|---|
+| OPA | `open-policy-agent/opa` | Apache-2.0 ✅ | v1.23.0 (2026-11-26) ✅ | 활성 | Rego 정책 평가 엔진 |
+| Conftest | `open-policy-agent/conftest` | Apache-2.0 ✅ (원문. API는 NOASSERTION) | v0.71.1 (2026-10-06) ✅ | 활성 | plan JSON에 Rego 정책 실행 |
+| OpenTofu | `opentofu/opentofu` | MPL-2.0 ✅ | v1.13.10 (2026-11-23) ✅ | 활성 | **기본 IaC 실행기** |
+| Terraform | `hashicorp/terraform` | BUSL-1.1(1.6.0 이후) ✅ (원문. API는 NOASSERTION) | v1.17.2 (2026-11-11) ✅ | 활성 | 선택 실행기(호환성 확인용) |
+| Terraform AWS Provider | `hashicorp/terraform-provider-aws` | MPL-2.0 ✅ | v6.74.0 (2026-11-23) ✅ | 활성 | OpenTofu/Terraform 공용 provider |
+| terraform-local (tflocal) | `localstack/terraform-local` | Apache-2.0 ✅ | 릴리스 없음 | **아카이브됨** ✅ | 사용하지 않음. endpoint 설정을 직접 생성한다 |
+| Terratest | `gruntwork-io/terratest` | Apache-2.0 ✅ | `modules/core/v2.0.0` (2026-09-23) ✅ | 활성 | 비교 검토 후 기본으로 채택하지 않음(§10). 모듈 구조 변경은 ⚠️ |
+| LocalStack (Community, 구 저장소) | `localstack/localstack` | Apache-2.0 ✅ (LICENSE.txt 원문. API는 NOASSERTION) | v4.14.0 (2026-02-26) ✅ | **아카이브됨(마지막 push 2026-03-23)** ✅ | 백엔드 A. **`moto-ext[all]>=5.1.22`에 의존한다** ✅(v4.14.0 `pyproject.toml`). 그래서 Moto와 독립적이지 않다(§7.3) |
+| LocalStack for AWS (현행 단일 이미지) | Docker Hub `localstack/localstack` | 2026-03-23 시행 이용약관 적용 ✅. 수정·재배포 금지, 비상업 조건 | 2026.11.1 (2026-11-27) ✅ | 활성, **auth token 필요** ✅ | 백엔드 D(선택). 재현성 필수 경로에서 뺀다 |
+| Moto | `getmoto/moto` | Apache-2.0 ✅ | 5.2.6 (2026-11-23) ✅ | 활성 | 백엔드 B. server mode 내부 API에는 `/moto-api/reset`, `/moto-api/seed`가 있고, **시계 조작 endpoint는 없다** ✅ |
+| Floci | `floci-io/floci` | MIT ✅ | 2.5.0 (2026-11-15) ✅ | 활성, 2026-02 생성(신생) ✅ | 백엔드 C. **Java로 구현한 별도 코드베이스**다 ✅(주 언어 Java). 무토큰 동작은 README의 주장이다 ✅. 실제 동작 범위는 ⚠️ |
+| LocalEmu | `localemu/localemu` | Apache-2.0 ✅ (LICENSE 원문, Atlassian 저작권 표기 포함. API는 NOASSERTION) | v1.4.0 (2026-11-06) ✅ | 활성. GitHub 포크는 아님(`fork: false`). 저작권 표기로 보아 **LocalStack 코드에서 파생**됐다 ✅ | 사용하지 않음(v0.x). LocalStack 계보라 독립 백엔드가 되지 않는다. 대체 후보로만 기록 |
+| Checkov | `bridgecrewio/checkov` | Apache-2.0 ✅ | 3.4.11 (2026-11-25) ✅ | 활성 | 정적 비교 기준선(정확도만). 저장소 안에 CIS AWS 항목 매핑 파일을 찾지 못했다 🔶. `benchmarks` 메타데이터는 플랫폼 연동 모듈(`policy_metadata_integration.py`)에서 받아온다 ✅ |
+| Prowler | `prowler-cloud/prowler` | Apache-2.0 ✅ | 5.53.0 (2026-11-27) ✅ | 활성 | 런타임 비교 기준선. CIS 1.4~7.0 매핑 파일이 있다 ✅. `AWS_ENDPOINT_URL` 환경 변수를 STS 클라이언트에 넘긴다 ✅(`aws_provider.py`). 전 리전 열거와 서비스별 검사가 에뮬레이터에서 동작하는지는 ⚠️ → 🔶 |
+| Trivy | `aquasecurity/trivy` | Apache-2.0 ✅ | v0.76.2 (2026-11-05) ✅ | 활성 | 선택 정적 기준선 |
+| cfn-guard | `aws-cloudformation/cloudformation-guard` | Apache-2.0 ✅ | 3.4.0 ✅ | 활성 | CloudFormation으로 확장할 때의 후보 |
+| Cloud Custodian | `cloud-custodian/cloud-custodian` | Apache-2.0 ✅ | 0.9.53.0 ✅ | 활성 | 관련 도구(v1.0 이후 비교 후보) |
+| Steampipe AWS Compliance mod | `turbot/steampipe-mod-aws-compliance` | Apache-2.0 ✅ | — | 활성 | 관련 도구(참고) |
+| ScoutSuite | `nccgroup/ScoutSuite` | GPL-2.0 ✅ | 5.14.0 (2024-05) ✅ | 활동 적음 | 참고만. 의존성으로 쓰지 않음 |
+| Terrascan | `tenable/terrascan` | Apache-2.0 ✅ | v1.19.9 ✅ | **아카이브됨** ✅ | 사용하지 않음 |
+
+### 4.3 선행 연구와 관련 자료
+
+- 도구 쪽 대응표: Security Hub CIS 컨트롤 대응표 ✅, Prowler compliance JSON ✅, AWS Config 적합성 팩 🔶. 이 대응표들을 RQ4의 "주장된 커버리지(Claimed)" 출처로 쓴다. Checkov는 오픈소스판에서 도구 자체의 주장을 확인할 수 없어 제외한다(§6.2).
+- 학술 선행 연구: 아래 주제를 v0.1에서 조사한다 ⚠️ 미조사. **확인하지 않은 논문은 인용하지 않는다.**
+  1. IaC 보안 정적 분석 도구 비교 연구
+  2. IaC 결함(security smell) 분류
+  3. 클라우드 에뮬레이터의 테스트 충실도
+  4. policy-as-code 테스트 방법론(변이 테스트 포함)
+
+### 4.4 라이선스 준수 정책
+
+1. **CIS 본문은 재배포하지 않는다.** CIS PDF는 CC BY-NC-SA 4.0이다 ✅. NC(비상업)·SA(동일조건변경허락) 조건이 MIT와 섞이지 않게 해야 한다 ⚖️. 그래서 저장소에는 아래만 둔다.
+   - 항목 번호(예: `2.4`)
+   - 이 프로젝트가 **직접 쓴 짧은 요약 제목**(CIS 문구를 옮기지 않음)
+   - 판정 조건의 **기술적 서술**(AWS API 필드 기준)
+   - 출처 링크
+
+   설명, 근거(rationale), 감사·교정 절차 문구는 복사하지 않는다. 항목 번호와 사실(어떤 설정 값을 요구하는지)만 쓰는 것이 허용되는지는 해석이 필요하다 ⚖️. 보수적으로 운영한다. 유입 방지 검사는 §3.4-2에 있다.
+2. **Prowler 매핑 파일에는 CIS 본문이 들어 있다** ✅. 각 항목의 `Attributes`에 `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` 필드가 있다(`cis_7.0_aws.json@5.53.0` 직접 확인). Prowler 실행 결과(JSON/CSV/HTML)에도 이 필드가 실릴 수 있다 ⚠️. 그래서 아래처럼 다룬다.
+   - 매핑 파일을 저장소에 복사하지 않는다. 고정 버전에서 실행할 때 내려받는다(§9).
+   - runner가 도구 출력을 정규화할 때 **허용 필드 목록(whitelist)**에 있는 필드만 남긴다(§8.1). 나머지는 버린다. 원본 도구 출력은 `.work/`(gitignore)에만 두고 공개 결과로 승격하지 않는다.
+   - `releases/`로 승격하기 전에 CI가 §3.4-2의 CIS 문구 검사를 통과해야 한다.
+3. **컨테이너 이미지**
+   - 이미지를 재배포하지 않고, digest로 지정해 사용자가 직접 pull하게 한다.
+   - LocalStack 이용약관(2026-03-23 시행) ✅은 "LocalStack Emulator(s)" 정의에 배포 산출물(컨테이너 이미지 포함)을 넣는다. 수정·복제·배포는 사전 서면 동의 없이 금지하고, 무료 이용은 비상업으로 제한한다. 예외는 대역폭 절감 목적의 미러링뿐이다.
+   - **이 약관이 Apache-2.0 소스로 만든 과거 Community 이미지(4.14.0)에도 적용되는지는 약관에 적혀 있지 않다** ⚖️. 2025-12 공식 블로그는 과거 태그를 "인증 없이 계속 실행할 수 있다"고만 밝혔다 ✅.
+
+   그래서 아래처럼 운영한다.
+   - (a) LocalStack에 서면 확인을 요청하고 답변을 `docs/licensing/localstack.md`에 기록한다.
+   - (b) **v4.14.0 태그 소스(Apache-2.0)로 이미지를 직접 빌드하는 경로**를 함께 둔다(§9.1). 소스 빌드 이미지는 Apache-2.0 조건으로 다룬다 ⚖️.
+   - (c) 확인을 받기 전에는 "Docker Hub 이미지 사용은 각 사용자가 LocalStack 약관을 검토하고 판단할 사항"이라고 README에 적는다.
+   - 현행 LocalStack(D)을 쓰는 사람은 비상업 Hobby 플랜 등 해당 조건에 동의해야 한다 ✅.
+4. **Terraform(BUSL-1.1)**은 기본 경로에 넣지 않는다. 기본은 OpenTofu(MPL-2.0)다. Additional Use Grant 원문을 확인했다 ✅. 연구용 로컬 사용은 "경쟁 호스팅 제공"이 아니므로 허용 범위로 보인다 ⚖️. 배포물에는 포함하지 않는다.
+5. `NOTICE`와 `third_party/LICENSES/`(v0.1)에 위 내용을 모은다.
+
+## 5. 정답(평가) 데이터 구성
+
+정답은 네 층으로 구성한다.
+
+```
+G0 항목 카탈로그   : CIS 항목 → 판정 조건, 자동화 분류, 근거, 영향 API       (사람 작성)
+G1 준수 기준선     : 모든 대상 항목을 만족하는 최소 Terraform 구성           (사람 작성)
+G2 위반 변이체     : G1에서 항목을 위반하도록 바꾼 구성 (+ 영향 항목 집합)    (연산자 + 사람 검토)
+G3 drift 변이체    : G1 배포 후 API로 직접 바꾸는 변경 (IaC에는 보이지 않음) (스크립트)
+```
+
+### 5.1 G0 항목 카탈로그와 자동화 분류
+
+항목 q마다 YAML 파일을 하나씩 둔다(`specs/cis/v7.0.0/<id>.yaml`).
+
+- `id`, `profile`(Level 1/2), `cis_assessment`(CIS 표기 Automated/Manual. Prowler 메타데이터에서 가져온 뒤 PDF로 대조한다)
+- `condition`: 판정 조건의 기술적 서술. 예: "모든 IAM 사용자 액세스 키의 생성 후 경과일 ≤ 90".
+- `class`: 아래 분류 중 **하나 이상**(다중 허용)
+
+| 분류 | 정의 | 예 |
+|---|---|---|
+| `S-state` | IaC plan만으로 **판정 대상 상태가 결정된다**. 대상 리소스가 plan 안에서 생성되고, 다른 경로로 덮어쓰일 수 없는 리소스 수준 속성이다 | 새로 만드는 버킷의 암호화 설정, 새로 만드는 보안 그룹 규칙 |
+| `S-decl` | IaC plan으로 **선언된 의도만** 검사할 수 있다. 계정 수준 싱글턴 설정처럼 IaC 밖에 이미 값이 있거나 덮어쓰일 수 있어서, plan의 판정이 계정 상태와 같다는 보장이 없다 | 패스워드 정책, EBS 기본 암호화, Access Analyzer |
+| `E` | 배포 후 API 조회로 판정할 수 있다. 그리고 무계정 백엔드가 필요한 (API, 속성)을 지원한다(엄격/완화 기준은 §7.3) | 기본 보안 그룹 규칙, 키 회전 상태 |
+| `E-inproc` | 시간 의존 조건이라 **in-process 시간 조작으로만** 에뮬레이터 판정이 가능하다(Moto in-process + 시간 고정 라이브러리). server mode에는 시계 조작 endpoint가 없다 ✅ | 45일 미사용 자격 증명, 90일 키 교체 |
+| `R` | 판정에 실제 계정 고유 상태가 필요하다 | root 사용자, 자격 증명 보고서의 실제 시간 경과, Organizations, 계정 연락처, Support 플랜 |
+| `M` | 사람이 절차·문서를 검토해야 한다 | "root를 일상 업무에 쓰지 않는다" |
+
+- **plan에 판정 대상이 없을 때**: 정적 검사는 `na`(판정 불가)를 낸다. 예를 들어 패스워드 정책 리소스가 plan에 없으면 "위반"이 아니라 "IaC가 선언하지 않음"이다. 선언 누락 자체를 위반으로 보는 엄격 모드는 별도 정책 집합(`policies/strict/`)으로 두고 결과를 따로 보고한다.
+- `partial`: 자동 검사가 조건의 일부만 확인하면 그 범위를 적는다(예: "전 리전" 조건을 단일 리전 에뮬레이터에서만 확인).
+- `time_dependent`: 시간 경과 조건이 있는지(true/false).
+- `apis`: 판정에 필요한 (서비스, API, 응답 속성) 목록. §6.3 Attribute Support의 분모가 된다.
+- `impl_lineage`: 백엔드별로 해당 API를 실제로 구현하는 계보. 값은 `moto`, `localstack-native`, `floci`, `unknown` 중 하나다. LocalStack 4.14.0에서 서비스가 Moto에 위임되는지는 소스(provider 코드)로 판정한다. 백엔드 독립성 분석(§6.3, §7.3)에 쓴다.
+- `rationale_for_class`: 분류 근거. AWS API 문서 링크를 단다.
+
+**분류 일치도**: 두 사람이 독립적으로 분류하고, 다중 레이블을 이진 벡터로 보아 분류별 Cohen's κ를 낸다. v0.1은 1인 작성과 1인 검토로 시작하고, κ는 v0.4에서 공식 측정한다. 1인 프로젝트로 시작하면 독립 검토자를 확보하는 것이 위험 요소다(§12).
+
+### 5.2 G1 준수 기준선
+
+- 항목마다 리소스를 최소화한 Terraform 모듈 묶음이다(`fixtures/baseline/`).
+- 계정 수준 설정(패스워드 정책, EBS 기본 암호화, Access Analyzer 등)과 리소스 수준 설정(S3, RDS, EFS, VPC, CloudTrail, KMS, 메트릭 필터와 경보)을 포함한다.
+- 모든 백엔드에서 apply가 성공해야 하는 것은 아니다. 백엔드별 apply 성공 여부 자체가 RQ3의 측정 대상이다.
+
+### 5.3 G2 위반 변이체
+
+용어: 여기서 "변이"는 **테스트 대상 코드가 아니라 입력(픽스처)을 변이**시킨다는 뜻이다. 그래서 고전적인 변이 테스트의 mutation score와 구분해, 지표 이름을 **Violation Detection Recall(VDR)**로 쓴다(§6.2).
+
+- **변이 연산자 카탈로그**(`specs/mutations/operators.yaml`)를 버전 관리한다. 예:
+  - `flip_bool`: `enable_key_rotation = true → false`
+  - `widen_cidr`: `cidr_blocks = ["10.0.0.0/8"] → ["0.0.0.0/0"]` (포트 22/3389)
+  - `remove_block`: `server_side_encryption_configuration` 삭제
+  - `weaken_number`: `minimum_password_length = 14 → 13` (경계값)
+  - `wildcard_policy`: IAM 정책에 `"Action": "*", "Resource": "*"` 추가
+  - `drop_resource`: 리소스 삭제. 예: `aws_cloudtrail`. **다중 위반 연산자**다.
+  - `region_gap`: 다중 리전 조건에서 한 리전만 누락
+- **영향 항목 집합(자동 계산)**: 연산자는 적용할 때 바뀐 리소스·속성을 기록한다. 그 기록을 G0의 `apis`·`condition`이 참조하는 리소스 속성과 대조해 **영향 항목 집합 I(x)**를 자동으로 계산하고 `expected.yaml`에 적는다. 사람은 이 결과를 검토만 한다.
+  - |I(x)| = 1이면 **단일 위반 변이체**다. 해당 항목의 N_q에 들어간다.
+  - |I(x)| > 1이면 **다중 위반 변이체**다. N_q에 넣지 않고 따로 집계한다(§6.2 VDR_multi). 예: `drop_resource aws_cloudtrail`은 Logging 항목들과 CloudTrail 로그 그룹에 의존하는 Monitoring 항목들(메트릭 필터)에 동시에 영향을 준다.
+- **경계값 쌍**: 숫자 조건이 있는 항목에는 통과 경계(예: 14)와 실패 경계(예: 13) 픽스처를 모두 둔다.
+- **동치 준수 변형(negative control)**: 같은 조건을 다른 방식으로 만족하는 구성이다. 예: 버킷 정책 대신 계정 수준 Block Public Access를 쓰거나, 인라인 블록 대신 별도 리소스(`aws_s3_bucket_server_side_encryption_configuration`)를 쓴다. 이 픽스처로 FPR을 측정한다. 정적 정책이 특정 작성 방식에 과적합됐는지 드러낸다.
+- **항목당 최소 수량(DoD에 포함)**: 항목 q를 Q_v(§6.2)에 넣으려면 아래 조건을 만족해야 한다. 미달 항목은 개수와 함께 보고한다.
+  - 단일 위반 변이체 |N_q| ≥ 3. 연산자 종류가 2가지 이상이어야 하고, 숫자 조건이 있으면 실패 경계 1개를 포함한다.
+  - 준수 픽스처 |P_q| ≥ 2. 기준선과 동치 준수 변형을 1개 이상 포함한다. 숫자 조건이 있으면 통과 경계를 포함한다.
+- 변이체는 연산자로 자동 생성한 뒤 사람이 검토해 확정한다. 생성 시드와 연산자 버전을 기록한다(§9).
+
+### 5.4 G3 drift 변이체
+
+- G1을 배포한 뒤 boto3로 상태를 직접 바꾼다. 예: 보안 그룹 규칙 추가, 버킷 정책 교체, 키 회전 끄기.
+- IaC 파일과 plan JSON은 바뀌지 않는다.
+- `expected.yaml`에는 기대 판정을 두 필드로 나눠 적는다.
+  - `expected_state`: 실제(에뮬레이터) 상태 기준의 판정. drift 변이체는 대상 항목에서 `fail`이다. **이것이 정답이다.**
+  - `expected_static_artifact`: 정적 검사가 볼 수 있는 산출물(plan) 기준의 판정. 보통 `pass`다. 정답이 아니라, 정적 분석이 구조적으로 무엇을 볼 수 있는지 기록하는 참고 값이다.
+- RQ5의 Drift Detection Rate는 `expected_state`를 기준으로 계산한다.
+
+### 5.5 정답 검증
+
+- 모든 픽스처는 `tofu validate`를 통과해야 한다.
+- 기대 판정은 "CIS 항목 조건 → 픽스처 속성"에 대한 사람의 판단이다. 판단 근거(조건 서술과 해당 속성)를 `expected.yaml`에 함께 적는다.
+- 도구 사이에 불일치가 나오면 정답 쪽 오류인지부터 다시 검토한다. 정답을 고치면 수정 기록(adjudication log)을 남긴다.
+- **작성 순서 증명**: 픽스처와 `expected.yaml`은 해당 항목의 정책·런타임 테스트보다 먼저 커밋한다. 이 순서는 커밋 기록으로 확인할 수 있다(§12 순환성).
+
+## 6. 평가 지표 정의
+
+표기:
+- Q: 대상 CIS 항목 집합.
+- c(q) ⊆ {S-state, S-decl, E, E-inproc, R, M}: 항목 q의 자동화 분류.
+- v_t(x, q) ∈ {pass, fail, na, error}: 도구(또는 테스트 방법) t가 픽스처 x에서 항목 q에 내린 판정. `na`는 도구가 해당 항목이나 입력을 판정하지 않았다는 뜻이고, `error`는 실행이 실패했다는 뜻이다.
+- P_q: 항목 q의 준수 픽스처 집합. N_q: 단일 위반 픽스처 집합(§5.3).
+- C_t ⊆ Q: 도구 t가 다룬다고 **주장**하는 항목 집합(§6.2).
+
+### 6.1 자동화 가능 범위 (RQ1)
+
+$$\text{DeclarativeCoverage} = \frac{|\{q : c(q) \cap \{\text{S-state}, \text{S-decl}\} \neq \emptyset\}|}{|Q|}$$
+
+$$\text{RAC}_{\text{strict}} = \frac{|\{q : \text{S-state} \in c(q) \lor E_{\text{strict}} \in c(q)\}|}{|Q|}, \qquad \text{RAC}_{\text{lenient}} = \frac{|\{q : c(q) \cap \{\text{S-state}, \text{S-decl}, E_{\text{lenient}}, \text{E-inproc}\} \neq \emptyset\}|}{|Q|}$$
+
+$$\text{AutomatableCoverage} = \frac{|\{q : c(q) \cap \{\text{S-state}, \text{S-decl}, E, \text{E-inproc}, R\} \neq \emptyset\}|}{|Q|}$$
+
+- RAC_strict는 "IaC 선언이 곧 상태인 정적 검사"와 "독립 계보 2개 이상이 지원하는 런타임 검사"만 센다. RQ1의 주 지표다.
+- **시간 항목 처리**: RAC는 `time_dependent` 항목을 포함한 값과 제외한 값을 둘 다 보고한다. 포함할 때 그 항목이 `E-inproc`만 가진다면 RAC_strict에서는 0으로 센다.
+- `partial` 항목을 0.5로 센 가중 버전을 함께 보고한다(민감도 분석).
+- Level 1/2별, 섹션별, 백엔드별로 분해해서 보고한다.
+
+### 6.2 테스트 정확도와 주장 검증 (RQ2, RQ4)
+
+**판정 처리 규칙(고정)**
+
+항목 q, 도구 t, |N_q| ≥ 1, |P_q| ≥ 1일 때:
+
+$$\text{VDR}_t(q) = \frac{|\{x \in N_q : v_t(x,q) = \text{fail}\}|}{|N_q|}$$
+
+$$\text{FPR}_t(q) = \frac{|\{x \in P_q : v_t(x,q) = \text{fail}\}|}{|P_q|}$$
+
+$$\text{Abstain}_t(q) = \frac{|\{x \in N_q \cup P_q : v_t(x,q) \in \{\text{na}, \text{error}\}\}|}{|N_q| + |P_q|}$$
+
+- 두 지표 모두 분자에는 `fail`만 센다. `na`와 `error`는 분모에는 포함하고 분자에는 넣지 않는다. 그래서 위반 픽스처의 `na`/`error`는 VDR을 낮추고, 준수 픽스처의 `na`/`error`는 FPR을 올리지 않는다. 대신 Abstain으로 따로 드러낸다.
+- **민감도 분석**: `error`를 `fail`로 본 VDR/FPR도 함께 보고한다.
+- |N_q| = 0이거나 |P_q| = 0이면 해당 지표를 정의하지 않는다. 그 항목은 VC 계산에서 빼고, 뺀 개수를 보고한다.
+- **집계**: 항목 단위 macro 평균이 주 지표다. 픽스처 단위 micro 평균은 보조다.
+- **VDR_multi**: 다중 위반 변이체에 대해 영향 항목 각각의 fail 비율을 계산한다. 보조 지표다.
+
+**검증 가능 집합**
+
+$$Q_v = \{q : c(q) \cap \{\text{S-state}, \text{S-decl}, E, \text{E-inproc}\} \neq \emptyset,\ |N_q| \ge 3,\ |P_q| \ge 2\}$$
+
+런타임 도구 t를 백엔드 b에서 실행할 때는, 백엔드가 판정에 필요한 속성을 모두 지원하는 항목으로 한정한다.
+
+$$Q_{v,b} = \{q \in Q_v : \text{AttributeSupport}_b(q) = 1\}$$
+
+이렇게 해야 에뮬레이터가 지원하지 않아서 생긴 실패를 도구의 실패로 잘못 세지 않는다.
+
+**Validated Coverage**
+
+$$\text{VC}_t = \frac{|\{q \in Q_v : \text{VDR}_t(q) = 1 \land \text{FPR}_t(q) = 0\}|}{|Q_v|}$$
+
+허용 기준을 완화한 VC_t^{0.9}(VDR ≥ 0.9, FPR ≤ 0.1)도 보고한다.
+
+**주장 검증(실행한 도구만)**
+
+$$\text{ClaimPrecision}_t = \frac{|\{q \in C_t \cap Q_{v,b} : \text{VDR}_t(q) \ge 0.9 \land \text{FPR}_t(q) \le 0.1\}|}{|C_t \cap Q_{v,b}|}, \qquad \text{ClaimGap}_t = 1 - \text{ClaimPrecision}_t$$
+
+- **R·M 항목은 "검증 불가(unverifiable)" 범주로 따로 보고하고, Claim Gap 계산에서 뺀다.** 이 프로젝트가 검증할 수 없는 항목을 도구의 실패로 세지 않기 위해서다.
+- C_t의 출처는 도구별로 다르다.
+  - **Prowler**: 고정 버전 compliance JSON에서 `Checks`가 비어 있지 않은 항목. 7.0 기준 66/70 ✅.
+  - **Security Hub(B4)**: 실행하지 않으므로 VC와 Claim Gap을 정의하지 않는다. 대신 문서상 주장 커버리지 |C_SH|/|Q|만 계산하고, Q_v와 겹치는 정도(Jaccard)를 **"주장 비교"**로만 보고한다. "검증 실패"로 표기하지 않는다.
+  - **Checkov(B1)**: 오픈소스판에서 도구 자체의 CIS 주장을 확인할 수 없다 🔶. 그래서 **Claim Gap 대상에서 뺀다.** 정확도(VDR, FPR, Abstain)만 비교한다. 이때 쓰는 "Checkov 검사 ID → CIS 항목" 대응표는 연구자가 만든 것이다. 아래 규칙으로 연구자 자유도를 줄인다.
+    1. 대응 기준을 문서화한다. 같은 리소스 유형에서 같은 속성 조건을 검사할 때만 대응시킨다.
+    2. 대응표는 이 프로젝트 정책보다 먼저 커밋한다.
+    3. 두 사람이 독립적으로 작성해 κ를 보고한다(v0.4).
+    4. Checkov 관리자에게 검토를 요청한다.
+    5. 대응을 "넓게"와 "좁게" 두 가지로 잡은 결과를 함께 보고한다.
+
+### 6.3 에뮬레이터 지원 범위와 합의 (RQ3)
+
+백엔드 b에 대해:
+
+$$\text{DeploySuccess}_b = \frac{\#\text{apply 성공 픽스처}}{\#\text{전체 픽스처}}$$
+
+$$\text{AttributeSupport}_b(q) = \frac{|\{(api, attr) \in \text{apis}(q) : b\text{에서 응답이 오고 값이 있음}\}|}{|\text{apis}(q)|}$$
+
+백엔드 쌍 (b₁, b₂)에 대해, 비교 가능한 쌍 집합 K = {(x, q) : 두 백엔드가 모두 pass/fail 판정을 냄}이라 하자.
+
+$$\text{Agreement}(b_1,b_2) = \frac{|\{(x,q) \in K : v(x,q;b_1) = v(x,q;b_2)\}|}{|K|}, \qquad \text{ComparableRate}(b_1,b_2) = \frac{|K|}{|\{(x,q)\ \text{전체}\}|}$$
+
+- 우연 일치를 보정하려고 Cohen's κ를 함께 낸다.
+- ComparableRate를 반드시 같이 보고한다. 지원 범위가 좁을수록 일치율이 높게 나오는 선택 편향이 있기 때문이다.
+- **계보 구분**: 각 (x, q)에서 두 백엔드가 그 API를 같은 계보로 구현하는지(`impl_lineage`, §5.1)에 따라 쌍을 **독립 쌍**과 **공유 구현 쌍**으로 나눈다. 일치율도 둘로 나눠 보고한다. 예를 들어 LocalStack 4.14.0이 Moto에 위임하는 서비스에서 A–B 쌍은 공유 구현 쌍이다. **공유 구현 쌍의 일치는 충실도 근거로 쓰지 않는다.**
+- 기대 판정 대비 백엔드별 정확도: Acc_b = 기대 판정과 일치한 (x, q) 비율.
+- 불일치는 **편차 카탈로그**(`results/<run>/deviations.json`)에 남긴다. 기록 항목은 백엔드, 계보, API, 기대 동작, 관찰 동작, 재현 픽스처다. 공개 버그 리포트에 쓸 수 있는 형태로 만든다.
+- **해석 제한**: 백엔드끼리 일치해도 AWS와 같다는 뜻은 아니다. 실계정 보정(E6)이 없으면 이 절의 결론은 **"에뮬레이터 간 합의"**로만 서술한다.
+- (선택, E6) **Real-AWS Agreement**: 사용자 소유 샌드박스 계정의 결과와 비교한 일치율이다. 계정 없이 재현하는 기본 결과와 분리해서 보고한다.
+
+### 6.4 선언 vs 런타임, drift (RQ5)
+
+$$\text{StaticRuntimeAgreement}(q) = \frac{|\{x : v_{\text{static}}(x,q) = v_{\text{runtime}}(x,q)\}|}{|\{x : \text{둘 다 pass/fail 판정}\}|}$$
+
+여기서 q는 정적 분류(S-state 또는 S-decl)와 E를 함께 가진 항목이다.
+
+$$\text{DriftDetectionRate}_t = \frac{|\{x \in G3 : v_t(x,q_x) = \text{fail}\}|}{|G3|} \quad (\text{기준: } \texttt{expected\_state})$$
+
+### 6.5 운영 지표
+
+- 스위트 전체 실행 시간(백엔드별), 픽스처당 평균 시간(apply, 검사, destroy, 초기화), 컨테이너 기동 시간
+- 에뮬레이터 메모리 최대치
+- **결정론 검사**: 같은 커밋과 같은 digest에서 2회 실행해 판정 벡터와 (Moto seed를 쓰는 경우) ARN 수준 출력이 일치하는지 본다. 1.0이어야 하며, 아니면 원인을 기록한다.
+
+### 6.6 통계
+
+- 표본 단위: 픽스처는 항목 안에 군집되어 있어 서로 독립이 아니다. 그래서 **주 분석 단위는 항목**이다.
+- 비율 지표(VC, RAC, ClaimPrecision 등 항목 수 기반)에는 **Wilson 95% CI**를 붙인다.
+- 도구 간 주 비교에는 항목 단위 쌍체 차이(예: VDR_t1(q) − VDR_t2(q))의 **항목 클러스터 부트스트랩 95% CI**(10,000회, 시드 고정)를 쓰고, 보조로 **부호 검정**을 쓴다. 픽스처 단위 **McNemar 검정**은 독립성 가정이 깨지므로 참고용 보조로만 보고한다.
+- **검정력에 관한 사전 서술**: |Q_v|가 30~50개 규모라고 보면, 항목 단위 비율 차이 0.10을 95% CI로 구분하기는 어렵다(Wilson 반폭이 대략 0.13~0.17. 추정치이며 ⚠️ v0.1에서 실제 |Q_v|로 다시 계산한다). 그래서 H2는 "CI 하한 > 0"이라는 약한 기준으로 판정하고, 효과 크기는 점추정과 CI로 보고한다. 표본이 부족하다는 점을 결과에 명시한다.
+- 주요 비교가 여러 개면 Holm 보정을 한다.
+- 모든 지표를 섹션별, Level별, 백엔드별, 계보별로 분해해 보고한다.
+
+## 7. 실험 설계와 기준선
+
+### 7.1 실험 목록
+
+| ID | 내용 | 입력 | 산출 |
+|---|---|---|---|
+| E1 | 항목 카탈로그와 자동화 분류 | CIS v7.0.0(+v5.0.0 crosswalk) | §6.1 지표, 분류표 |
+| E2 | 정적 정책 정확도 | G1, G2 plan JSON | Conftest/Checkov/Trivy의 VDR, FPR, Abstain, VC |
+| E3 | 런타임 테스트 정확도 | G1, G2를 백엔드별로 apply | pytest 런타임 검사와 Prowler의 같은 지표, Prowler Claim Gap |
+| E4 | 에뮬레이터 지원과 합의 | E3 결과 | §6.3 지표(계보 구분), 편차 카탈로그 |
+| E5 | drift | G3 | §6.4 지표 |
+| E6 (선택, opt-in) | 실계정 보정 | 사용자 소유 샌드박스 계정 | Real-AWS Agreement. 기본 결과와 분리 |
+
+### 7.2 기준선(baseline)
+
+| ID | 기준선 | 목적 |
+|---|---|---|
+| B0-always-fail / B0-always-pass | 모든 항목을 무조건 fail 또는 pass로 판정 | 지표가 제대로 동작하는지 확인. VDR과 FPR의 상한·하한 |
+| B1-checkov | Checkov 기본 정책 묶음(고정 버전), plan JSON 입력 | 정적 기존 도구. **정확도만 비교, Claim Gap 제외**(§6.2) |
+| B2-trivy (선택) | Trivy config 스캔 | 정적 기존 도구 2. Checkov와 같은 규칙으로 처리 |
+| B3-prowler | Prowler CIS 7.0 프레임워크. `AWS_ENDPOINT_URL`로 에뮬레이터를 대상으로 실행 | 런타임 기존 도구. STS endpoint 전달은 확인했다 ✅. 전 리전 열거(`describe_regions`)와 서비스별 검사 동작은 v0.3 착수 시 확인한다 ⚠️. 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다 |
+| B4-securityhub-doc | Security Hub v5.0.0 대응표 | 문서상 주장 커버리지 비교만 한다(계정 필요, 실행 안 함). v5.0.0 crosswalk로 비교 |
+| **ours-static** | 이 프로젝트의 Rego 정책 | — |
+| **ours-runtime** | 이 프로젝트의 pytest + boto3 검사 | — |
+
+### 7.3 에뮬레이터 백엔드 전략
+
+| ID | 백엔드 | 구현 계보 | 계정 필요 | 재현성 기본 경로 | 메모 |
+|---|---|---|---|---|---|
+| A | LocalStack Community `4.14.0`. Docker Hub digest `sha256:3ebc3759…` ✅. **v4.14.0 소스 빌드 이미지도 둔다** | `localstack-native` + `moto`(서비스별로 다름. `moto-ext` 의존 ✅) | 아니오 ✅ (과거 태그는 인증 없이 실행 가능, 공식 블로그) | **예** | 아카이브되어 보안 패치와 기능 업데이트가 없다 ✅. 이미지 이용 조건은 ⚖️(§4.4-3) |
+| B | Moto server `5.2.6` | `moto` | 아니오 | **예** | 활성 유지보수. `/moto-api/reset`으로 상태 초기화, `/moto-api/seed`로 ID 생성을 결정적으로 만든다 ✅. 시계 조작 endpoint는 없다 ✅ |
+| C | Floci `2.5.0` | `floci`(Java, 별도 코드베이스) ✅ | 아니오(README의 주장) ✅/동작 ⚠️ | **엄격 기준의 필수 후보** | 신생 프로젝트(2026-02 생성) ✅. 지원 범위 ⚠️. v0.2에서 평가를 시작한다 |
+| D | LocalStack for AWS `2026.x` | `localstack-native` + ? ⚠️ | **예**(auth token) ✅ | 아니오 | 비상업 Hobby 무료 플랜과 OSS 후원 라이선스(승인 필요)가 있다 ✅. 결과는 참고 열로만 보고 |
+
+**E 판정 기준**
+- **E_strict**: 판정에 필요한 (API, 속성)을 **서로 다른 구현 계보 2개 이상**의 백엔드가 지원하고, 그 백엔드들의 판정이 기대 판정과 같다. A와 B가 같은 Moto 구현을 쓰는 서비스에서는 A와 B를 합쳐 계보 1개로 센다. 그러면 해당 서비스는 C(Floci)나 A의 `localstack-native` 구현이 있어야 엄격 기준을 만족할 수 있다.
+- **E_lenient**: 백엔드 1개 이상이 지원하고, 판정이 기대 판정과 같다.
+- **C를 확보하지 못할 때**: Floci가 v0.2 평가에서 쓸 수 없는 상태로 판정되면 E_strict는 "A의 `localstack-native` 대 B" 쌍으로만 성립한다. 이 제약을 결과에 명시한다.
+- 백엔드 A는 아카이브된 이미지다. 루프백(localhost)에만 바인딩하고 외부 네트워크에 노출하지 않는다(§11).
+
+### 7.4 실행 절차 (항목·픽스처 단위)
+
+```
+for backend in [A, B, C, (D)]:
+  start backend (digest 고정, 새 컨테이너; B는 실험 시드로 /moto-api/seed 설정)
+  for fixture x in G1 ∪ G2 (∪ G3):
+    tofu init/plan → plan.json  ──▶ ours-static, B1, B2  (백엔드와 무관하므로 1회만)
+    tofu apply (endpoint = backend)
+    (G3이면 drift 스크립트 실행)
+    ours-runtime, B3 실행 → 판정 (출력은 whitelist로 정규화)
+    tofu destroy, 백엔드 상태 초기화 (reset API 또는 컨테이너 재시작)
+  stop backend
+score → report
+```
+
+- 픽스처 사이의 상태 오염을 막기 위해 픽스처마다 백엔드 상태를 초기화한다.
+- **실행 시간 추정(가정, ⚠️ v0.2에서 실측)**: 전체 픽스처 수는 약 70항목 × 항목당 약 5개 = 약 350개다.
+  - 무계정 백엔드 3개를 쓰고 픽스처당 30~60초(apply + 검사 + destroy + reset)라고 가정하면 1회 전체 실행에 약 9~18시간이 걸린다.
+  - 대응 1: CI는 변경된 항목의 픽스처만 돌린다.
+  - 대응 2: 전체 실행은 야간 작업으로 돌린다.
+  - 대응 3: 컨테이너 재시작 대신 reset API를 쓴다.
+  - 대응 4: 서로 겹치지 않는 리소스를 쓰는 리소스 수준 픽스처는 묶어서 실행하는 최적화를 v0.6에서 검토한다(격리가 유지된다는 검증이 먼저 필요하다).
+
+### 7.5 E6 실계정 보정 (선택)
+
+- 사용자가 `--allow-real-aws` 플래그와 계정 ID 허용 목록을 둘 다 지정할 때만 실행한다. STS `GetCallerIdentity` 결과가 허용 목록에 없으면 중단한다.
+- 위험 변이체는 실계정에서 만들지 않는다(차단 목록). 예를 들어 공개 버킷 변이체는 만들지 않는다. `0.0.0.0/0` 보안 그룹은 인스턴스 없이 그룹만 만든다.
+- **비용 상한과 정리**
+  - 실행 전에 AWS Budgets 상한(예: 월 USD 10)이 설정되어 있는지 확인하고, 없으면 실행을 거부한다.
+  - 모든 리소스에 `abt:run_id` 태그를 단다. 실행이 끝나면 태그 기준 정리 스크립트로 남은 리소스가 0개인지 확인한다.
+  - KMS 키(삭제 대기 기간 동안 비용 발생), CloudTrail·Config 기록, S3 저장 같은 잔존 비용 항목을 예상 비용 표(`docs/e6-cost.md`)에 적는다. 금액은 공개 요금표로 계산하고 계산일을 기록한다 ⚠️ 미산정.
+- 결과는 계정 식별자를 지운 집계만 공개한다.
+
+## 8. 아키텍처와 디렉터리 구조
+
+### 8.1 파이프라인
+
+```
+ specs/cis (G0) ──┐
+                  ▼
+ fixtures (G1,G2) ──▶ tofu plan ──▶ plan.json ──┬──▶ conftest (ours-static) ──┐
+        │                                       ├──▶ checkov / trivy ─────────┤
+        │                                       │                             │
+        └──▶ tofu apply ──▶ [backend A|B|C|D] ──┼──▶ pytest+boto3 (ours-rt) ──┤
+                 ▲               │              └──▶ prowler ─────────────────┤
+     drift (G3) ─┘               │                                            ▼
+                                 └── API trace ──▶ deviations     normalize (whitelist)
+                                                                             ▼
+                     tool-maps (도구 검사 ID → CIS 항목) ───────▶ verdicts.jsonl ──▶ score
+                                                                                      ▼
+                                                                        report (JSON + Markdown)
+```
+
+- 모든 판정은 공통 레코드로 정규화한다: `{run_id, backend, lineage, fixture_id, cis_id, tool, check_id, verdict, resource_logical_id, duration_ms}`.
+- **허용 필드 목록(whitelist)**: 위 필드만 남긴다. 도구 출력의 자유 텍스트 필드(설명, 근거, 교정 방법, 감사 절차 등)는 버린다. 이렇게 해서 CIS 본문이 결과물에 섞이지 않게 한다(§4.4-2). 디버깅에 필요한 원본 출력은 `.work/`에만 둔다.
+- 정책과 테스트는 항목 ID로 연결한다. Rego 패키지 이름과 pytest 마커에 `cis_7_0_<id>`를 쓴다.
+
+### 8.2 디렉터리 구조 (계획)
+
+```
+aws-baseline-tests/
+├── DESIGN.md  README.md  LICENSE  NOTICE  CONTRIBUTING.md  CITATION.cff
+├── REVIEW.md  REVIEW-RESPONSE.md           # 설계 검토 기록
+├── pyproject.toml  uv.lock                 # 오케스트레이터, 런타임 테스트, 채점기
+├── compose.yaml                            # 백엔드 컨테이너(digest 고정, 루프백 바인딩)
+├── backends/localstack-ce-4.14.0/          # v4.14.0 소스 빌드 정의(소스 커밋 SHA 고정)
+├── tools.lock.yaml                         # OPA/Conftest/OpenTofu/Checkov/Prowler/Trivy 버전·해시
+├── src/abt/
+│   ├── cli.py                              # abt catalog|plan|static|deploy|runtime|drift|score|report|run
+│   ├── backends/                           # localstack_ce.py, moto.py, floci.py, localstack.py (endpoint, reset, seed)
+│   ├── iac/                                # tofu 래퍼, provider endpoint override 생성
+│   ├── runners/                            # conftest.py, checkov.py, trivy.py, prowler.py → 공통 verdict(whitelist)
+│   ├── guards/                             # 자격 증명 격리, 공용 endpoint 차단(하위 프로세스 포함)
+│   ├── mutations/                          # 연산자 적용, 영향 항목 집합 계산, 변이체 생성(시드)
+│   ├── drift/                              # G3 boto3 스크립트
+│   ├── scoring/                            # coverage.py, accuracy.py, fidelity.py, drift.py, stats.py
+│   └── report/
+├── policies/                               # Rego (ours-static)
+│   ├── cis_7_0/<section>/<id>.rego  + <id>_test.rego
+│   └── strict/                             # 선언 누락을 위반으로 보는 엄격 모드
+├── runtime_tests/                          # pytest (ours-runtime)
+│   └── cis_7_0/test_<id>.py
+├── fixtures/
+│   ├── baseline/                           # G1
+│   ├── mutants/<cis_id>/<mutant_id>/       # G2 (main.tf + expected.yaml)
+│   └── drift/<cis_id>/<drift_id>.yaml      # G3 (expected_state, expected_static_artifact)
+├── specs/
+│   ├── cis/VERSION                         # 대상 버전과 결정 근거
+│   ├── cis/v7.0.0/<id>.yaml                # G0 카탈로그 (자체 요약, CIS 문구 미포함)
+│   ├── cis/crosswalk-v5.0.0.yaml           # v7.0.0 ↔ v5.0.0 대응
+│   ├── mutations/operators.yaml
+│   ├── lineage/localstack-4.14.0.yaml      # 서비스별 구현 계보(moto 위임 여부)
+│   └── tool-maps/{checkov,trivy,prowler,securityhub}.yaml
+├── prereg/                                 # 사전 등록 가설·판정 기준 (서명 태그로 고정)
+├── experiments/*.yaml                      # 실행 구성(백엔드, 도구, 시드)
+├── docs/                                   # 분류 가이드, 지표 상세, 백엔드 설정, licensing/, e6-cost.md
+├── third_party/LICENSES/
+├── tests/                                  # 채점기 단위 테스트, 골든 테스트
+├── .work/        (gitignore)               # tofu 작업 디렉터리, plan.json, 원본 도구 출력
+└── results/      (gitignore; 공개 결과는 CIS 문구 검사 통과 후 releases/로 승격)
+```
+
+## 9. 재현성
+
+### 9.1 고정(pinning) 대상
+
+| 대상 | 고정 방식 | 작성일 기준 값 |
+|---|---|---|
+| CIS 버전 | `specs/cis/VERSION` | v7.0.0(잠정), crosswalk v5.0.0. 결정 규칙은 §4.1 |
+| 백엔드 A (Docker Hub) | 태그가 아니라 **매니페스트 digest** | LocalStack CE `4.14.0` = `sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a` ✅ (멀티 아키텍처 인덱스 digest, Docker Hub API) |
+| 백엔드 A (소스 빌드) | `localstack/localstack` v4.14.0 태그의 커밋 SHA + 빌드 결과 digest 기록 | 소스는 Apache-2.0 ✅. 저장소에 Dockerfile이 있다 ✅. 빌드가 외부 패키지(PyPI의 `moto-ext` 등)에 의존하므로, 의존성도 해시로 고정한다. 빌드가 재현되는지는 ⚠️ v0.2에서 검증 |
+| 이미지 보존 | 이미지를 OCI 아카이브(`docker save`)로 만들어 해시를 기록하고, 보존처를 정한다 | Apache-2.0 소스 빌드 이미지만 공개 보존 대상이다. Docker Hub 이미지는 약관 확인 결과(§4.4-3)에 따라 다룬다. 소스 보존은 Software Heritage 같은 공개 아카이브를 검토한다 ⚠️ |
+| Moto | PyPI 정확한 버전 + 해시(`uv.lock`) 또는 이미지 digest | 5.2.6 ✅ |
+| Floci | 이미지 digest 또는 릴리스 아티팩트 해시 | 2.5.0 ✅ (digest는 v0.2에서 기록) |
+| OpenTofu | 바이너리 버전 + SHA-256 | v1.13.10 ✅ |
+| AWS provider | `.terraform.lock.hcl` 커밋 | v6.74.0 ✅ (백엔드 A와 호환되는지는 ⚠️. 호환되지 않으면 더 낮은 버전으로 고정하고 기록) |
+| OPA / Conftest | 바이너리 버전 + SHA-256 | v1.23.0 / v0.71.1 ✅ |
+| Checkov / Prowler / Trivy | 정확한 버전(`uv.lock` 또는 바이너리 해시) | 3.4.11 / 5.53.0 / v0.76.2 ✅ |
+| Prowler compliance 매핑 | Prowler 릴리스 태그의 파일 SHA-256 | 5.53.0 시점 `cis_7.0_aws.json` |
+| Python | `uv.lock`, Python 3.12+ | — |
+| 오케스트레이터 | **호스트에서 실행**한다(`uv run`). 컨테이너 실행 경로는 선택이며, 그때도 에뮬레이터 컨테이너는 호스트 compose로 띄운다(§11-5) | — |
+
+### 9.2 시드와 결정론
+
+- 변이체 생성, 부트스트랩, 픽스처 실행 순서 섞기에 쓰는 난수는 `experiments/*.yaml`의 `seed`로 고정한다.
+- 리소스 이름은 시드에서 결정적으로 만든다. 무작위 접미사를 붙이지 않고, `random_*` provider도 쓰지 않는다.
+- 백엔드 B(Moto)는 시작할 때 `/moto-api/seed`에 실험 시드를 넣어 ID 생성을 결정적으로 만든다 ✅(endpoint 존재 확인). 다른 백엔드가 만드는 ID(ARN, 리소스 ID)는 비결정적일 수 있다. 그래서 판정과 보고서에는 이 프로젝트가 붙인 논리 ID만 쓴다.
+- **시간 의존 항목 처리(결정)**
+  - server mode 백엔드(A·B·C)에서 시간을 기다리지 않는다.
+  - Moto는 in-process 모드에서 시간 고정 라이브러리로 생성일을 조작해 판정할 수 있다. 이런 항목은 `E-inproc`로 분류한다(§5.1).
+  - LocalStack 4.14.0과 Floci에서 생성일 주입이나 시계 조작이 되는지는 ⚠️ 미확인이다. v0.1에서 확인한다.
+  - 지원되지 않으면 해당 항목은 `R`로 분류한다.
+  - RAC는 시간 항목을 포함한 값과 제외한 값을 모두 보고한다(§6.1).
+
+### 9.3 실행 매니페스트
+
+모든 실행은 `results/<run_id>/manifest.json`을 남긴다. 담는 내용:
+- §9.1 값 전부와 이미지 digest(또는 소스 빌드 digest)
+- git 커밋(저장소 생성 후)
+- 픽스처 해시
+- 실행 명령
+- 시작·종료 시각
+- 호스트 정보
+- 사전 등록 태그(`prereg-v0.1`)
+
+보고서의 모든 수치는 run_id로 추적할 수 있어야 한다.
+
+### 9.4 CI
+
+- CI는 무계정 백엔드 A·B(그리고 v0.2 이후 C)만 쓴다. 토큰이 필요한 백엔드 D는 CI 기본 경로에 넣지 않는다.
+- 같은 커밋에서 두 번 실행해 판정 벡터가 같은지 검사한다(§6.5).
+- `releases/`로 승격하기 전에 CIS 문구 검사(§3.4-2)를 돌린다.
+
+## 10. 언어와 의존성 선택 근거
+
+**정책 언어: Rego (OPA/Conftest)**
+
+| 근거 | 설명 |
+|---|---|
+| 과제 요구와 표준성 | policy-as-code의 사실상 표준 중 하나다. Apache-2.0이고 ✅ 활발히 유지보수된다 ✅ |
+| 정책 단위 테스트 | `opa test`로 정책 자체의 단위 테스트를 쓸 수 있다(일반 지식) |
+| 입력 형식 | plan JSON을 바로 입력으로 받는다. HCL 파서 차이에 영향을 받지 않는다 |
+| 문법 버전 | OPA v1.0.0(2024-12-20)부터 모든 규칙 정의에 `if`를, 다중 값 규칙에 `contains`를 쓰는 것이 필수다 ✅(v1.0.0 릴리스 노트). 정책은 v1 문법으로만 쓴다 |
+
+**오케스트레이터·런타임 테스트·채점: Python 3.12+ (pytest + boto3)**
+
+| 근거 | 설명 |
+|---|---|
+| 비교 도구와 같은 언어 | Checkov, Prowler, Moto가 Python이다 ✅(저장소 확인). 같은 환경에서 버전을 고정하기 쉽다 |
+| endpoint 전환 | boto3는 `endpoint_url`과 `AWS_ENDPOINT_URL` 환경 변수로 백엔드를 바꿀 수 있다(일반 지식. Prowler도 같은 변수를 읽는다 ✅). Moto는 in-process 모드도 있어서 시간 의존 항목(E-inproc)과 빠른 단위 테스트에 쓸 수 있다 |
+| 통계·보고 | 신뢰구간, 검정, 표 생성을 같은 언어로 처리한다 |
+
+**IaC 실행기: OpenTofu(MPL-2.0)**. Terraform(BUSL-1.1)은 호환성 확인용 선택 경로로만 둔다 ✅.
+
+**검토했지만 기본으로 고르지 않은 대안**
+
+- **Terratest(Go)**: 배포 후 검증의 대표 도구이고 Apache-2.0이다 ✅. 기본으로 고르지 않은 이유는 세 가지다.
+  - 런타임 테스트를 Go로 쓰면 오케스트레이터(Python)와 언어가 둘로 갈린다.
+  - 비교 도구들과 같은 환경으로 버전을 고정하기 어렵다.
+  - 런타임 테스트는 "배포 → API 조회 → 단언" 구조라 pytest로 충분하다.
+
+  다만 Terratest로 구현한 **추가 변형(variant)**을 받을 수 있도록 판정 레코드 형식(§8.1)을 언어 중립으로 정의한다.
+- **tflocal**: 아카이브됐다 ✅. provider `endpoints` 블록을 직접 생성하는 작은 모듈로 대체한다.
+- **cfn-guard**: CloudFormation 지원으로 확장할 때 정적 정책의 두 번째 구현으로 검토한다(v0.6+).
+
+## 11. 윤리와 안전
+
+1. **허가된 대상만**: 기본 실험은 로컬 에뮬레이터에서만 돈다. 실제 AWS를 대상으로 하는 경로(E6)는 사용자 소유 샌드박스 계정에서, 명시적 플래그와 계정 ID 허용 목록과 비용 상한이 모두 있을 때만 실행한다(§7.5). 제3자 계정, 공개 인터넷 자산, 남의 클라우드 리소스를 스캔하는 기능은 만들지 않는다.
+2. **실데이터 금지**: 실제 자격 증명, 실제 계정 ID, 실제 IaC 저장소, 실제 스캔 결과를 쓰지 않는다. 에뮬레이터용 자격 증명은 `test`/`test` 같은 더미 값으로 고정한다. 저장소에 실제 형식의 액세스 키 문자열을 넣지 않는다(secret 스캐너 오탐도 피한다).
+3. **자격 증명 누출 방지**: 오케스트레이터는 실행 전에 환경 변수와 `~/.aws` 설정을 무시하도록 격리한다(`AWS_CONFIG_FILE=/dev/null`, `AWS_SHARED_CREDENTIALS_FILE=/dev/null`, 명시적 endpoint 강제). endpoint가 AWS 공용 도메인을 향하면 실행을 중단하는 가드를 둔다. **이 격리와 가드는 Prowler·Checkov 같은 하위 프로세스에도 똑같이 적용한다.** 하위 프로세스 환경 변수를 화이트리스트로 구성하고 `AWS_ENDPOINT_URL`을 에뮬레이터 주소로 강제한다. Prowler는 STS 외 클라이언트도 이 변수를 따르는지 확인되지 않았다 ⚠️. 그래서 v0.3에서 Prowler 실행 중 외부 네트워크 접속을 차단한 상태(컨테이너 네트워크 격리 또는 방화벽)로 공용 endpoint 호출이 0건인지 검증한다.
+4. **위반 구성은 연구용 픽스처다**: 변이체는 일부러 안전하지 않게 만든 구성이다(공개 버킷, `0.0.0.0/0` 등). README와 픽스처 디렉터리에 "실제 환경에 적용 금지" 경고를 둔다. 실계정 경로에서는 위험 변이체 차단 목록을 적용한다.
+5. **아카이브된 이미지 위험**: 백엔드 A는 더 이상 보안 패치를 받지 않는다 ✅.
+   - **에뮬레이터 컨테이너(A·B·C·D)**에는 다음 규칙을 적용한다.
+     - 루프백에만 바인딩한다.
+     - 외부 포트를 노출하지 않는다.
+     - **호스트 Docker 소켓을 마운트하지 않는다.**
+     - 컨테이너 내부 Lambda 실행처럼 Docker 소켓이 필요한 기능은 쓰지 않는다.
+   - 오케스트레이터는 호스트에서 compose로 에뮬레이터를 띄운다. 오케스트레이터를 컨테이너로 실행하는 선택 경로에서도 에뮬레이터 기동은 호스트 compose에 맡긴다. 오케스트레이터 컨테이너에 Docker 소켓을 넘기지 않는다.
+6. **라이선스 존중**: CIS 본문을 재배포하지 않는다(§4.4). LocalStack 이미지를 쓰는 사람은 그 이용 조건을 각자 확인해야 한다고 문서에 명시한다.
+7. **편차 보고의 책임**: 에뮬레이터 편차를 발견하면 해당 프로젝트에 공개 이슈로 알린다. 보안 취약점 성격이면 각 프로젝트의 SECURITY 정책을 따른다.
+8. **생성 AI 사용 공개**: §3.4.
+
+## 12. 위험, 한계, 타당성 위협
+
+| 위험·위협 | 설명 | 대응 |
+|---|---|---|
+| **무계정 LocalStack 단종** ✅ | Community 저장소가 아카이브됐고, 현행판은 토큰이 필요하다 | 마지막 무계정 버전을 digest로 고정하고 소스 빌드 경로를 둔다(A). Moto(B)와 Floci(C)를 병행한다. 토큰 백엔드(D)는 참고용이다 |
+| **백엔드 비독립성** ✅ | LocalStack 4.14.0은 `moto-ext`에 의존한다. A–B 일치가 공통 결함을 숨길 수 있다 | 계보 표기(`impl_lineage`), 독립 쌍과 공유 쌍 분리 보고, E_strict에 서로 다른 계보 2개 요구, Floci를 필수 후보로 둠(§6.3, §7.3) |
+| 에뮬레이터 충실도 | 에뮬레이터에서 "통과"해도 실제 AWS에서는 다를 수 있다. **백엔드 일치 ≠ AWS 충실도** | 결론을 "에뮬레이터 간 합의"로 한정한다. 편차 카탈로그를 만든다. 선택적으로 실계정 보정(E6)을 한다 |
+| 백엔드 A 이미지 조건·가용성 | Docker Hub 이미지에 2026-03-23 약관이 적용되는지 불명확하다 ⚖️. 과거 태그를 언제까지 제공하는지도 밝혀지지 않았다 | LocalStack에 서면 확인을 요청하고, 소스 빌드 경로와 OCI 아카이브 보존을 준비한다(§4.4-3, §9.1) |
+| 백엔드 A 노후화 | provider 신버전과 호환성이 깨지거나 새 AWS API가 빠질 수 있다 | provider 버전을 함께 고정한다. 호환성이 깨지면 기록한다. B·C 지원 범위로 보완한다 |
+| **정답과 정책의 순환성** | 같은 사람이 픽스처와 정책을 쓰면 자기 정책에 유리해진다 | (1) 픽스처·기대 판정을 정책보다 먼저 커밋한다(§5.5). (2) 동치 준수 변형으로 작성 방식 과적합을 측정한다. (3) 외부 기여자 픽스처를 받는다. (4) 한계를 결과에 명시한다 |
+| **LLM 학습 데이터 오염** | 작성 보조 LLM이 비교 도구의 구현과 CIS 본문을 학습했을 수 있다. 그러면 클린룸 원칙과 라이선스 경계가 깨지고 비교 도구와의 순환성이 커질 수 있다 | §3.4: 사용 기록, CIS 문구 n-gram 검사, 도구 코드 유사도 검사, 사람의 최종 확정 |
+| 비교 도구에 불리한 픽스처 | 픽스처 작성 방식이 특정 도구 정책 구현과 어긋날 수 있다 | 같은 조건을 여러 방식으로 작성한 동치 변형을 두고, 도구별 FPR 원인을 공개한다. 각 도구 측에 결과 검토를 요청한다 |
+| 연구자가 만든 대응표 | Checkov·Trivy의 CIS 대응은 연구자가 정한다 | 대응 기준 문서화, 정책보다 먼저 커밋, 2인 κ, 넓은/좁은 대응 두 결과 보고. Claim Gap에서 제외(§6.2) |
+| 분류의 주관성 | S-state/S-decl/E/R/M 경계가 모호한 항목이 있다 | 분류 가이드, 다중 레이블, `partial` 표기, 2인 κ 측정 |
+| 가설의 자명성 | 임계값을 잘못 잡으면 결과를 보기 전에 가설이 사실상 확정된다 | 가설을 정량 예측으로 쓰고 사전 등록한다(§2.1) |
+| CIS 버전 변동 | 7.1.0 이후 개정되면 항목 번호가 바뀔 수 있다 | 버전 고정과 버전 간 crosswalk 유지 |
+| CIS 라이선스 해석 | 항목 번호와 요구 조건 서술이 어디까지 허용되는지 불명확하다 ⚖️ | 문구를 복사하지 않고 자체 요약만 쓴다. 도구 출력은 whitelist로 정규화한다. 의문이 생기면 CIS에 문의한다 |
+| Prowler 에뮬레이터 동작 | STS 외 서비스와 리전 열거가 에뮬레이터에서 동작하는지 미확인이다 ⚠️ | 실행이 불가능한 검사는 `error`로 기록하고 Q_{v,b}에서 뺀다. 결과에 명시한다 |
+| 시간 의존 항목 | server mode 백엔드에서 시간 경과를 재현할 수 없다(Moto ✅, 나머지 ⚠️) | `E-inproc` 분류, RAC를 시간 항목 포함/제외 두 가지로 보고 |
+| 단일 리전·단일 계정 한계 | "전 리전" 항목을 에뮬레이터에서 완전히 재현하기 어렵다 | `partial`로 표기한다. 리전 수를 늘린 확장 실험은 v0.6+ |
+| 표본 크기·검정력 | \|Q_v\|가 수십 개 규모라 검정력이 낮다 | 항목 단위 분석, 신뢰구간 중심 보고, 사전 서술한 한계(§6.6) |
+| 실행 시간 | 전체 실행이 수 시간 이상 걸릴 수 있다(추정) | 변경분 실행, 야간 전체 실행, reset API(§7.4) |
+| 1인 프로젝트 | 독립 검토자가 부족하다 | v0.4까지 외부 검토자를 모집한다. 그 전 결과에는 "예비"를 표시한다 |
+
+## 13. 로드맵
+
+각 마일스톤의 **완료 기준(DoD)**을 함께 적는다.
+
+### v0.1: 카탈로그와 기반 (정적만)
+- CIS 7.0.0 PDF를 구할 수 있는지와 7.1.0 변경점을 확인하고, 버전을 결정한다(§4.1 결정 규칙).
+- G0 카탈로그 작성: 전 항목 분류 초안(1인 작성 + 1인 검토), `time_dependent`, `apis`.
+- 시간 의존 항목 목록을 확정하고, LocalStack 4.14.0·Floci의 생성일 주입 지원 여부를 확인한다.
+- LocalStack 4.14.0의 서비스별 Moto 위임 여부를 조사한다(`specs/lineage/`).
+- **사전 등록**: §2.1 가설과 판정 기준, |Q_v| 기반 검정력 재계산 결과를 `prereg/`에 쓰고 서명 태그 `prereg-v0.1`로 고정한다.
+- OpenTofu와 provider 고정, plan JSON 생성 파이프라인.
+- IAM·Storage 섹션의 S-state/S-decl 항목 10개 안팎에 대해 Rego 정책과 `opa test` 작성.
+- 해당 항목의 G1/G2 픽스처: **항목당 |N_q| ≥ 3, |P_q| ≥ 2**. 영향 항목 집합 자동 계산.
+- 채점기(§6.1, §6.2: 판정 처리 규칙 포함)와 실행 매니페스트.
+- 기준선 B0과 B1(Checkov, 대응표는 정책보다 먼저 커밋).
+- §3.4의 CIS 문구 검사와 AI 사용 기록 규칙을 CI에 넣는다.
+- 선행 연구 조사 정리(§4.3).
+- **DoD**: 두 가지를 모두 만족한다.
+  - `abt run experiments/v0.1-static.yaml` 한 번으로 커버리지와 정확도 보고서가 나오고, 다시 실행해도 같은 수치가 나온다.
+  - 대상 항목이 모두 최소 픽스처 수를 충족한다.
+
+### v0.2: 에뮬레이터 런타임
+- 백엔드 A(digest와 소스 빌드)와 B(Moto, seed 설정)의 어댑터, endpoint override, 상태 초기화.
+- 백엔드 C(Floci) 평가를 시작하고 사용 가능 여부를 판정한다.
+- 런타임 테스트(pytest + boto3) 1차 집합. Deploy Success와 Attribute Support 측정. 계보별 일치율과 κ.
+- 에뮬레이터 안전 설정(루프백 바인딩, Docker 소켓 미마운트, 자격 증명 격리 가드).
+- LocalStack 이미지 이용 조건 문의를 보낸다(§4.4-3).
+- **DoD**: 세 가지를 모두 만족한다.
+  - A·B(·C)에서 같은 픽스처를 돌려 백엔드별 판정과 편차 카탈로그가 나온다.
+  - "픽스처당 평균 시간 × 픽스처 수 = 예상 전체 실행 시간" 실측표가 보고서에 들어간다.
+  - 소스 빌드 이미지의 재현 여부가 기록된다.
+
+### v0.3: 비교 도구 확대
+- Prowler(B3)를 에뮬레이터 대상으로 실행하는지 확인한다(리전 열거, 서비스별). 네트워크 격리 상태에서 공용 endpoint 호출이 0건인지 검증하고 어댑터를 작성한다.
+- Trivy(B2)와 Security Hub v5.0.0 crosswalk(B4) 추가.
+- Q_{v,b} 위에서 Prowler Claim Gap, Security Hub와의 주장 비교.
+- **DoD**: RQ4 비교표(신뢰구간 포함)가 나온다. 도구별로 "검증 불가" 항목 수가 따로 표시된다.
+
+### v0.4: 전 섹션 확대와 정답 품질
+- Logging·Monitoring·Networking 섹션의 정책과 픽스처, 동치 준수 변형 확충.
+- 분류와 Checkov 대응표의 2인 κ 공식 측정.
+- **DoD**: 전 항목에 분류가 있고, 가능한 항목에는 정책과 테스트가 있다. κ 수치가 공개된다.
+
+### v0.5: drift와 선언 vs 런타임 (RQ5)
+- G3 drift 변이체, Static–Runtime Agreement, Drift Detection Rate.
+- **DoD**: H3 검증 결과가 나온다.
+
+### v0.6~v0.9: 안정화
+- CloudFormation 입력(cfn-guard 비교) 검토, 다중 리전 확장 실험, 픽스처 묶음 실행 최적화.
+- E6 실계정 보정 경로(opt-in) 구현. 비용 상한, 태그 기반 정리, 안전 가드 점검.
+- 외부 정책 구현(예: Terratest 변형)의 제출 형식 확정.
+- 지표 정의 동결.
+
+### v1.0: 벤치마크 동결과 공개
+- 사양 동결: CIS 버전, 픽스처, 백엔드 digest와 소스 빌드 정의, 도구 버전, 지표. 이름은 `aws-baseline-tests-1.0`.
+- 기준 결과 공개, 기술 보고서 작성, 편차 카탈로그를 각 에뮬레이터 프로젝트에 공유.
+- CITATION.cff, 결과 아카이브(DOI 발급 서비스 검토 ⚠️), 소스 빌드 이미지 보존.
+- **DoD**: 외부 사용자가 AWS 계정 없이 문서만 보고 전체 결과를 재현할 수 있다. Docker Hub 과거 태그가 사라져도 소스 빌드 경로로 재현할 수 있다.
+
+## 14. 사실 확인 로그
+
+확인일: 2026-11-29 (최초 작성과 검토 반영 시 재확인). 방법:
+- GitHub REST API: `gh api repos/<repo>`의 `license.spdx_id`, `archived`, `pushed_at`, `fork`. `/license`의 LICENSE 원문. `/releases/latest`. `/contents`. 태그 기준 소스 파일.
+- Docker Hub API: `/v2/repositories/localstack/localstack/tags`
+- 공식 문서·블로그·약관 페이지 직접 열람
+
+| 항목 | 결과 | 상태 |
+|---|---|---|
+| CIS AWS Foundations 최신 버전(CIS 페이지 표시) | 7.1.0. 발표일 표시 없음 | ✅ / 발표일 ⚠️ |
+| CIS PDF 라이선스 | 벤치마크 페이지: "freely available in PDF format for non-commercial use". 약관 목차의 "CIS Benchmarks (Free PDF Use) – Creative Commons License" 링크 대상: `creativecommons.org/licenses/by-nc-sa/4.0/legalcode` | ✅ (링크 대상 기준) |
+| CIS 과거 버전 제공 방식 | 최신 목록에 없음. WorkBench 아카이브(`/unsupported-cis-benchmarks`) 안내 | ✅ / 7.0.0 PDF 입수 가능 여부와 로그인 필요 여부 ⚠️ |
+| CIS 7.0 항목 수·섹션·비율·빈 Checks | 70개, 섹션 2~6, 34/36, 빈 Checks 4개(2.1.2, 2.1.3, 2.1.4, 6.8) | ✅ Prowler `cis_7.0_aws.json@5.53.0` / CIS PDF 대조 ⚠️ |
+| Prowler 매핑 파일의 CIS 본문 포함 | `Description`, `RationaleStatement`, `ImpactStatement`, `RemediationProcedure`, `AuditProcedure`, `AdditionalInformation`, `References`, `DefaultValue` | ✅ |
+| CIS 7.0 섹션 1의 성격 | — | ⚠️ 미확인 |
+| CIS 5.0 항목 수·비율 | 63개, 35/28 | ✅ Prowler 메타데이터 |
+| CIS 7.1.0의 7.0.0 대비 변경점 | — | ⚠️ 미확인 |
+| Security Hub CSPM 지원 CIS 버전 | 5.0.0, 3.0.0, 1.4.0, 1.2.0 | ✅ |
+| Security Hub v5.0.0 컨트롤 수·대응 | 40개. CloudWatch.1~14는 manual check. S3.22/S3.23은 v5.0.0 항목 번호 없음 | ✅ |
+| Security Hub v5.0.0 지원 발표일 | 2025-10-16 | ✅ (AWS What's New 원문 "Posted on: Oct 16, 2025") |
+| LocalStack Community 저장소 | Apache-2.0(LICENSE.txt. API는 NOASSERTION), 아카이브, 마지막 push 2026-03-23, v4.14.0(2026-02-26) | ✅ GitHub API |
+| LocalStack 4.14.0의 Moto 의존 | `pyproject.toml@v4.14.0`: `"moto-ext[all]>=5.1.22"` | ✅ |
+| LocalStack 4.14.0의 서비스별 Moto 위임 범위 | — | ⚠️ 미확인(v0.1 조사) |
+| LocalStack auth token 필요 시점 | 2026-03-23부터 단일 이미지에 토큰 필요(블로그). changelog상 해당 릴리스는 "v2026.03, March 23, 2026". Docker Hub 태그 `2026.03.0` 존재 | ✅ (날짜 기준. 2026.03 릴리스 노트도 토큰 요구를 명시) |
+| LocalStack 무료 플랜·OSS 제도 | Hobby(비상업), Student, OSS 프로젝트 후원(승인 필요) | ✅ (공식 라이선스 문서) |
+| LocalStack 이용약관 | 2026-03-23 시행. Emulator 정의에 컨테이너 이미지 포함. 수정·배포 금지. 무료 이용은 비상업. 미러링만 예외 | ✅ |
+| 약관이 과거 Apache-2.0 Community 이미지에 적용되는지 | 약관에 언급 없음 | ⚖️ |
+| 과거 Community 태그의 무인증 실행 | 가능(2025-12 블로그 FAQ). 제공 기한 언급 없음 | ✅ |
+| LocalStack `4.14.0` 이미지 digest | `sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a` | ✅ (Docker Hub API) |
+| LocalStack v4.14.0 소스 빌드 재현성 | 저장소에 Dockerfile 있음 | ✅ / 빌드 재현 ⚠️ |
+| LocalStack 현행 최신 태그 | 2026.11.1(2026-11-27) | ✅ |
+| terraform-local | Apache-2.0, 아카이브 | ✅ |
+| Moto | Apache-2.0, 5.2.6, server mode 문서, IMPLEMENTATION_COVERAGE.md | ✅ |
+| Moto server 내부 API | `/moto-api/reset`, `/moto-api/reset-auth`, `/moto-api/seed` 등. 시계 조작 endpoint 없음 | ✅ (`moto_api/_internal/urls.py@5.2.6`) |
+| LocalStack 4.14.0·Floci의 시간 조작 지원 | — | ⚠️ 미확인 |
+| Moto·LocalStack CE·Floci의 항목별 API 지원 | — | ⚠️ 미확인(v0.2 측정 대상) |
+| Floci | MIT, 2.5.0, 2026-02 생성, 주 언어 Java, README는 무토큰을 주장 | ✅ / 동작 범위 ⚠️ |
+| LocalEmu | Apache-2.0(LICENSE 원문, Atlassian 저작권 표기. API는 NOASSERTION), v1.4.0(2026-11-06), `fork: false` | ✅ |
+| OPA / Conftest | Apache-2.0, v1.23.0 / v0.71.1 (Conftest API는 NOASSERTION) | ✅ |
+| OPA v1 문법 필수화 | v1.0.0(2024-12-20) 릴리스 노트: `if`·`contains` 필수 | ✅ |
+| OpenTofu | MPL-2.0, v1.13.10 | ✅ |
+| Terraform | BUSL-1.1(1.6.0 이후, LICENSE 원문. API는 NOASSERTION), v1.17.2. Additional Use Grant 원문 | ✅ |
+| AWS provider | MPL-2.0, v6.74.0 | ✅ |
+| provider v6.74.0과 LocalStack CE 4.14.0의 호환성 | — | ⚠️ 미확인 |
+| Terratest | Apache-2.0, `modules/core/v2.0.0` | ✅ / 모듈 구조 변경 ⚠️ |
+| Checkov | Apache-2.0, 3.4.11 | ✅ |
+| Checkov의 CIS AWS 매핑 | 저장소 코드 검색에서 CIS AWS 매핑 파일을 찾지 못함("CIS" 검색 결과는 주로 Kubernetes 검사). `benchmarks` 메타데이터는 플랫폼 연동 모듈(`policy_metadata_integration.py`)에서 받음 | 🔶 (오픈소스판 자체 매핑 없음은 코드 검색 기준, 단정 아님. 플랫폼 연동에 API 키가 필요한지는 ⚠️) |
+| Prowler | Apache-2.0, 5.53.0, CIS 1.4/1.5/2.0/3.0/4.0/5.0/6.0/7.0 매핑 파일 | ✅ |
+| Prowler의 사용자 지정 endpoint | `aws_provider.py@5.53.0`이 `AWS_ENDPOINT_URL`을 STS 클라이언트에 전달 | 🔶 (리전 열거·서비스별 동작 ⚠️) |
+| Trivy, cfn-guard, Cloud Custodian, Steampipe AWS compliance mod | Apache-2.0 | ✅ |
+| ScoutSuite | GPL-2.0, 마지막 릴리스 2024-05 | ✅ |
+| Terrascan | 아카이브 | ✅ |
+| AWS Config CIS 적합성 팩 | v1.4 Level 2 문서 존재 | 🔶 (최신 버전 대응 ⚠️) |
+| 학술 선행 연구 | 조사하지 않음 | ⚠️ 미확인 |
+| CIS 항목 번호·자체 요약의 MIT 배포 허용 범위 | — | ⚖️ |
+| Prowler 매핑 파일 속 CIS 본문의 권리 | — | ⚖️ |
+| Prowler 실행 결과에 CIS 문구 필드가 실리는지 | — | ⚠️ 미확인(v0.3에서 출력 확인) |
+| BUSL Terraform의 연구용 로컬 사용 | 일반적 해석상 허용 | ⚖️ |
+| 검정력 추정치(Wilson 반폭 0.13~0.17) | n=30~50, p≈0.5 가정 계산 | ⚠️ (v0.1에서 실제 \|Q_v\|로 재계산) |
+| 실행 시간 추정(9~18시간) | 가정에 따른 계산 | ⚠️ (v0.2 실측) |
+
+## 15. 열린 질문과 결정 사항
+
+**결정 사항(이번 개정)**
+
+- 시간 의존 항목: server mode 백엔드에서 시간 경과를 재현하지 않는다. Moto in-process로만 가능하면 `E-inproc`로, 아무 백엔드도 안 되면 `R`로 분류한다. RAC는 포함/제외 두 값을 보고한다(§5.1, §6.1, §9.2).
+- E 판정: 엄격 기준은 서로 다른 구현 계보 2개 이상, 완화 기준은 백엔드 1개 이상이다(§7.3).
+- Claim Gap: 실행한 도구(Prowler)에만, 검증 가능 집합 Q_{v,b} 위에서 계산한다. Security Hub는 주장 비교만, Checkov는 정확도만 비교한다(§6.2).
+
+**열린 질문**
+
+1. CIS 대상 버전: v7.0.0을 쓸지 v7.1.0을 쓸지. §4.1 결정 규칙으로 v0.1 첫 작업에서 정한다.
+2. 현행 LocalStack(토큰 필요)을 결과표에 넣을지. 넣는다면 "참고 열"로만 둔다. OSS 후원 라이선스를 신청할지도 정해야 한다.
+3. LocalStack이 과거 이미지 이용 조건에 대해 서면 확인을 주지 않으면, Docker Hub 이미지를 기본 경로에서 빼고 소스 빌드만 쓸지 정해야 한다.
+4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지.
+5. 실계정 보정(E6)을 v1.0 범위에 넣을지. 비용과 안전 부담이 있다.
+6. 외부 픽스처 기여자와 독립 분류자(순환성 완화, κ)를 확보할 수 있는지.
+7. LICENSE 저작권자 표기("CH015")를 유지할지. 프로젝트 소유자가 지정한 표기이며, 공개 전에 소유자가 최종 확인한다(REVIEW-RESPONSE R-25).
+
+## 16. 변경 이력
+
+| 날짜 | 버전 | 내용 |
+|---|---|---|
+| 2026-11-29 | v0 | 최초 초안 |
+| 2026-11-29 | v0.1 | 독립 검토(REVIEW.md) 반영. blocker 2건, major 9건 해결. minor는 R-25(3) 저작권자 표기를 제외하고 반영. 세부 내용은 REVIEW-RESPONSE.md |
