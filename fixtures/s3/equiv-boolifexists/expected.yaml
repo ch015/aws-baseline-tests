@@ -1,0 +1,6 @@
+kind: compliant
+variant: equivalent
+description: BoolIfExists form; for a Deny it also denies when the key is missing.
+expected:
+  3.1.1: pass
+  3.1.4: pass

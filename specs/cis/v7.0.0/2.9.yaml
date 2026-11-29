@@ -11,7 +11,7 @@ time_dependent: false
 review_status: draft
 prowler_checks:
 - iam_password_policy_reuse_24
-condition: 계정 암호 정책의 PasswordReusePrevention ≥ 24. 값이 없으면 fail. plan에 정책 리소스가 없으면 na.
+condition: 계정 암호 정책의 PasswordReusePrevention ≥ 24. 설정에서 생략하면 AWS 기본값 0(재사용 허용)으로 보고 fail(UpdateAccountPasswordPolicy 문서). 설정식은 있으나 값이 미정이면 na. plan에 정책 리소스가 없으면 na.
 partial: null
 numeric_condition: true
 iac_watch:

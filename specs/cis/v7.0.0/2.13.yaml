@@ -11,7 +11,8 @@ time_dependent: false
 review_status: draft
 prowler_checks:
 - iam_policy_attached_only_to_group_or_roles
-condition: 'IAM 사용자에게 직접 붙은 정책이 없음: aws_iam_user_policy, aws_iam_user_policy_attachment, users가 비어 있지 않은 aws_iam_policy_attachment가 하나라도 있으면 fail. 사용자는 있고 직접 연결이 없으면 pass. 사용자와 사용자 연결이 모두 없으면 na.'
+condition: 'IAM 사용자에게 직접 붙은 정책이 없음: aws_iam_user_policy, aws_iam_user_policy_attachment, aws_iam_user_policy_attachments_exclusive, users가 비어 있지 않은 aws_iam_policy_attachment가 하나라도 있으면 fail. 사용자는 있고 직접 연결이
+  없으면 pass. 사용자와 사용자 연결이 모두 없으면 na.'
 partial: null
 numeric_condition: false
 iac_watch:
@@ -23,6 +24,10 @@ iac_watch:
   attr: users
 - type: aws_iam_user
   attr: '*'
+- type: aws_iam_user_policy_attachments_exclusive
+  attr: '*'
+- type: aws_iam_user_policy_attachments_exclusive
+  attr: policy_arns
 apis:
 - service: iam
   api: ListAttachedUserPolicies

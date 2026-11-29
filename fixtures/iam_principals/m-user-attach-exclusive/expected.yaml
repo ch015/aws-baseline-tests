@@ -1,0 +1,7 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: aws_iam_user_policy_attachments_exclusive gives a user a managed policy directly.
+expected:
+  '2.13': fail
+  '2.14': pass

@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: aws_iam_role_policy_attachments_exclusive that includes AdministratorAccess.
+expected:
+  '2.14': fail

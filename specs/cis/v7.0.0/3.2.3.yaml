@@ -11,7 +11,8 @@ time_dependent: false
 review_status: draft
 prowler_checks:
 - rds_instance_no_public_access
-condition: plan의 모든 aws_db_instance와 aws_rds_cluster_instance의 publicly_accessible이 false. 대상이 없으면 na.
+condition: 'plan의 모든 aws_db_instance와 aws_rds_cluster_instance의 publicly_accessible이 false. 설정에서 생략된 경우는 AWS 기본값으로 판정한다(CreateDBInstance 문서: DB 서브넷 그룹을 지정하지 않으면 Aurora는 false, 비Aurora는 true. 지정했으면 그룹 이름이
+  "default"일 때만 true). 값이 설정식에 있으나 plan 시점에 미정이면 na. 대상이 없으면 na.'
 partial: 서브넷 라우팅·보안 그룹까지 포함한 실제 노출 여부는 보지 않는다
 numeric_condition: false
 iac_watch:
@@ -23,6 +24,12 @@ iac_watch:
   attr: '*'
 - type: aws_rds_cluster_instance
   attr: '*'
+- type: aws_rds_cluster
+  attr: db_subnet_group_name
+- type: aws_rds_cluster
+  attr: '*'
+- type: aws_rds_cluster_instance
+  attr: db_subnet_group_name
 apis:
 - service: rds
   api: DescribeDBInstances

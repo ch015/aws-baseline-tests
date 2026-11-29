@@ -11,7 +11,7 @@ time_dependent: false
 review_status: draft
 prowler_checks:
 - efs_encryption_at_rest_enabled
-condition: plan의 모든 aws_efs_file_system의 encrypted가 true. 대상이 없으면 na.
+condition: plan의 모든 aws_efs_file_system의 encrypted가 true. 생략된 경우 AWS 문서(CreateFileSystem)에 기본값이 없어 정적으로 판정하지 않는다(na). 대상이 없으면 na.
 partial: null
 numeric_condition: false
 iac_watch:

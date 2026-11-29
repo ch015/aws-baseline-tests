@@ -1,0 +1,8 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: 'Aurora instance without publicly_accessible in the subnet group named "default" (AWS default: public).'
+expected:
+  3.2.1: pass
+  3.2.2: pass
+  3.2.3: fail

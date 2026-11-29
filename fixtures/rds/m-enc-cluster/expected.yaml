@@ -4,3 +4,4 @@ operator: add_noncompliant
 description: Unencrypted Aurora cluster added.
 expected:
   3.2.1: fail
+  3.2.3: pass

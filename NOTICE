@@ -21,7 +21,10 @@ Third-party material committed in this repository
    is this project's own work.
 3. fixtures/_provider/.terraform.lock.hcl: provider hashes recorded by OpenTofu for
    hashicorp/aws 6.74.0 (MPL-2.0) from registry.opentofu.org.
-4. fixtures/*/*/plan.json: output of OpenTofu v1.13.10 (MPL-2.0) with the AWS provider
+4. specs/provider/aws-6.74.0-iam-policy-carriers.json: resource type and attribute
+   names read from the hashicorp/aws 6.74.0 provider schema (MPL-2.0) with
+   `tofu providers schema -json`. Names only.
+5. fixtures/*/*/plan.json: output of OpenTofu v1.13.10 (MPL-2.0) with the AWS provider
    6.74.0 (MPL-2.0) for this project's own synthetic configurations. They describe
    fake resources only; nothing was applied to any account.
 

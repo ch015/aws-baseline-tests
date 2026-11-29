@@ -1,0 +1,6 @@
+kind: mutant
+parent: baseline
+operator: add_noncompliant
+description: Role with deprecated but valid managed_policy_arns listing AdministratorAccess.
+expected:
+  '2.14': fail

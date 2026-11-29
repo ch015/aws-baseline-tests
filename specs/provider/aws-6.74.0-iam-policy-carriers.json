@@ -1,0 +1,85 @@
+{
+ "_comment": "IAM resource types and attributes in hashicorp/aws 6.74.0 that carry a policy document or a policy ARN. Extracted on 2026-11-29 from `tofu providers schema -json` (attribute/block names: policy, policy_arn, policy_arns, managed_policy_arns, inline_policy) over all aws_iam_* resources. Names only; provider is MPL-2.0. Review M-04: every path that can grant a policy must be listed in the 2.14 catalog watch list and judged by the 2.14 policy. Deprecated-but-valid paths are marked.",
+ "provider": "hashicorp/aws",
+ "version": "6.74.0",
+ "carriers": [
+  {
+   "type": "aws_iam_policy",
+   "attr": "policy",
+   "kind": "document",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_user_policy",
+   "attr": "policy",
+   "kind": "document",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_group_policy",
+   "attr": "policy",
+   "kind": "document",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_role_policy",
+   "attr": "policy",
+   "kind": "document",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_role",
+   "attr": "inline_policy",
+   "kind": "document_block",
+   "deprecated": true
+  },
+  {
+   "type": "aws_iam_role",
+   "attr": "managed_policy_arns",
+   "kind": "arn_list",
+   "deprecated": true
+  },
+  {
+   "type": "aws_iam_user_policy_attachment",
+   "attr": "policy_arn",
+   "kind": "arn",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_group_policy_attachment",
+   "attr": "policy_arn",
+   "kind": "arn",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_role_policy_attachment",
+   "attr": "policy_arn",
+   "kind": "arn",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_policy_attachment",
+   "attr": "policy_arn",
+   "kind": "arn",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_user_policy_attachments_exclusive",
+   "attr": "policy_arns",
+   "kind": "arn_list",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_group_policy_attachments_exclusive",
+   "attr": "policy_arns",
+   "kind": "arn_list",
+   "deprecated": false
+  },
+  {
+   "type": "aws_iam_role_policy_attachments_exclusive",
+   "attr": "policy_arns",
+   "kind": "arn_list",
+   "deprecated": false
+  }
+ ]
+}

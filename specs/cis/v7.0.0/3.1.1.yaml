@@ -11,8 +11,9 @@ time_dependent: false
 review_status: draft
 prowler_checks:
 - s3_bucket_secure_transport_policy
-condition: plan의 모든 aws_s3_bucket에 연결된 aws_s3_bucket_policy가 있고, 그 정책에 Effect=Deny, Action에 s3:* 또는 *, Condition Bool aws:SecureTransport=false인 문장이 있음. 버킷이 없으면 na. 정책 문서가 plan 시점에 미정이면 na.
-partial: 'aws:SecureTransport 외의 동등 조건(예: s3:TlsVersion)은 보지 않는다'
+condition: plan의 모든 aws_s3_bucket에 연결된 aws_s3_bucket_policy가 있고, 그 정책에 Effect=Deny, Action에 s3:* 또는 *, 조건 연산자 Bool 또는 BoolIfExists에 aws:SecureTransport(키 이름 대소문자 무관)=false인 문장이 있음. 정책이 aws_iam_policy_document
+  데이터 소스에서 오고 plan 시점에 미정이면 그 데이터 소스의 설정식으로 판정한다. 버킷이 없으면 na.
+partial: 'aws:SecureTransport 외의 동등 조건(예: s3:TlsVersion)과 Null 연산자 형태는 보지 않는다'
 numeric_condition: false
 iac_watch:
 - type: aws_s3_bucket_policy

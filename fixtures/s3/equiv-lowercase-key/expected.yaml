@@ -1,0 +1,6 @@
+kind: compliant
+variant: equivalent
+description: Condition key written in lower case; IAM context keys are case-insensitive.
+expected:
+  3.1.1: pass
+  3.1.4: pass
