@@ -1,0 +1,48 @@
+[project]
+name = "aws-baseline-tests"
+version = "0.1.0"
+description = "CIS AWS Foundations Benchmark as policy-as-code tests, measured reproducibly without an AWS account"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "CH015" }]
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pyyaml==6.0.3",
+    "jsonschema==4.25.1",
+]
+
+[project.optional-dependencies]
+# B1 baseline (Checkov). Heavy and opt-in; see README "Checkov baseline".
+checkov = ["checkov==3.4.11"]
+
+[project.scripts]
+abt = "abt.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "ruff==0.14.6",
+]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/abt"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "opa: needs the pinned OPA binary (abt tools fetch)",
+    "checkov: needs the optional checkov extra",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

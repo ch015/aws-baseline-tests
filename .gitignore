@@ -1,0 +1,24 @@
+# Local tools, work dirs and run outputs
+.tools/
+.work/
+results/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+# Secrets and local config (never commit)
+.env
+.env.*
+!.env_template
+# OpenTofu working state (fixtures are planned under .work/)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+# Local CIS reference text for the phrase check (CC BY-NC-SA; never commit)
+cis-reference/
