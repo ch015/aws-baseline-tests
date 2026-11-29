@@ -31,9 +31,9 @@ def error_section(errors: dict[str, list[dict]]) -> list[str]:
     return lines
 
 
-def _accuracy_table(title: str, accs: dict, note: str) -> list[str]:
+def _accuracy_table(title: str, accs: dict, note: str, excluded_label: str = "not covered") -> list[str]:
     lines = ["", f"## {title}", "", note, "",
-             "| tool | \\|Q_v\\| | not covered | VC | VC^0.9 | macro VDR [bootstrap 95%] | macro FPR | micro VDR | micro FPR |",
+             f"| tool | \\|Q_v\\| | {excluded_label} | VC | VC^0.9 | macro VDR [bootstrap 95%] | macro FPR | micro VDR | micro FPR |",
              "|---|---|---|---|---|---|---|---|---|"]
     for tool, acc in accs.items():
         lines.append(
@@ -77,7 +77,7 @@ def render(scores: dict) -> str:
         f"Accuracy on the common item set ({len(scores['common_Q_v'])} items)",
         scores["accuracy_common"],
         "Main cross-tool comparison: only items every tool has a check for and that meet the "
-        "minimum fixture counts.")
+        "minimum fixture counts.", excluded_label="outside common set")
     lines += _accuracy_table(
         "Accuracy per tool (own Q_v)", scores["accuracy"],
         "Each tool on the items it covers. `not covered`: items in Q_v with no mapped check "
