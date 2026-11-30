@@ -307,6 +307,12 @@
    "provider_lock": "3f63f64a735f90128bd2aeb8cb371e72a2a5e1b84b279684a9e7ccc4b65d9175",
    "provider_tf": "85fd9b4fabe3ba80186364cd7ca7008f634b1fd141546b5055b75daa837750f0"
   },
+  "s3/m-tls-principal-scoped": {
+   "main_tf": "3528f7e5228c61381105b7e76ebbf651e1386fc191cecf0e623c366d76b44731",
+   "plan_json": "58651e05d21b756249e5e7c67232cde6e5b903d3e562601c3fa0fdabd69122ce",
+   "provider_lock": "3f63f64a735f90128bd2aeb8cb371e72a2a5e1b84b279684a9e7ccc4b65d9175",
+   "provider_tf": "85fd9b4fabe3ba80186364cd7ca7008f634b1fd141546b5055b75daa837750f0"
+  },
   "s3/m-tls-unrelated-deny": {
    "main_tf": "b047484ac72cc5187aac9e63fbab54b0e319ed38e6e7f9cc7d2eae8261373282",
    "plan_json": "a8c2b9c8989cc7cf75cf9c865e7c9e916d111df6aac6521ff6163160d210f191",

@@ -1,5 +1,5 @@
 # CIS 7.0.0 3.1.1 (own summary): bucket policies deny requests that do not use HTTPS.
-# Recognised: Deny + s3:* or * + Bool/BoolIfExists aws:SecureTransport=false, condition key
+# Recognised: Deny + Principal "*" (or AWS "*") + s3:* or * + Bool/BoolIfExists aws:SecureTransport=false, condition key
 # compared case-insensitively (IAM context keys are case-insensitive; review m-02). A policy
 # built by aws_iam_policy_document and unknown at plan time is judged from that data
 # source's configuration (review M-03). Not recognised: s3:TlsVersion, Null (catalog `partial`).

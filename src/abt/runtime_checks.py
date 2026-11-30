@@ -207,8 +207,17 @@ def _buckets(ctx: Ctx) -> list[str]:
     return sorted(b["Name"] for b in ctx("s3").list_buckets().get("Buckets", []))
 
 
+def _any_principal(principal) -> bool:
+    """Same shapes as the static policy (i3_1_1.rego `any_principal`): "*" or AWS "*"."""
+    if principal == "*":
+        return True
+    return isinstance(principal, dict) and "*" in _as_list(principal.get("AWS"))
+
+
 def _denies_insecure_transport(s: dict) -> bool:
     if s.get("Effect") != "Deny":
+        return False
+    if not _any_principal(s.get("Principal")):
         return False
     if not {"s3:*", "*"} & set(_as_list(s.get("Action"))):
         return False
