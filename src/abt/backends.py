@@ -31,18 +31,20 @@ from .paths import ROOT
 
 EMULATORS_LOCK = ROOT / "emulators.lock.json"
 CONTAINER_PREFIX = "abt-emu-"
-# Containers whose removal failed (daemon not answering). The run reports them so they can
-# be removed by hand: `docker rm -f $(docker ps -aq --filter label=abt.emulator=1)`.
-CLEANUP_FAILED: list[str] = []
 
 
-def _remove_container(name: str) -> None:
-    """Remove a container; never raises, so a hung daemon cannot abort a run."""
+def _remove_container(name: str) -> str | None:
+    """Remove a container. Never raises, so a hung daemon cannot abort a run; returns why
+    removal failed (no answer, or a non-zero exit), or None. A container that is already
+    gone is not a failure."""
     try:
-        subprocess.run([docker_cli(), "rm", "--force", name], env=_docker_env(),
-                       capture_output=True, text=True, timeout=120)
-    except (subprocess.SubprocessError, OSError, RuntimeError):
-        CLEANUP_FAILED.append(name)
+        proc = subprocess.run([docker_cli(), "rm", "--force", name], env=_docker_env(),
+                              capture_output=True, text=True, timeout=120)
+    except (subprocess.SubprocessError, OSError, RuntimeError) as exc:
+        return f"{exc.__class__.__name__}: {' '.join(str(exc).split())[:200]}"
+    if proc.returncode != 0 and "No such container" not in proc.stderr:
+        return " ".join(proc.stderr.split())[:300] or f"docker rm exited {proc.returncode}"
+    return None
 # Moto 5 loads the AWS managed policy set (AdministratorAccess, ReadOnlyAccess, ...)
 # only when asked. Fixtures attach managed policies, so both forms of B set it.
 MOTO_ENV = {"MOTO_IAM_LOAD_MANAGED_POLICIES": "true"}
@@ -71,6 +73,15 @@ class Backend:
     id: str
     lineage: str
     endpoint: str | None = None
+    # Containers this instance could not remove, per instance and per run (review
+    # IMPL-v0.2 m-04). Reported in manifest.json and timing.md, never in compared files;
+    # remove by hand: `docker rm -f $(docker ps -aq --filter label=abt.emulator=1)`.
+    cleanup_failed: list[dict]
+
+    def _remove(self, name: str) -> None:
+        error = _remove_container(name)
+        if error:
+            self.cleanup_failed.append({"name": name, "error": error})
 
     def start(self) -> None: ...
     def stop(self) -> None: ...
@@ -109,6 +120,7 @@ class MotoPypi(Backend):
     lineage = "moto"
 
     def __init__(self):
+        self.cleanup_failed = []
         self.proc: subprocess.Popen | None = None
         self.log_path: Path | None = None
 
@@ -189,6 +201,7 @@ class MotoDocker(Backend):
     lineage = "moto"
 
     def __init__(self):
+        self.cleanup_failed = []
         self.lock = load_emulators_lock()[self.id]
         self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
         self.name = f"{CONTAINER_PREFIX}moto-{uuid.uuid4().hex[:10]}"
@@ -229,7 +242,7 @@ class MotoDocker(Backend):
 
     def stop(self) -> None:
         if self.started:
-            _remove_container(self.name)
+            self._remove(self.name)
             self.started = False
 
 
@@ -244,6 +257,7 @@ class FlociDocker(Backend):
     lineage = "floci"
 
     def __init__(self):
+        self.cleanup_failed = []
         self.lock = load_emulators_lock()[self.id]
         self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
         self.name: str | None = None
@@ -323,7 +337,7 @@ class FlociDocker(Backend):
 
     def stop(self) -> None:
         if self.name:
-            _remove_container(self.name)
+            self._remove(self.name)
             self.name = None
 
     def reset(self) -> None:

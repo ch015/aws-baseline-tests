@@ -88,6 +88,11 @@ def _cmd_runtime_run(args: argparse.Namespace) -> int:
     print(f"results: {outdir}")
     import json
 
+    manifest = outdir / "manifest.json"
+    left = json.loads(manifest.read_text()).get("containers_not_removed", {}) if manifest.exists() else {}
+    for bid, items in left.items():
+        for c in items:
+            print(f"abt runtime run: container not removed ({bid}): {c['name']}: {c['error']}", file=sys.stderr)
     incomplete = json.loads((outdir / "scores.json").read_text()).get("runtime", {}).get("incomplete", {})
     if incomplete:
         n = sum(len(v) for v in incomplete.values())

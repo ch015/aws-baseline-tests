@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 from . import __version__, guard
-from .backends import CLEANUP_FAILED, EMULATORS_LOCK, make_backend
+from .backends import EMULATORS_LOCK, make_backend
 from .catalog import load_catalog
 from .deploy import apply_fixture
 from .egress import EgressGate
@@ -242,7 +242,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 verdicts.append(rec)
         return {"verdicts": verdicts, "observations": {}, "timing": [], "deploy": deploy,
                 "startup_s": time.monotonic() - t0, "egress_refused": [], "egress_forwarded_by_gate": 0,
-                "info": backend.info(), "start_error": reason,
+                "info": backend.info(), "start_error": reason, "cleanup_failed": list(getattr(backend, "cleanup_failed", [])),
                 "incomplete": [{"fixture_id": f.id, "reason": reason} for f in fixtures]}
     startup = time.monotonic() - t0
     incomplete: list[dict] = []
@@ -309,7 +309,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
         backend.stop()
     return {"verdicts": verdicts, "observations": observations, "timing": timing, "deploy": deploy,
             "startup_s": startup, "egress_refused": refused, "egress_forwarded_by_gate": forwarded,
-            "info": backend.info(), "incomplete": incomplete}
+            "info": backend.info(), "incomplete": incomplete, "cleanup_failed": list(getattr(backend, "cleanup_failed", []))}
 
 
 def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed: int, apply_timeout: float,
@@ -332,7 +332,7 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
     wall = time.monotonic() - t0
     merged = {"tool": runtime_tool(backend_id), "verdicts": [], "observations": {}, "timing": [], "deploy": {},
               "egress_refused": [], "egress_forwarded_by_gate": 0, "info": parts[0]["info"],
-              "incomplete": []}
+              "incomplete": [], "cleanup_failed": []}
     for part in parts:
         merged["verdicts"] += part["verdicts"]
         merged["observations"].update(part["observations"])
@@ -341,6 +341,7 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
         merged["egress_refused"] += part["egress_refused"]
         merged["egress_forwarded_by_gate"] += part["egress_forwarded_by_gate"]
         merged["incomplete"] += part.get("incomplete", [])
+        merged["cleanup_failed"] += part.get("cleanup_failed", [])
     merged["incomplete"].sort(key=lambda r: r["fixture_id"])
     merged["timing"].sort(key=lambda r: r["fixture_id"])
     merged["start_errors"] = sorted({p["start_error"] for p in parts if p.get("start_error")})
@@ -369,6 +370,7 @@ def timing_summary(per_backend: dict, planned_fixture_count: int) -> dict:
             "estimate_planned_total_s": round(r["startup_s"] + per * planned_fixture_count, 1),
             "estimate_planned_wall_s": round(r["startup_s"] + per * planned_fixture_count / r.get("workers", 1), 1),
             "planned_fixture_count": planned_fixture_count,
+            "containers_not_removed": r.get("cleanup_failed", []),
         }
     return out
 
@@ -468,7 +470,6 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
                    for bid, r in per_backend.items()},
         "unverifiable": unverifiable(catalog, items, verdicts, rt_tools, support),
         "fixtures_selected": len(fixtures),
-        "containers_not_removed": sorted(CLEANUP_FAILED),
         "fixtures_total": len(all_fixtures),
     }
     devs = deviations(verdicts, fixtures, catalog, rt_tools, binfo)
@@ -494,6 +495,8 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
         "host": {"system": platform.system(), "machine": platform.machine(), "python": platform.python_version()},
         "abt": __version__,
         "egress_forwarded_by_gate": {bid: r["egress_forwarded_by_gate"] for bid, r in per_backend.items()},
+        # Container names are random, so they stay out of the compared files (review m-04).
+        "containers_not_removed": {bid: r["cleanup_failed"] for bid, r in per_backend.items() if r["cleanup_failed"]},
     }
     (outdir / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
     return outdir
@@ -512,6 +515,10 @@ def render_timing(timing: dict) -> str:
                      f"{t['mean_reset_s']} | {t['mean_apply_s']} | {t['mean_check_s']} | {t['mean_per_fixture_s']} | "
                      f"{t['measured_total_s']} | {t['planned_fixture_count']} | {est} s ({est / 3600:.1f} h) | "
                      f"{wall} s ({wall / 3600:.1f} h) |")
+    for bid, t in timing.items():
+        for c in t.get("containers_not_removed", []):
+            lines.append(f"\n**container not removed** ({bid}): {c['name']}: {c['error']}. "
+                         "Remove by hand: `docker rm -f $(docker ps -aq --filter label=abt.emulator=1)`")
     lines += ["", "Slowest applies:", ""]
     for bid, t in timing.items():
         for row in t["slowest"]:

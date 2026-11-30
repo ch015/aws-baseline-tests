@@ -205,8 +205,58 @@ def test_container_cleanup_never_raises_on_a_hung_daemon(monkeypatch):
 
     monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
     monkeypatch.setattr(backends.subprocess, "run", hang)
-    monkeypatch.setattr(backends, "CLEANUP_FAILED", [])
     b = backends.MotoDocker()
     b.started = True
     b.stop()  # must not raise
-    assert backends.CLEANUP_FAILED == [b.name] and b.started is False
+    assert [c["name"] for c in b.cleanup_failed] == [b.name] and b.started is False
+
+
+def test_cleanup_failure_with_an_exit_code_is_recorded(monkeypatch):
+    """Review IMPL-v0.2 m-03: the daemon answered but `docker rm` failed."""
+    import subprocess as sp
+
+    from abt import backends
+
+    def failing(cmd, **_k):
+        return sp.CompletedProcess(cmd, 1, "", "error during connect: context deadline exceeded")
+
+    monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(backends.subprocess, "run", failing)
+    b = backends.MotoDocker()
+    b.started = True
+    b.stop()
+    assert [c["name"] for c in b.cleanup_failed] == [b.name]
+    assert "context deadline exceeded" in b.cleanup_failed[0]["error"]
+
+
+def test_already_removed_container_is_not_a_cleanup_failure(monkeypatch):
+    import subprocess as sp
+
+    from abt import backends
+
+    monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(backends.subprocess, "run",
+                        lambda cmd, **_k: sp.CompletedProcess(cmd, 1, "", "Error: No such container: x"))
+    b = backends.MotoDocker()
+    b.started = True
+    b.stop()
+    assert b.cleanup_failed == []
+
+
+def test_cleanup_failures_are_per_backend_and_outside_compared_files(monkeypatch):
+    """Review IMPL-v0.2 m-04: no process-wide list leaks into a later run's scores.json."""
+    import subprocess as sp
+
+    from abt import backends
+
+    monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(backends.subprocess, "run",
+                        lambda cmd, **_k: sp.CompletedProcess(cmd, 1, "", "daemon gone"))
+    first, second = backends.MotoDocker(), backends.MotoDocker()
+    first.started = True
+    first.stop()
+    assert not hasattr(backends, "CLEANUP_FAILED")
+    assert second.cleanup_failed == []
+    import abt.runtime_report as rr
+    import inspect
+    assert "containers_not_removed" not in inspect.getsource(rr)
