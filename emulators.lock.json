@@ -1,0 +1,26 @@
+{
+ "_comment": "Pinned emulator backends for the v0.2 runtime (DESIGN \u00a77.3). Container images are pulled by digest only; the tag is informational. The Moto PyPI form is pinned in uv.lock (moto==5.2.6). Digests checked with `docker buildx imagetools inspect` on 2026-11-30.",
+ "backends": {
+  "B-moto-pypi": {
+   "kind": "pypi",
+   "lineage": "moto",
+   "package": "moto",
+   "version": "5.2.6",
+   "license": "Apache-2.0"
+  },
+  "B-moto-docker": {
+   "kind": "docker",
+   "lineage": "moto",
+   "image": "docker.io/motoserver/moto",
+   "tag": "5.2.6",
+   "index_digest": "sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513",
+   "platform_digests": {
+    "linux/amd64": "sha256:b459cb555b5809c1839cf7532e5b3ce49b55a4ab04077f398aa97b02b8dd58e9",
+    "linux/arm64": "sha256:c97d760c5d1485f56ad5790ecb8940dc06dea153327747dde7ab43ae02f130ea"
+   },
+   "container_port": 5000,
+   "version": "5.2.6",
+   "license": "Apache-2.0"
+  }
+ }
+}

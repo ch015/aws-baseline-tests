@@ -1,0 +1,232 @@
+"""Emulator backends for the v0.2 runtime (DESIGN §7.3, §7.4).
+
+Every backend listens on loopback only and exposes the Moto management API
+(`/moto-api/reset`, `/moto-api/seed`). Two forms of backend B are implemented:
+
+- `B-moto-pypi`: `python -m moto.server` from the locked environment (moto==5.2.6).
+- `B-moto-docker`: the Moto server image pulled by digest (emulators.lock.json),
+  published on 127.0.0.1 only, no Docker socket mount, all capabilities dropped,
+  read-only root file system.
+
+Both share the Moto implementation, so their agreement is a shared-implementation
+pair and is never used as fidelity evidence (DESIGN §6.3).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+from . import guard
+from .paths import ROOT
+
+EMULATORS_LOCK = ROOT / "emulators.lock.json"
+CONTAINER_PREFIX = "abt-emu-"
+# Moto 5 loads the AWS managed policy set (AdministratorAccess, ReadOnlyAccess, ...)
+# only when asked. Fixtures attach managed policies, so both forms of B set it.
+MOTO_ENV = {"MOTO_IAM_LOAD_MANAGED_POLICIES": "true"}
+
+
+def load_emulators_lock() -> dict:
+    return json.loads(EMULATORS_LOCK.read_text())["backends"]
+
+
+def _free_loopback_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _post(url: str, timeout: float = 30.0) -> bytes:
+    guard.check_loopback(url.split("/moto-api")[0])
+    req = urllib.request.Request(url, data=b"", method="POST")
+    # No proxy for the management API: it is loopback and must not reach the gate.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+class Backend:
+    id: str
+    lineage: str
+    endpoint: str | None = None
+
+    def start(self) -> None: ...
+    def stop(self) -> None: ...
+
+    def info(self) -> dict:
+        return {"id": self.id, "lineage": self.lineage}
+
+    def wait_ready(self, timeout: float = 60.0) -> None:
+        deadline = time.monotonic() + timeout
+        last: Exception | None = None
+        while time.monotonic() < deadline:
+            try:
+                _post(f"{self.endpoint}/moto-api/reset", timeout=5)
+                return
+            except (urllib.error.URLError, OSError) as exc:
+                last = exc
+                time.sleep(0.3)
+        raise RuntimeError(f"{self.id}: emulator not ready at {self.endpoint}: {last}")
+
+    def reset(self) -> None:
+        _post(f"{self.endpoint}/moto-api/reset")
+
+    def seed(self, value: int) -> None:
+        _post(f"{self.endpoint}/moto-api/seed?a={int(value)}")
+
+    def __enter__(self) -> Backend:
+        self.start()
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.stop()
+
+
+class MotoPypi(Backend):
+    id = "B-moto-pypi"
+    lineage = "moto"
+
+    def __init__(self):
+        self.proc: subprocess.Popen | None = None
+        self.log_path: Path | None = None
+
+    def info(self) -> dict:
+        import moto
+
+        return {**super().info(), "kind": "pypi", "version": moto.__version__,
+                "pinned_version": load_emulators_lock()[self.id]["version"], "env": MOTO_ENV}
+
+    def start(self) -> None:
+        import moto
+
+        pinned = load_emulators_lock()[self.id]["version"]
+        if moto.__version__ != pinned:
+            raise RuntimeError(f"moto {moto.__version__} installed, {pinned} pinned: run `uv sync --frozen`")
+        port = _free_loopback_port()
+        self.endpoint = guard.check_loopback(f"http://127.0.0.1:{port}")
+        env = guard.isolated_env(home=os.environ.get("TMPDIR", "/tmp"))
+        env.pop("AWS_ENDPOINT_URL", None)
+        env.update(MOTO_ENV)
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "moto.server", "-H", "127.0.0.1", "-p", str(port)],
+            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            self.wait_ready()
+        except Exception:
+            self.stop()
+            raise
+
+    def stop(self) -> None:
+        if self.proc is not None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=10)
+            self.proc = None
+
+
+def docker_cli() -> str:
+    """Docker CLI path: $ABT_DOCKER, else `docker` on PATH. DOCKER_HOST passes through."""
+    cli = os.environ.get("ABT_DOCKER") or shutil.which("docker")
+    if not cli:
+        raise RuntimeError("no docker CLI: set ABT_DOCKER or put docker on PATH")
+    return cli
+
+
+def _docker_env() -> dict[str, str]:
+    env = guard.isolated_env(home=os.environ.get("HOME", "/tmp"))
+    for key in ("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"):
+        if key in os.environ:
+            env[key] = os.environ[key]
+    return env
+
+
+def docker_run_args(image_ref: str, name: str, container_port: int,
+                    env: dict[str, str] | None = None) -> list[str]:
+    """`docker run` arguments for an emulator container. Tested for the safety rules."""
+    if "@sha256:" not in image_ref:
+        raise guard.GuardError(f"emulator images are pulled by digest only: {image_ref}")
+    if not name.startswith(CONTAINER_PREFIX):
+        raise guard.GuardError(f"container name must start with {CONTAINER_PREFIX}")
+    return [
+        "run", "--detach", "--rm", "--name", name,
+        "--publish", f"127.0.0.1::{container_port}",  # loopback only, ephemeral host port
+        "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--read-only", "--tmpfs", "/tmp:rw,size=256m",
+        "--pids-limit", "512", "--memory", "2g",
+        "--label", "abt.emulator=1",
+        *[a for k, v in sorted((env or {}).items()) for a in ("--env", f"{k}={v}")],
+        image_ref,
+    ]
+
+
+class MotoDocker(Backend):
+    id = "B-moto-docker"
+    lineage = "moto"
+
+    def __init__(self):
+        self.lock = load_emulators_lock()[self.id]
+        self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
+        self.name = f"{CONTAINER_PREFIX}moto-{uuid.uuid4().hex[:10]}"
+        self.started = False
+
+    def info(self) -> dict:
+        return {**super().info(), "kind": "docker", "version": self.lock["version"],
+                "image": self.image_ref, "env": MOTO_ENV}
+
+    def _docker(self, *args: str, timeout: float = 600.0) -> str:
+        proc = subprocess.run([docker_cli(), *args], env=_docker_env(), capture_output=True,
+                              text=True, timeout=timeout)
+        if proc.returncode != 0:
+            raise RuntimeError(f"docker {args[0]} failed: {proc.stderr.strip()[:500]}")
+        return proc.stdout
+
+    def pull(self) -> None:
+        """(network) Pull the pinned image by digest. Docker verifies the content digest."""
+        self._docker("pull", self.image_ref)
+
+    def start(self) -> None:
+        present = subprocess.run([docker_cli(), "image", "inspect", self.image_ref], env=_docker_env(),
+                                 capture_output=True, text=True, timeout=180).returncode == 0
+        if not present:
+            raise RuntimeError(f"image {self.image_ref} not present: run `abt runtime prepare --with-docker`")
+        self._docker(*docker_run_args(self.image_ref, self.name, self.lock["container_port"], MOTO_ENV))
+        self.started = True
+        try:
+            mapping = self._docker("port", self.name, f"{self.lock['container_port']}/tcp").split()[0]
+            host, _, port = mapping.rpartition(":")
+            if not guard.is_loopback_host(host):
+                raise guard.GuardError(f"container published on non-loopback address {mapping}")
+            self.endpoint = guard.check_loopback(f"http://127.0.0.1:{port}")
+            self.wait_ready(timeout=120)
+        except Exception:
+            self.stop()
+            raise
+
+    def stop(self) -> None:
+        if self.started:
+            subprocess.run([docker_cli(), "rm", "--force", self.name], env=_docker_env(),
+                           capture_output=True, text=True, timeout=120)
+            self.started = False
+
+
+BACKENDS = {"B-moto-pypi": MotoPypi, "B-moto-docker": MotoDocker}
+
+
+def make_backend(backend_id: str) -> Backend:
+    try:
+        return BACKENDS[backend_id]()
+    except KeyError:
+        raise ValueError(f"unknown backend {backend_id}; known: {', '.join(BACKENDS)}") from None
