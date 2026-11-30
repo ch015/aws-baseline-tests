@@ -826,7 +826,7 @@ aws-baseline-tests/
 | 사전 등록 | **초안만** | `prereg/v0.1.md`. 서명 태그 `prereg-v0.1`은 소유자가 만든다. v0.1의 \|Q_v\|=11에서 Wilson 반폭은 0.254다 |
 | OpenTofu·provider 고정, plan JSON | 완료 | `tools.lock.json`(OPA·OpenTofu SHA-256), `fixtures/_provider/.terraform.lock.hcl`. **설계와 달리 plan JSON을 `.work/`가 아니라 fixture 옆에 커밋한다.** 테스트를 오프라인으로 돌리기 위해서다. `fixtures/plans.lock.json`이 입력 해시를 기록하고 `abt fixtures verify`가 대조한다 |
 | Rego 정책과 `opa test` | 완료 | 11개 항목(IAM 2.8, 2.9, 2.13, 2.14, 2.16, Storage 3.1.1, 3.1.4, 3.2.1, 3.2.2, 3.2.3, 3.3.1), 테스트 52건. **설계와 달리 Conftest 대신 `opa eval`을 직접 쓴다**(의존성 1개 감소). 디렉터리는 섹션별이 아니라 `policies/cis_7_0/i<id>.rego`, 테스트는 `policies/test/`다. 설정에서 생략된 속성은 문서화된 AWS 기본값으로 판정한다(구현 검토 M-03). 2.14는 provider 스키마에서 뽑은 정책 연결 경로 13개를 모두 본다(M-04) |
-| G1/G2 픽스처 | 완료 | 52개(준수 14, 단일 위반 변이체 38). 모두 \|N_q\|≥3, \|P_q\|≥2, 연산자 2종 이상. 숫자 항목은 경계 쌍 포함. **변이체는 손으로 썼다.** 연산자 자동 적용기와 `specs/mutations/operators.yaml`은 미구현이고, 연산자 이름만 `expected.yaml`에 기록한다. 디렉터리는 §8.2의 `baseline/`·`mutants/` 대신 `fixtures/<family>/<fixture>/`다. 준수 fixture는 스키마상 `pass`/`na`만 가질 수 있고, 검토 문제가 있으면 `abt run`이 멈춘다(m-01) |
+| G1/G2 픽스처 | 완료 | 53개(준수 14, 단일 위반 변이체 39. 39번째 `s3/m-tls-principal-scoped`는 v0.2 구현 리뷰 M-01로 추가). 모두 \|N_q\|≥3, \|P_q\|≥2, 연산자 2종 이상. 숫자 항목은 경계 쌍 포함. **변이체는 손으로 썼다.** 연산자 자동 적용기와 `specs/mutations/operators.yaml`은 미구현이고, 연산자 이름만 `expected.yaml`에 기록한다. 디렉터리는 §8.2의 `baseline/`·`mutants/` 대신 `fixtures/<family>/<fixture>/`다. 준수 fixture는 스키마상 `pass`/`na`만 가질 수 있고, 검토 문제가 있으면 `abt run`이 멈춘다(m-01) |
 | 영향 항목 집합 | 완료(방식 조정) | §5.3은 연산자 기록으로 계산한다고 했다. v0.1은 부모 fixture와 변이체의 plan diff를 카탈로그 `iac_watch`와 대조해 후보 C(x)를 자동 계산하고, 사람이 검토한 `expected.yaml`의 `fail`과 교집합을 I(x)로 쓴다. 후보에 검토되지 않은 항목이 있거나, 변화로 설명되지 않는 `fail`이 있으면 테스트가 실패한다. v0.1에는 다중 위반 변이체가 없다 |
 | 채점기·매니페스트 | 완료(일부 제외) | 구현: VDR, FPR, Abstain, VDR·FPR의 error→fail 민감도, Q_v(도구별: 대응 검사가 없는 항목은 `not covered`로 분리, 구현 검토 M-01), 공통 Q_v 비교표, VC, VC^0.9, micro 평균, VDR_multi, Wilson, 항목 군집 부트스트랩 10,000회, 도구 간 항목 쌍체 VDR 차이의 부트스트랩 구간과 정확 부호 검정, Holm 보정, partial 0.5 가중 커버리지, 섹션·Level별 커버리지 분해(M-08). **미구현**: McNemar(설계상 참고용 보조), 정확도 지표의 섹션·Level별 분해, 백엔드·계보별 분해(런타임 없음). 커버리지는 초안 분류 기준이며, `E`를 측정하지 않았으므로 RAC는 S-state만 센다. run_id는 정답·대응표·코드·실행한 바이너리 해시까지 포함한 입력 전체의 해시이고, 같은 run_id에 다른 결과를 덮어쓰지 않는다(B-01). 판정 레코드 필드는 §8.1과 조금 다르다: `lineage`·`duration_ms`를 빼고 `resource_logical_ids`·`check_ids`(목록)를 쓴다 |
 | 기준선 B0, B1 | 완료 | B1 Checkov 3.4.11은 선택 extra다. 대응표는 정책보다 먼저 커밋했다(2인 작성·κ는 v0.4). Checkov 실패는 `error`로 기록한다(M-02). 무네트워크 실행은 CI job이 `docker run --network none`으로 확인하도록 만들었지만 **아직 CI에서 돌지 않았다**. 개발 환경에서는 macOS 네트워크 차단 샌드박스로 확인했다(m-11) |
@@ -856,7 +856,7 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 |---|---|---|
 | 백엔드 B(Moto) 어댑터, endpoint override, 상태 초기화 | 완료 | 두 형태: `B-moto-pypi`(`uv.lock`)와 `B-moto-docker`(digest). fixture마다 `/moto-api/reset`과 `/moto-api/seed`. AWS 관리형 정책 로드(`MOTO_IAM_LOAD_MANAGED_POLICIES=true`)를 켠다. 설계의 `tofu destroy`는 하지 않는다(reset으로 대체) |
 | 백엔드 A(LocalStack 4.14.0, 소스 빌드) | **미구현** | 이번 범위에서 빼고 Moto와 Floci를 먼저 했다. 이용 조건 문의(§4.4-3)도 보내지 않았다 |
-| 백엔드 C(Floci) 평가 | 완료(사용 가능 판정) | `floci/floci:2.5.0` digest 고정. 52개 중 51개 apply(나머지 1개는 fixture 한계). reset API가 없어 컨테이너를 교체한다(host 포트 고정). 이미지 진입점 대신 uid 1001:0으로 직접 실행. 관찰된 편차: `ListPolicies(OnlyAttached)` 필터 무시, 새 버킷의 퍼블릭 액세스 차단 기본값, Aurora 인스턴스 `PubliclyAccessible` 기본값. **판정: v0.2 항목 범위에서 쓸 수 있다.** 따라서 §15 열린 질문 4는 이 범위에서는 해소, 다른 서비스(CloudTrail, Config)는 미확인 |
+| 백엔드 C(Floci) 평가 | 완료(사용 가능 판정) | `floci/floci:2.5.0` digest 고정. 이전 커밋의 전체 실행에서 52개 중 51개, 지금 표본에서 28개 중 27개 apply(나머지 1개는 fixture 한계). reset API가 없어 컨테이너를 교체한다(host 포트 고정). 이미지 진입점 대신 uid 1001:0으로 직접 실행. 관찰된 편차: `ListPolicies(OnlyAttached)` 필터 무시, 새 버킷의 퍼블릭 액세스 차단 기본값, Aurora 인스턴스 `PubliclyAccessible` 기본값. **판정: v0.2 항목 범위에서 쓸 수 있다.** 따라서 §15 열린 질문 4는 이 범위에서는 해소, 다른 서비스(CloudTrail, Config)는 미확인 |
 | 런타임 테스트 1차 집합 | 완료(방식 조정) | 설계는 "pytest + boto3"였지만 검사는 `src/abt/runtime_checks.py`의 함수이고 `abt runtime run`이 호출한다. pytest는 검사 자체를 검증한다(손으로 만든 상태). 정적과 같은 11개 항목. 런타임 검사는 계정 전체를 보므로, fixture가 관리하지 않는 계정 수준 설정(암호 정책 없음)도 판정한다 |
 | Deploy Success, Attribute Support | 완료 | Attribute Support는 해당 리소스가 없어 값을 읽을 일이 없던 호출(`not exercised`)을 분모에서 뺀다. 응답에 속성 키가 없으면 `unsupported`(구현 리뷰 M-02 이후) |
 | Q_{v,b}와 배포 조건부 정확도 | 완료(구현 리뷰 M-02 이후) | 처음 구현은 모든 백엔드에 11개 항목을 그대로 써서 §6.2와 달랐다. 이제 런타임 도구마다 AttributeSupport=1인 항목으로 한정한다(`scores.json`의 `runtime.Q_v_b`). apply 실패를 뺀 정확도는 `runtime.accuracy_deployed`에 따로 둔다 |
@@ -868,22 +868,29 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 
 v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C로만** 충족한다. 둘째(실측 시간표)는 충족한다. 셋째(소스 빌드 재현 기록)는 충족하지 못했다.
 
-**v0.2 측정 결과(2026-11-30, run `v0.2-runtime-8584ec696ea3`, 52개 fixture, 세 백엔드 동시 21분)**
+**v0.2 측정 결과(2026-11-30, 커밋 `d041efd`, 컨테이너 한 번에 하나)**. 결과 파일은 `releases/v0.2.0/`에 보존했다(§9.3: 모든 수치는 run_id로 추적).
 
-| 지표 | B-moto-pypi | B-moto-docker | C-floci-docker |
+| 지표 | B-moto-pypi, 53개 전체 | B-moto-docker, 46개 표본 | C-floci-docker, 28개 표본 |
 |---|---|---|---|
-| Deploy Success | 0.88 (46/52) | 0.88 (46/52) | 0.98 (51/52) |
-| VC (정답 기준) | 0.82 (9/11) | 0.82 (9/11) | 0.73 (8/11) |
-| macro VDR / FPR | 0.87 / 0.00 | 0.87 / 0.00 | 0.95 / 0.09 |
-| Static–Runtime agreement | 1.00 (89/89) | 1.00 (89/89) | 0.92 (96/104), κ 0.84 |
-| egress gate 거부 | 0 | 0 | 0 |
-| fixture당 평균 시간 | 30초 | 30초 | 48초 |
+| run_id | `v0.2-runtime-18fdb06c4cae` | `v0.2-runtime-docker-sample-ed14c969ace9` | `v0.2-runtime-floci-sample-13500c53e4fb` |
+| 실행 시간(작업자) | 368초 (4) | 887초 (1) | 1,086초 (1) |
+| Deploy Success | 0.89 (47/53) | 0.96 (44/46) | 0.96 (27/28) |
+| \|Q_v\| / \|Q_v,b\| | 11 / 11 | 8 / 11 | 4 / 11 |
+| VC ours-runtime (ours-static) | 0.82 (9/11) (0.91) | 1.00 (8/8) (0.88) | 0.75 (3/4) (0.75) |
+| macro VDR / FPR (runtime) | 0.87 / 0.00 | 1.00 / 0.00 | 0.92 / 0.00 |
+| 배포 조건부 VC | 1.00 (8/8) | 1.00 (7/7) | 0.67 (2/3) |
+| Static–Runtime agreement | 1.00 (91/91), κ 1.0 | 1.00 (82/82), κ 1.0 | 0.89 (40/45), κ 0.76 |
+| egress gate 거부 / 컨테이너 외부 상대 | 0 / — | 0 / 0 (46회 표본) | 0 / 0 (28회 표본) |
+| 편차 | 16 (전부 apply 실패) | 4 (전부 apply 실패) | 6 |
+| fixture당 평균 시간 | 25.5초 | 19.2초 | 38.7초 |
 
-- 백엔드 쌍: Moto 두 형태는 1.00(166/166, 공유 구현이라 근거 아님). Moto 대 Floci(독립)는 0.96(159/166), κ 0.90.
+- 표본의 Q_v는 그 표본으로 최소 수량을 채운 항목뿐이라, 열끼리 VC를 비교하면 안 된다. Floci 표본에서 2.14는 Q_v 밖이라 2.14 오탐이 FPR에 들어가지 않는다(agreement와 편차에는 들어간다).
+- Floci 2.14: `ListPolicies(OnlyAttached=True)`가 필터를 무시해, IAM 자원이 없는 fixture에서도 `AdministratorAccess`와 `AWSMcpServiceActionsFullAccess`가 연결된 것으로 보인다(모든 fixture에서 fail). 후자의 문서(`Allow * *` + `aws:IsMcpServiceAction` 조건)는 AWS 관리형 정책 참조(v3, 2026-11-30 확인)와 같다. 두 검사 모두 Condition을 보지 않아 full admin으로 센다(카탈로그 `partial`). 편차 후보는 필터 하나다(구현 리뷰 m-01).
 - Moto의 apply 실패 5건(RDS 인스턴스 2개 이상)은 Moto가 모든 DB 인스턴스에 같은 `DbiResourceId`를 주기 때문이다(`moto/rds/models.py`의 상수, 5.2.6). Floci에서는 apply된다.
-- 결정성(§6.5): `B-moto-pypi` 52개 fixture를 같은 커밋(`433c290`)으로 저장소와 새 clone에서 실행했을 때 run_id와 비교 대상 4개 파일이 바이트 단위로 같았다. 세 백엔드 실행(커밋 `918f2fe`)의 저장소 대 clone 비교에서는 판정 2,288건 중 2,286건이 같았다. 다른 2건은 부하 중 Floci의 읽기 제한 시간 초과(`error`)였다. 파일은 에뮬레이터가 만든 ID가 섞여 달랐고, 이를 `367614e`에서 고쳤다. 고친 뒤 컨테이너를 하나씩 띄워 백엔드별로 다시 확인했다. `B-moto-pypi` 전체 52개(`253bc40`), `B-moto-docker` 표본 43개, `C-floci-docker` 표본 27개(`5813afb`)에서 저장소와 새 clone의 4개 파일이 바이트 단위로 같았다. **세 백엔드 동시 전체 실행의 결정성은 다시 확인하지 않았다** ⚠️. Floci는 작업자 1개로 fixture당 약 51초여서 43개 표본이 30분 상한에 걸렸고(두 번, 35개에서 중단), Floci 전용 27개 표본을 두었다. 이 표본의 Static–Runtime 일치는 0.88(38/43), κ 0.75이며 불일치 5건은 전체 실행에서 본 Floci 편차(2.14, 3.1.4, 3.2.3)와 같은 종류다. 작은 표본은 테스트가 매번 확인한다(`tests/test_runtime_e2e.py`).
+- 결정성(§6.5): 같은 커밋을 저장소와 새 clone에서 실행해 4개 파일을 비교한다. 이 커밋의 결과는 README "실물 검증"에 적는다. 경과: `433c290`과 `253bc40`에서 `B-moto-pypi` 전체, `5813afb`에서 Moto 이미지 표본(당시 45개)과 Floci 표본(당시 27개)이 바이트 단위로 같았다. 세 백엔드 동시 실행(`918f2fe`)에서는 판정 2,288건 중 2,286건이 같았고, 다른 2건은 Floci 읽기 제한 시간 초과였다. 출력에 섞인 에뮬레이터 ID는 `367614e`에서 지웠다. **세 백엔드 동시 실행의 결정성은 그 뒤 다시 확인하지 않았다** ⚠️. 작은 표본은 테스트가 매번 확인한다(`tests/test_runtime_e2e.py`).
+- 이전 커밋 참고값(커밋 `918f2fe`, run `v0.2-runtime-8584ec696ea3`, 52개 fixture, 세 백엔드 동시 21분, **결과 파일 미보존**, 그 뒤 검사·채점 규칙이 바뀜): Deploy Success Moto 0.88 (46/52), Floci 0.98 (51/52). VC Moto 0.82, Floci 0.73. Floci FPR 0.09. Static–Runtime agreement Moto 1.00 (89/89), Floci 0.92 (96/104). Moto 두 형태 1.00 (166/166, 공유 구현). Moto 대 Floci(독립) 0.96 (159/166), κ 0.90. 이 값들은 HEAD에서 재현하지 않았으므로 근거로 쓰지 않는다(구현 리뷰 M-04).
 - 운영 위험: 개발 기기의 Docker VM(다른 작업과 공유)이 두 번 30분 안팎 응답하지 않았다. 백엔드 기동 실패와 컨테이너 삭제 실패는 실행을 멈추지 않고 결과에 기록한다. 처음에는 실행 도중의 reset(Floci 컨테이너 교체) 실패가 실행 전체를 멈췄다(구현 리뷰 M-03). 이제 그 fixture는 `fixture aborted`, 같은 작업자의 남은 fixture는 `not run`으로 기록하고 그 작업자만 멈춘다. 다른 작업자와 백엔드는 계속 돈다. 이런 실행은 미완으로 표시된다.
-- 실행 시간 추정(§7.4): 350개 fixture면 직렬로 Moto 약 3시간, Floci 약 4.7시간. 작업자 4개면 Moto 약 0.7시간. §7.4의 9~18시간 추정보다 짧다. RDS apply가 fixture당 약 85초로 가장 느리다(provider 대기 시간).
+- 실행 시간 추정(§7.4): 350개 fixture면 직렬로 Moto 약 2.5시간, Floci 약 3.8시간. 작업자 4개면 Moto 약 0.6시간. §7.4의 9~18시간 추정보다 짧다. RDS apply가 fixture당 약 85초로 가장 느리다(provider 대기 시간).
 - v0.1의 EFS `encrypted` 생략 건은 Moto와 Floci 모두 암호화하지 않은 파일 시스템을 만든다. provider가 값을 보내지 않으므로 두 에뮬레이터의 기본값일 뿐 AWS 근거가 아니다.
 
 ### v0.3: 비교 도구 확대
@@ -1005,3 +1012,4 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 | 2026-11-29 | v0.1 구현 | 정적 검사 v0.1 구현. 설계와 달라진 점(plan JSON 커밋, `opa eval` 직접 사용, 손으로 쓴 변이체, plan diff 기반 영향 항목 계산, 판정 레코드 필드)과 미구현 항목을 §13 "v0.1 구현 현황"에 기록 |
 | 2026-11-29 | v0.1 구현 검토 반영 | 구현 검토(blocker 1, major 8, minor 11) 반영. run_id 입력 확대, 도구별 Q_v와 공통 비교표, 빠진 지표 구현, 생략 속성의 AWS 기본값 판정, 2.14 정책 연결 경로 전체, 작성 순서 통제 수준 정정(§5.5, §12), AI 사용 기록을 `docs/ai-use.md`로 이전(§3.4) |
 | 2026-11-30 | v0.2 구현 | 에뮬레이터 런타임 구현(백엔드 B Moto 두 형태, C Floci). 런타임 안전장치와 개발 중 사고 기록(§11-7), Moto·Floci digest(§9.1), 수동 CI job(§9.4), §13 "v0.2 구현 현황". 백엔드 A와 소스 빌드, E_strict 판정은 미구현 |
+| 2026-11-30 | v0.2 구현 검토 반영 | 구현 검토(major 4, minor 12) 반영. 런타임 3.1.1 주체 조건, Q_{v,b}와 배포 조건부 정확도(§6.2), 응답 기반 Attribute Support, fixture 단위 실패 기록과 미완 실행(§13), 컨테이너 소켓 표본(§11-7), 플랫폼 digest를 run_id에, 수동 CI 두 번 실행 비교(§9.4). 대표 수치를 HEAD 실행으로 교체하고 결과 파일을 `releases/v0.2.0/`에 보존(§13) |

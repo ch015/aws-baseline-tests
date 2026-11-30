@@ -1,0 +1,41 @@
+{
+ "B-moto-docker": {
+  "containers_not_removed": [],
+  "estimate_planned_total_s": 6713.5,
+  "estimate_planned_wall_s": 6713.5,
+  "fixtures": 46,
+  "max_apply_s": 88.98,
+  "mean_apply_s": 17.73,
+  "mean_check_s": 0.98,
+  "mean_per_fixture_s": 19.18,
+  "mean_reset_s": 0.47,
+  "measured_total_s": 883.1,
+  "planned_fixture_count": 350,
+  "slowest": [
+   {
+    "apply_s": 88.981,
+    "check_s": 1.805,
+    "deploy_ok": true,
+    "fixture_id": "rds/m-minor-false",
+    "reset_s": 0.623
+   },
+   {
+    "apply_s": 87.902,
+    "check_s": 0.213,
+    "deploy_ok": false,
+    "fixture_id": "rds/m-public-aurora-default-subnet",
+    "reset_s": 0.822
+   },
+   {
+    "apply_s": 87.264,
+    "check_s": 0.99,
+    "deploy_ok": true,
+    "fixture_id": "rds/m-public-true",
+    "reset_s": 0.475
+   }
+  ],
+  "startup_s": 0.911,
+  "wall_s": 883.7,
+  "workers": 1
+ }
+}

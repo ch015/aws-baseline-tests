@@ -1,0 +1,84 @@
+[
+ {
+  "apis": [
+   "iam:ListPolicies(OnlyAttached)",
+   "iam:GetPolicyVersion"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "2.14",
+  "detail": "full admin via arn:aws:iam::aws:policy/AWSMcpServiceActionsFullAccess, arn:aws:iam::aws:policy/AdministratorAccess",
+  "expected": "pass",
+  "fixture_id": "iam_principals/baseline",
+  "lineage": "floci",
+  "observed": "fail"
+ },
+ {
+  "apis": [
+   "iam:ListPolicies(OnlyAttached)",
+   "iam:GetPolicyVersion"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "2.14",
+  "detail": "full admin via arn:aws:iam::aws:policy/AWSMcpServiceActionsFullAccess, arn:aws:iam::aws:policy/AdministratorAccess",
+  "expected": "pass",
+  "fixture_id": "iam_principals/equiv-wildcards-scoped",
+  "lineage": "floci",
+  "observed": "fail"
+ },
+ {
+  "apis": [
+   "iam:ListPolicies(OnlyAttached)",
+   "iam:GetPolicyVersion"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "2.14",
+  "detail": "full admin via arn:aws:iam::aws:policy/AWSMcpServiceActionsFullAccess, arn:aws:iam::aws:policy/AdministratorAccess",
+  "expected": "pass",
+  "fixture_id": "iam_principals/m-user-inline",
+  "lineage": "floci",
+  "observed": "fail"
+ },
+ {
+  "apis": [
+   "ec2:DescribeInstances"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "2.16",
+  "detail": "deploy failed: Error: creating EC2 Instance: operation error EC2: RunInstances, https response error StatusCode: 400, RequestID: <id>, api error InvalidParameterValue: Invalid IAM Instance Profile: abt-existing-profile with aws_instance.app, on main.tf line 15, in resource \"aws_instance\" \"app\":",
+  "expected": "pass",
+  "fixture_id": "ec2_instance/equiv-profile-name",
+  "lineage": "floci",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "s3:GetPublicAccessBlock",
+   "s3control:GetPublicAccessBlock"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "3.1.4",
+  "detail": "1 bucket(s) fully blocked",
+  "expected": "fail",
+  "fixture_id": "s3/m-pab-dropped",
+  "lineage": "floci",
+  "observed": "pass"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "C-floci-docker",
+  "backend_version": "2.5.0",
+  "cis_id": "3.2.3",
+  "detail": "2 instance(s) ok",
+  "expected": "fail",
+  "fixture_id": "rds/m-public-aurora-default-subnet",
+  "lineage": "floci",
+  "observed": "pass"
+ }
+]

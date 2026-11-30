@@ -1,0 +1,76 @@
+{
+ "abt": "0.2.0",
+ "container_peer_samples": {
+  "C-floci-docker": {
+   "external_peers": [],
+   "private_peers": [
+    "tcp6 172.17.0.1:33284",
+    "tcp6 172.17.0.1:34432",
+    "tcp6 172.17.0.1:37386",
+    "tcp6 172.17.0.1:38122",
+    "tcp6 172.17.0.1:38150",
+    "tcp6 172.17.0.1:43017",
+    "tcp6 172.17.0.1:43245",
+    "tcp6 172.17.0.1:43860",
+    "tcp6 172.17.0.1:51818",
+    "tcp6 172.17.0.1:52220",
+    "tcp6 172.17.0.1:53594",
+    "tcp6 172.17.0.1:54002",
+    "tcp6 172.17.0.1:55906",
+    "tcp6 172.17.0.1:57370",
+    "tcp6 172.17.0.1:57712",
+    "tcp6 172.17.0.1:60694"
+   ],
+   "sample_errors": [],
+   "samples": 28
+  }
+ },
+ "containers_not_removed": {},
+ "egress_forwarded_by_gate": {
+  "C-floci-docker": 86534
+ },
+ "experiment_path": "experiments/v0.2-runtime-floci-sample.yaml",
+ "finished_unix": 1796024851.521,
+ "git_commit": "d041efde1094673a54f7d7c1d999a4bc9ad2beb3",
+ "git_dirty": true,
+ "host": {
+  "machine": "arm64",
+  "python": "3.12.13",
+  "system": "Darwin"
+ },
+ "inputs": {
+  "abt": "0.2.0",
+  "backends": [
+   {
+    "docker_server_version": "29.9.2",
+    "id": "C-floci-docker",
+    "image": "docker.io/floci/floci@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+    "image_id": "sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+    "kind": "docker",
+    "lineage": "floci",
+    "platform": "linux/arm64",
+    "platform_digest": "sha256:6239c04b56a0f7f8032e0ffd7d070c73394269212b9b340467e539e9f4d61788",
+    "version": "2.5.0"
+   }
+  ],
+  "catalog": "fb4d7692969fc1cc91afce4b372b07400c447ef97239d3662cbcb0e8bf3b2d68",
+  "code": "e66529728df10616ffdac293af8e0003be9c2186dc90cba5c4f89adbbdcd9a37",
+  "emulators_lock": "dd9bf98f495bab8410b86ca0978ecaaaafdca76f88b1c8086ea33b4ce817576e",
+  "expected": "33cdf082814aa9b366e60cd0ee70d30235f467e40f0352117629a0cc1c23b301",
+  "experiment": "057666686c1f6d555989b4b6013bfbd9c9298448fa0369c6351cb53574f4cf04",
+  "fixture_ids": "91f98be89cc385737063f6a3b04e0c3d1e28662539f0ba37e6c7032d53ea3ae1",
+  "opa_sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651",
+  "opa_version": "Version: 1.23.0",
+  "plans_lock": "1d27d0b65489eebf54a86fbf1d3ab45a629299c4bd7d6be7d2453cdb6a0778fb",
+  "policies": "b8639144437622e896e65a72bc9a4aba8abcd8e998e66b9009519d8041b3542e",
+  "provider_lock": "3f63f64a735f90128bd2aeb8cb371e72a2a5e1b84b279684a9e7ccc4b65d9175",
+  "python": "3.12.13",
+  "schemas": "a33b263f356885129a9f82d2bd1605127fd792a2bfa3081950b49cb1abaf1d30",
+  "tofu_sha256": "48abeec2ddcb6f6b618599c169fc759ed0949d995ffa1c1053b5786d94d07c73",
+  "tool_maps": "249fc082079db9ee5e2a5d28ac5a2417737acac7e9320b8acb0000da8fdaa151",
+  "tools": "ours-static,ours-runtime@C-floci-docker",
+  "uv_lock": "8d5fc0b0a1b33b1aa97fd25d6bdb5d71a63431fae6f6d0530b0bb5db436fff68"
+ },
+ "run_id": "v0.2-runtime-floci-sample-13500c53e4fb",
+ "started_unix": 1796023765.814
+}

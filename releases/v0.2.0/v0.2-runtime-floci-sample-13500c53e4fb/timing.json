@@ -1,0 +1,41 @@
+{
+ "C-floci-docker": {
+  "containers_not_removed": [],
+  "estimate_planned_total_s": 13546.3,
+  "estimate_planned_wall_s": 13546.3,
+  "fixtures": 28,
+  "max_apply_s": 144.04,
+  "mean_apply_s": 16.93,
+  "mean_check_s": 21.01,
+  "mean_per_fixture_s": 38.7,
+  "mean_reset_s": 0.76,
+  "measured_total_s": 1084.2,
+  "planned_fixture_count": 350,
+  "slowest": [
+   {
+    "apply_s": 144.045,
+    "check_s": 0.272,
+    "deploy_ok": false,
+    "fixture_id": "ec2_instance/equiv-profile-name",
+    "reset_s": 1.242
+   },
+   {
+    "apply_s": 89.273,
+    "check_s": 24.705,
+    "deploy_ok": true,
+    "fixture_id": "rds/m-public-aurora-default-subnet",
+    "reset_s": 1.203
+   },
+   {
+    "apply_s": 25.45,
+    "check_s": 31.469,
+    "deploy_ok": true,
+    "fixture_id": "ec2_instance/m-second-instance",
+    "reset_s": 0.811
+   }
+  ],
+  "startup_s": 0.518,
+  "wall_s": 1084.8,
+  "workers": 1
+ }
+}

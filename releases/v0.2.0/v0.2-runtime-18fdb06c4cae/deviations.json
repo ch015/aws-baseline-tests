@@ -1,0 +1,215 @@
+[
+ {
+  "apis": [
+   "ec2:DescribeInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "2.16",
+  "detail": "deploy failed: Error: creating EC2 Instance: operation error EC2: RunInstances, https response error StatusCode: 404, RequestID: <id>, api error NoSuchEntity: Instance profile abt-existing-profile not found with aws_instance.app, on main.tf line 15, in resource \"aws_instance\" \"app\":",
+  "expected": "pass",
+  "fixture_id": "ec2_instance/equiv-profile-name",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances",
+   "rds:DescribeDBClusters"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.1",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-minor-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances",
+   "rds:DescribeDBClusters"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.1",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-minor-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances",
+   "rds:DescribeDBClusters"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.1",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-aurora-default-subnet",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances",
+   "rds:DescribeDBClusters"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.1",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances",
+   "rds:DescribeDBClusters"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.1",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.2",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "fail",
+  "fixture_id": "rds/m-minor-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.2",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "fail",
+  "fixture_id": "rds/m-minor-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.2",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-aurora-default-subnet",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.2",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.2",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-public-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.3",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-minor-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.3",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "pass",
+  "fixture_id": "rds/m-minor-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.3",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "fail",
+  "fixture_id": "rds/m-public-aurora-default-subnet",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.3",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "fail",
+  "fixture_id": "rds/m-public-cluster-instance",
+  "lineage": "moto",
+  "observed": "error"
+ },
+ {
+  "apis": [
+   "rds:DescribeDBInstances"
+  ],
+  "backend": "B-moto-pypi",
+  "backend_version": "5.2.6",
+  "cis_id": "3.2.3",
+  "detail": "deploy failed: Error: reading RDS DB Instance (abt-db): couldn't find resource with aws_db_instance.db, on main.tf line 2, in resource \"aws_db_instance\" \"db\":",
+  "expected": "fail",
+  "fixture_id": "rds/m-public-second-db",
+  "lineage": "moto",
+  "observed": "error"
+ }
+]

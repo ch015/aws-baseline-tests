@@ -1,0 +1,79 @@
+{
+ "abt": "0.2.0",
+ "container_peer_samples": {
+  "B-moto-docker": {
+   "external_peers": [],
+   "private_peers": [
+    "tcp 172.17.0.1:33812",
+    "tcp 172.17.0.1:37790",
+    "tcp 172.17.0.1:38674",
+    "tcp 172.17.0.1:39240",
+    "tcp 172.17.0.1:41844",
+    "tcp 172.17.0.1:44316",
+    "tcp 172.17.0.1:44420",
+    "tcp 172.17.0.1:49170",
+    "tcp 172.17.0.1:49580",
+    "tcp 172.17.0.1:50506",
+    "tcp 172.17.0.1:54240",
+    "tcp 172.17.0.1:58222",
+    "tcp 172.17.0.1:58234",
+    "tcp 172.17.0.1:58244",
+    "tcp 172.17.0.1:58416",
+    "tcp 172.17.0.1:58904"
+   ],
+   "sample_errors": [],
+   "samples": 46
+  }
+ },
+ "containers_not_removed": {},
+ "egress_forwarded_by_gate": {
+  "B-moto-docker": 919
+ },
+ "experiment_path": "experiments/v0.2-runtime-docker-sample.yaml",
+ "finished_unix": 1796023764.947,
+ "git_commit": "d041efde1094673a54f7d7c1d999a4bc9ad2beb3",
+ "git_dirty": true,
+ "host": {
+  "machine": "arm64",
+  "python": "3.12.13",
+  "system": "Darwin"
+ },
+ "inputs": {
+  "abt": "0.2.0",
+  "backends": [
+   {
+    "docker_server_version": "29.9.2",
+    "env": {
+     "MOTO_IAM_LOAD_MANAGED_POLICIES": "true"
+    },
+    "id": "B-moto-docker",
+    "image": "docker.io/motoserver/moto@sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513",
+    "image_id": "sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513",
+    "kind": "docker",
+    "lineage": "moto",
+    "platform": "linux/arm64",
+    "platform_digest": "sha256:c97d760c5d1485f56ad5790ecb8940dc06dea153327747dde7ab43ae02f130ea",
+    "version": "5.2.6"
+   }
+  ],
+  "catalog": "fb4d7692969fc1cc91afce4b372b07400c447ef97239d3662cbcb0e8bf3b2d68",
+  "code": "e66529728df10616ffdac293af8e0003be9c2186dc90cba5c4f89adbbdcd9a37",
+  "emulators_lock": "dd9bf98f495bab8410b86ca0978ecaaaafdca76f88b1c8086ea33b4ce817576e",
+  "expected": "33cdf082814aa9b366e60cd0ee70d30235f467e40f0352117629a0cc1c23b301",
+  "experiment": "a9fec5f496d72d4fb60150e518dcf1f4f0850176e5e28b4fe9bc26a2d82e9980",
+  "fixture_ids": "e4fe4109d4674e2226e0478d78891b38531405f95007f742aa8d64ab067964ba",
+  "opa_sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651",
+  "opa_version": "Version: 1.23.0",
+  "plans_lock": "1d27d0b65489eebf54a86fbf1d3ab45a629299c4bd7d6be7d2453cdb6a0778fb",
+  "policies": "b8639144437622e896e65a72bc9a4aba8abcd8e998e66b9009519d8041b3542e",
+  "provider_lock": "3f63f64a735f90128bd2aeb8cb371e72a2a5e1b84b279684a9e7ccc4b65d9175",
+  "python": "3.12.13",
+  "schemas": "a33b263f356885129a9f82d2bd1605127fd792a2bfa3081950b49cb1abaf1d30",
+  "tofu_sha256": "48abeec2ddcb6f6b618599c169fc759ed0949d995ffa1c1053b5786d94d07c73",
+  "tool_maps": "249fc082079db9ee5e2a5d28ac5a2417737acac7e9320b8acb0000da8fdaa151",
+  "tools": "ours-static,ours-runtime@B-moto-docker",
+  "uv_lock": "8d5fc0b0a1b33b1aa97fd25d6bdb5d71a63431fae6f6d0530b0bb5db436fff68"
+ },
+ "run_id": "v0.2-runtime-docker-sample-ed14c969ace9",
+ "started_unix": 1796022879.367
+}
