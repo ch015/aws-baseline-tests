@@ -261,6 +261,9 @@ def check_3_1_1(ctx: Ctx) -> CheckResult:
         raw = resp["Policy"]
         if not any(_denies_insecure_transport(s) for s in _statements(_doc(raw))):
             failing.append(b)
+    # Answers without the attribute returned `error` above, so no value here means every
+    # bucket answered NoSuchBucketPolicy: nothing to read, not missing support.
+    obs.exercised = obs.value_present
     if failing:
         return CheckResult("fail", f"no TLS-only deny on {', '.join(failing)}", [obs], failing)
     return CheckResult("pass", f"{len(buckets)} bucket(s) deny insecure transport", [obs], buckets)
@@ -291,6 +294,7 @@ def check_3_1_4(ctx: Ctx) -> CheckResult:
         if _code(exc) != "NoSuchPublicAccessBlockConfiguration":
             raise
         o_a.responded, acct = True, {}
+    o_a.exercised = o_a.value_present  # NoSuch...Configuration: nothing to read
     if _all_true(acct):
         return CheckResult("pass", "account-level public access block on", [o_b, o_a], ["account"])
     failing = []
@@ -307,6 +311,7 @@ def check_3_1_4(ctx: Ctx) -> CheckResult:
             o_b.responded, cfg = True, {}
         if not _all_true(cfg):
             failing.append(b)
+    o_b.exercised = o_b.value_present
     if failing:
         return CheckResult("fail", f"public access not fully blocked on {', '.join(failing)}", [o_b, o_a], failing)
     return CheckResult("pass", f"{len(buckets)} bucket(s) fully blocked", [o_b, o_a], buckets)
@@ -319,6 +324,8 @@ def _db_instances(ctx: Ctx) -> list[dict]:
 
 
 def _bool_attr(items: list[dict], attr: str, want: bool, ident: str, obs: Observation) -> tuple[list, list]:
+    if not items:
+        obs.exercised = False  # nothing of that kind to read: says nothing about support
     obs.value_present = obs.value_present or any(attr in i for i in items)
     bad = [i[ident] for i in items if i.get(attr) is not want]
     return bad, [i[ident] for i in items]

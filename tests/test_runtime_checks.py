@@ -45,6 +45,7 @@ def ctx(server):
     endpoint, gate = server
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     opener.open(urllib.request.Request(f"{endpoint}/moto-api/reset", data=b"", method="POST"), timeout=10)
+    gate.refused.clear()  # refusals from an earlier test (the closed-port case) are not this test's
     yield Ctx(lambda svc: guard.client(svc, endpoint, proxy=gate.url))
     assert gate.refused == [], "a check tried to reach something other than the emulator"
 
@@ -199,3 +200,22 @@ def test_guard_violation_is_not_swallowed(server, monkeypatch):
     monkeypatch.setitem(CHECKS, "2.8", boom)
     with pytest.raises(guard.GuardError):
         run_check("2.8", Ctx(lambda svc: None))
+
+
+def _support(q, res):
+    from abt.runtime import attribute_support
+
+    return attribute_support(load_catalog(), {("x", q): [o.__dict__ for o in res.observations]}, [q])[q]
+
+
+def test_nothing_to_read_is_not_counted_as_unsupported(ctx):
+    """An empty list or a NoSuch* answer means the account has nothing of that kind; it says
+    nothing about Attribute Support (found in the M-04 rerun: 3.2.1 left Q_v,b on a sample
+    with DB instances but no cluster)."""
+    _db(ctx("rds"), "abt-db", StorageEncrypted=True)
+    res = run_check("3.2.1", ctx)
+    assert res.verdict == "pass" and _support("3.2.1", res)["unsupported"] == []
+    ctx("s3").create_bucket(Bucket="abt-bucket")
+    for q in ("3.1.1", "3.1.4"):
+        res = run_check(q, ctx)
+        assert res.verdict == "fail" and _support(q, res)["unsupported"] == [], q
