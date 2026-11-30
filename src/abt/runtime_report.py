@@ -1,0 +1,105 @@
+"""Markdown report for a runtime (emulator) run. Ids, counts and metrics only."""
+
+from __future__ import annotations
+
+from .report import _accuracy_table, _fmt, error_section
+
+
+def _esc(text: str) -> str:
+    return str(text).replace("|", "\\|")
+
+
+def render_runtime(scores: dict, deviations: list[dict]) -> str:
+    rt = scores["runtime"]
+    rt_tools = [t for t in scores["tools"] if t.startswith("ours-runtime@")]
+    lines = [
+        f"# aws-baseline-tests runtime report: {scores['experiment']}",
+        "",
+        f"- run_id: `{scores['run_id']}`",
+        f"- fixtures: {rt['fixtures_selected']} of {rt['fixtures_total']} "
+        f"({scores['fixtures']['compliant']} compliant, {scores['fixtures']['mutant']} mutants)",
+        f"- items with a runtime check: {len(rt['items'])} ({', '.join(rt['items'])})",
+        "- backends: " + "; ".join(
+            f"{b} (lineage {i['lineage']}, {i.get('kind')} {i.get('version')}"
+            + (f", {i['image']}" if i.get("image") else "") + ")" for b, i in rt["backends"].items()),
+        "- every backend is an emulator on loopback. Agreement here is **agreement between emulators and "
+        "with the reviewed expectations**, not agreement with AWS (DESIGN §6.3).",
+        "",
+        *([f"- **backend did not start**: {b}: {'; '.join(e)}" for b, e in rt.get("backend_start_errors", {}).items()]),
+        "",
+        "## Deploy Success",
+        "",
+        "| backend | Deploy Success [Wilson 95%] | failed fixtures |",
+        "|---|---|---|",
+    ]
+    for bid, d in rt["deploy_success"].items():
+        failed = "; ".join(f"{fid}: {_esc(err)[:160]}" for fid, err in d["failed"].items()) or "—"
+        lines.append(f"| {bid} | {_fmt(d)} | {failed} |")
+
+    lines += ["", "## Egress gate", "",
+              "Requests that tried to reach a host other than the emulator (refused locally, never sent):", ""]
+    for bid, e in rt["egress"].items():
+        lines.append(f"- {bid}: {e['refused']} refused")
+
+    lines += _accuracy_table(
+        "Accuracy against the reviewed expectations", scores["accuracy"],
+        "Same rules as the static report (DESIGN §6.2): `na` and `error` stay in the denominator. "
+        "ours-static is the v0.1 Rego policy set on the same fixtures.")
+
+    lines += ["", "## Attribute Support", "",
+              "Share of each item's catalog (service, API) pairs that answered with a value on at least one fixture.", "",
+              "| item | " + " | ".join(rt_tools) + " |", "|---|" + "---|" * len(rt_tools)]
+    for q in rt["items"]:
+        cells = []
+        for t in rt_tools:
+            s = rt["attribute_support"][t][q]
+            cell = _fmt(s) if s["n"] else "not exercised"
+            if s["unsupported"]:
+                cell += f" missing: {', '.join(s['unsupported'])}"
+            cells.append(cell)
+        lines.append(f"| {q} | " + " | ".join(cells) + " |")
+
+    lines += ["", "## Static–Runtime agreement (DESIGN §6.4)", "",
+              "Pairs where both ours-static and the runtime check decided pass/fail.", "",
+              "| backend | agreement | comparable rate | κ | disagreeing (item: fixtures) |", "|---|---|---|---|---|"]
+    for t, a in rt["static_runtime_agreement"].items():
+        dis = "; ".join(f"{q}: {', '.join(v['disagreements'])}" for q, v in a["per_item"].items()
+                        if v["disagreements"]) or "—"
+        lines.append(f"| {t} | {_fmt(a['agreement'])} | {_fmt(a['comparable_rate'])} | {a['kappa']} | {dis} |")
+
+    if rt["backend_agreement"]:
+        lines += ["", "## Backend agreement", "",
+                  "| pair | kind | agreement | comparable rate | κ |", "|---|---|---|---|---|"]
+        for a in rt["backend_agreement"]:
+            lines.append(f"| {a['a']} vs {a['b']} | {a['pair_kind']} | {_fmt(a['agreement'])} | "
+                         f"{_fmt(a['comparable_rate'])} | {a['kappa']} |")
+        lines += ["", "Shared-implementation pairs (same lineage) are reported for completeness and are not "
+                  "fidelity evidence."]
+
+    lines += ["", "## Deviations (runtime verdict ≠ reviewed expectation)", "",
+              f"{len(deviations)} record(s); full list in `deviations.json`. Each needs a human decision "
+              "(emulator deviation, fixture or expectation error, or check error); see docs/adjudication.md.", ""]
+    if deviations:
+        lines += ["| backend | item | fixture | expected | observed | detail |", "|---|---|---|---|---|---|"]
+        for d in deviations:
+            lines.append(f"| {d['backend']} | {d['cis_id']} | {d['fixture_id']} | {d['expected']} | "
+                         f"{d['observed']} | {_esc(d['detail'])[:200]} |")
+
+    un = rt["unverifiable"]
+    lines += ["", "## Not verifiable on these emulators", ""]
+    if un["implemented_items"]:
+        lines += ["Items with a runtime check that did not reach a verdict or lacked an API value:", ""]
+        for q, per in un["implemented_items"].items():
+            for t, reasons in per.items():
+                lines.append(f"- {q} on {t}: {'; '.join(reasons)}")
+    else:
+        lines.append("Every item with a runtime check reached pass/fail on at least one fixture with full Attribute Support.")
+    if un["not_exercised"]:
+        lines += ["", "Not exercised by the selected fixtures (no resource of that kind): "
+                  + ", ".join(f"{q} ({len(ts)} backend(s))" for q, ts in un["not_exercised"].items())]
+    lines += ["", f"Catalog items without a runtime check ({len(un['catalog_items'])}), by reason:", ""]
+    for why, n in un["catalog_reason_counts"].items():
+        lines.append(f"- {n}: {why}")
+    lines += ["", "Per-item reasons are in `scores.json` → `runtime.unverifiable.catalog_items`."]
+    lines += error_section(scores.get("errors", {}))
+    return "\n".join(lines) + "\n"

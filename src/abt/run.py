@@ -70,9 +70,9 @@ def collect_inputs(exp_bytes: bytes, tools: list[str]) -> dict:
     return inputs
 
 
-def _write_outputs(outdir: Path, files: dict[str, str]) -> None:
+def _write_outputs(outdir: Path, files: dict[str, str], names: tuple[str, ...] = OUTPUT_FILES) -> None:
     """Refuse to replace an existing run directory whose outputs differ."""
-    existing = {n: (outdir / n).read_text() for n in OUTPUT_FILES if (outdir / n).exists()}
+    existing = {n: (outdir / n).read_text() for n in names if (outdir / n).exists()}
     changed = sorted(n for n, text in existing.items() if files.get(n) != text)
     if changed:
         raise RuntimeError(

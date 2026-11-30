@@ -24,14 +24,15 @@ VERDICTS = ("pass", "fail", "na", "error")
 RECORD_FIELDS = ("fixture_id", "cis_id", "tool", "backend", "verdict", "resource_logical_ids", "check_ids")
 
 
-def record(fixture_id: str, cis_id: str, tool: str, verdict: str, resources=(), checks=()) -> dict:
+def record(fixture_id: str, cis_id: str, tool: str, verdict: str, resources=(), checks=(),
+           backend: str = "static") -> dict:
     if verdict not in VERDICTS:
         raise ValueError(verdict)
     rec = {
         "fixture_id": fixture_id,
         "cis_id": cis_id,
         "tool": tool,
-        "backend": "static",
+        "backend": backend,
         "verdict": verdict,
         "resource_logical_ids": sorted(resources),
         "check_ids": sorted(checks),

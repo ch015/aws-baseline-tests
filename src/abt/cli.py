@@ -73,6 +73,50 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_runtime_run(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .runtime import run_runtime
+
+    try:
+        outdir = run_runtime(Path(args.experiment), backends=args.backend or None, only=args.only or None)
+    except (RuntimeError, TimeoutError) as exc:
+        print(f"abt runtime run: {exc}", file=sys.stderr)
+        return 2
+    print((outdir / "report.md").read_text())
+    print((outdir / "timing.md").read_text())
+    print(f"results: {outdir}")
+    return 0
+
+
+def _cmd_runtime_prepare(args: argparse.Namespace) -> int:
+    from .deploy import prepare_provider
+    from .tools import find_tool
+
+    tofu = find_tool("tofu")
+    if tofu is None:
+        print("abt runtime prepare: run `abt tools fetch --with-tofu` first", file=sys.stderr)
+        return 2
+    print(f"provider cache: {prepare_provider(tofu)} (hashes checked against the lock file)")
+    if args.with_docker:
+        from .backends import MotoDocker
+
+        b = MotoDocker()
+        b.pull()
+        print(f"pulled {b.image_ref} (content digest verified by docker)")
+    return 0
+
+
+def _cmd_runtime_form(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .adjudication import write_form
+
+    path = write_form(Path(args.results))
+    print(f"adjudication form: {path} (every decision column is empty; a person fills it in)")
+    return 0
+
+
 def _cmd_check_cis_text(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -138,6 +182,21 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-fixture-problems", action="store_true",
                      help="report fixture review problems and continue instead of stopping")
     run.set_defaults(func=_cmd_run)
+
+    runtime = sub.add_parser("runtime", help="v0.2 emulator runtime (loopback only)")
+    runtime_sub = runtime.add_subparsers(dest="runtime_command", required=True)
+    rrun = runtime_sub.add_parser("run", help="apply fixtures to emulators, check at runtime, compare")
+    rrun.add_argument("experiment", help="experiment file, e.g. experiments/v0.2-runtime.yaml")
+    rrun.add_argument("--backend", action="append", help="backend id (repeatable); default: the experiment's list")
+    rrun.add_argument("--only", action="append", help="fixture id prefix (repeatable), e.g. s3/")
+    rrun.set_defaults(func=_cmd_runtime_run)
+    prep = runtime_sub.add_parser(
+        "prepare", help="(network) cache the pinned AWS provider; --with-docker also pulls the Moto image by digest")
+    prep.add_argument("--with-docker", action="store_true")
+    prep.set_defaults(func=_cmd_runtime_prepare)
+    form = runtime_sub.add_parser("adjudication-form", help="write a blank review form for a run's deviations")
+    form.add_argument("results", help="results/<run_id> directory of a runtime run")
+    form.set_defaults(func=_cmd_runtime_form)
 
     cis = sub.add_parser("check-cis-text", help="fail if repository text repeats CIS reference text")
     cis.add_argument("--reference", default="cis-reference",

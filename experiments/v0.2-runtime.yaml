@@ -1,0 +1,18 @@
+# v0.2 runtime experiment: apply every fixture to loopback emulators, check the account
+# state with boto3 (ours-runtime), compare with ours-static and the reviewed expectations.
+# Needs: `abt tools fetch --with-tofu` and `abt runtime prepare` (caches the pinned provider),
+# and for B-moto-docker a Docker daemon plus `abt runtime prepare --with-docker`. No AWS account, no token.
+name: v0.2-runtime
+cis_version: 7.0.0
+seed: 20261129
+bootstrap_resamples: 10000
+backends:
+  - B-moto-pypi
+  - B-moto-docker
+fixtures: all
+apply_timeout_seconds: 600
+workers_per_backend:         # independent emulator instances per backend (wall-clock only)
+  B-moto-pypi: 4
+  B-moto-docker: 2            # fewer containers: the Docker VM is shared with other work
+time_cap_seconds: 1800       # whole run; stop and investigate if reached
+planned_fixture_count: 350   # DESIGN §7.4 full-suite size, for the run-time estimate
