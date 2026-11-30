@@ -45,8 +45,27 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
 
     lines += _accuracy_table(
         "Accuracy against the reviewed expectations", scores["accuracy"],
-        "Same rules as the static report (DESIGN §6.2): `na` and `error` stay in the denominator. "
-        "ours-static is the v0.1 Rego policy set on the same fixtures.")
+        "Same rules as the static report (DESIGN §6.2): `na` and `error` stay in the denominator, so a "
+        "failed apply counts against the runtime tool here. Each runtime tool is scored on Q_{v,b}, the "
+        "items whose Attribute Support on its backend is 1; the excluded column counts eligible items "
+        "outside it. ours-static is the v0.1 Rego policy set on the same fixtures.",
+        excluded_label="outside Q_v / Q_v,b")
+    for t, q_vb in rt.get("Q_v_b", {}).items():
+        sup = rt["attribute_support"][t]
+        partial = [q for q in rt["items"] if q not in q_vb and sup[q]["n"]]
+        unexercised = [q for q in rt["items"] if q not in q_vb and not sup[q]["n"]]
+        lines.append(f"- Q_v,b for {t}: {len(q_vb)} item(s)"
+                     + (f"; Attribute Support below 1: {', '.join(partial)}" if partial else "")
+                     + (f"; not exercised by these fixtures: {', '.join(unexercised)}" if unexercised else ""))
+    if rt.get("accuracy_deployed"):
+        lines += _accuracy_table(
+            "Accuracy on fixtures that deployed", rt["accuracy_deployed"],
+            "Same scoring, restricted to the fixtures whose `tofu apply` succeeded on that backend. "
+            "It separates check results from emulator or fixture apply failures; it is not the main metric.",
+            excluded_label="outside Q_v,b")
+        for t, acc in rt["accuracy_deployed"].items():
+            if acc["excluded_deploy_failed"]:
+                lines.append(f"- {t}: left out {len(acc['excluded_deploy_failed'])} fixture(s) that did not deploy")
 
     lines += ["", "## Attribute Support", "",
               "Share of each item's catalog (service, API) pairs that answered with a value on at least one fixture.", "",

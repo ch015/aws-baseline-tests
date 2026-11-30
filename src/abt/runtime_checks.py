@@ -80,10 +80,17 @@ def _statements(doc: dict) -> list[dict]:
 
 
 def _paginate(client, op: str, key: str, **kw) -> list:
-    out = []
+    return _paginate_seen(client, op, key, **kw)[0]
+
+
+def _paginate_seen(client, op: str, key: str, **kw) -> tuple[list, bool]:
+    """Items over every page, and whether every page carried `key` (Attribute Support:
+    an answer without the attribute is not support; review IMPL-v0.2 M-02)."""
+    out, seen = [], True
     for page in client.get_paginator(op).paginate(**kw):
+        seen = seen and key in page
         out.extend(page.get(key, []))
-    return out
+    return out, seen
 
 
 # --------------------------------------------------------------------- IAM password
@@ -160,8 +167,10 @@ def check_2_14(ctx: Ctx) -> CheckResult:
             for ap in getattr(iam, f"list_attached_{kind}_policies")(**{name_key: name})["AttachedPolicies"]:
                 attached.add(ap["PolicyArn"])
 
-    listed = _paginate(iam, "list_policies", "Policies", OnlyAttached=True)
-    o_list.responded, o_list.value_present = True, True
+    listed, seen = _paginate_seen(iam, "list_policies", "Policies", OnlyAttached=True)
+    o_list.responded, o_list.value_present = True, seen
+    if not seen:
+        return CheckResult("error", "ListPolicies(OnlyAttached) answered without Policies", [o_list, o_ver])
     attached |= {p["Arn"] for p in listed}
     local = _paginate(iam, "list_policies", "Policies", Scope="Local")
     for arn in sorted(attached):
@@ -237,14 +246,18 @@ def check_3_1_1(ctx: Ctx) -> CheckResult:
     failing = []
     for b in buckets:
         try:
-            raw = ctx("s3").get_bucket_policy(Bucket=b)["Policy"]
-            obs.responded, obs.value_present = True, True
+            resp = ctx("s3").get_bucket_policy(Bucket=b)
         except ClientError as exc:
             if _code(exc) != "NoSuchBucketPolicy":
                 raise
             obs.responded = True
             failing.append(b)
             continue
+        obs.responded = True
+        if "Policy" not in resp:
+            return CheckResult("error", f"GetBucketPolicy answered without Policy for {b}", [obs])
+        obs.value_present = True
+        raw = resp["Policy"]
         if not any(_denies_insecure_transport(s) for s in _statements(_doc(raw))):
             failing.append(b)
     if failing:
@@ -252,6 +265,7 @@ def check_3_1_1(ctx: Ctx) -> CheckResult:
     return CheckResult("pass", f"{len(buckets)} bucket(s) deny insecure transport", [obs], buckets)
 
 
+_PAB = "PublicAccessBlockConfiguration"
 _PAB_KEYS = ("BlockPublicAcls", "IgnorePublicAcls", "BlockPublicPolicy", "RestrictPublicBuckets")
 
 
@@ -267,8 +281,11 @@ def check_3_1_4(ctx: Ctx) -> CheckResult:
         return CheckResult("na", "no buckets", [o_b, o_a])
     account_id = ctx("sts").get_caller_identity()["Account"]
     try:
-        acct = ctx("s3control").get_public_access_block(AccountId=account_id)["PublicAccessBlockConfiguration"]
-        o_a.responded, o_a.value_present = True, True
+        resp = ctx("s3control").get_public_access_block(AccountId=account_id)
+        o_a.responded = True
+        if _PAB not in resp:
+            return CheckResult("error", f"s3control GetPublicAccessBlock answered without {_PAB}", [o_b, o_a])
+        o_a.value_present, acct = True, resp[_PAB]
     except ClientError as exc:
         if _code(exc) != "NoSuchPublicAccessBlockConfiguration":
             raise
@@ -278,8 +295,11 @@ def check_3_1_4(ctx: Ctx) -> CheckResult:
     failing = []
     for b in buckets:
         try:
-            cfg = ctx("s3").get_public_access_block(Bucket=b)["PublicAccessBlockConfiguration"]
-            o_b.responded, o_b.value_present = True, True
+            resp = ctx("s3").get_public_access_block(Bucket=b)
+            o_b.responded = True
+            if _PAB not in resp:
+                return CheckResult("error", f"s3 GetPublicAccessBlock answered without {_PAB} for {b}", [o_b, o_a])
+            o_b.value_present, cfg = True, resp[_PAB]
         except ClientError as exc:
             if _code(exc) != "NoSuchPublicAccessBlockConfiguration":
                 raise

@@ -31,7 +31,7 @@ from .paths import RESULTS_DIR, ROOT, WORK_DIR
 from .run import _git_state, _write_outputs, collect_inputs
 from .runners import OpaRunner, record
 from .runtime_checks import CHECKS, Ctx, run_check
-from .scoring import ratio, score_all
+from .scoring import accuracy, item_sets, ratio, score_all
 from .tools import find_tool, sha256_file
 
 RUNTIME_OUTPUTS = ("verdicts.jsonl", "scores.json", "deviations.json", "report.md")
@@ -118,6 +118,24 @@ def attribute_support(catalog, observations: dict[tuple[str, str], list[dict]], 
                   "not_exercised": [f"{s}:{a}" for s, a in apis
                                     if f"{s}:{a}" not in supported and f"{s}:{a}" not in unsupported]}
     return out
+
+
+def verifiable_on_backend(support: dict[str, dict], items: list[str]) -> set[str]:
+    """Q_{v,b} (DESIGN §6.2): items whose AttributeSupport on this backend is exactly 1.
+    An item no selected fixture exercised has no support value and is left out."""
+    return {q for q in items if support[q]["n"] and support[q]["value"] == 1}
+
+
+def deployed_accuracy(catalog, fixtures, impacts, verdicts: list[dict], tool: str, deploy: dict, *,
+                      covered: set[str], seed: int, resamples: int) -> dict:
+    """Accuracy over the fixtures that deployed on this backend. A failed apply is an
+    emulator or fixture problem, not a check result, so this view separates the two; the
+    main accuracy keeps every fixture (`error` in the denominator, DESIGN §6.2)."""
+    ok = [f for f in fixtures if deploy.get(f.id, {}).get("ok")]
+    acc = accuracy(catalog, item_sets(catalog, ok, impacts), verdicts, tool, seed=seed,
+                   resamples=resamples, covered=covered)
+    acc["excluded_deploy_failed"] = sorted(f.id for f in fixtures if not deploy.get(f.id, {}).get("ok"))
+    return acc
 
 
 def deviations(verdicts: list[dict], fixtures, catalog, tools: list[str], backends: dict) -> list[dict]:
@@ -381,16 +399,24 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
     # Score only the selected fixtures (a sample run scores the sample).
     sel = {f.id for f in fixtures}
     sel_impacts = {k: v for k, v in impacts.items() if k in sel}
-    covered = {t: set(items) for t in tools}
+    support = {runtime_tool(bid): attribute_support(catalog, r["observations"], items)
+               for bid, r in per_backend.items()}
+    covered = {"ours-static": set(items),
+               **{t: verifiable_on_backend(support[t], items) for t in support}}
     scores = score_all(exp=exp, run_id=run_id, tools=tools, catalog=catalog, fixtures=fixtures,
                        impacts=sel_impacts, verdicts=verdicts, covered=covered,
                        fixture_problems=[], errors={"ours-static": static.error_log} if static.error_log else {})
     binfo = {bid: r["info"] for bid, r in per_backend.items()}
     rt_tools = [runtime_tool(b) for b in backend_ids]
-    support = {runtime_tool(bid): attribute_support(catalog, r["observations"], items)
-               for bid, r in per_backend.items()}
+    seed, resamples = int(exp["seed"]), int(exp.get("bootstrap_resamples", 10000))
     scores["runtime"] = {
         "items": items,
+        "Q_v_b": {t: sorted(covered[t]) for t in rt_tools},
+        "accuracy_deployed": {
+            runtime_tool(bid): deployed_accuracy(catalog, fixtures, sel_impacts, verdicts, runtime_tool(bid),
+                                                 r["deploy"], covered=covered[runtime_tool(bid)],
+                                                 seed=seed, resamples=resamples)
+            for bid, r in per_backend.items()},
         "backends": binfo,
         "backend_start_errors": {bid: r["start_errors"] for bid, r in per_backend.items() if r.get("start_errors")},
         "deploy_success": {bid: {**ratio(sum(1 for d in r["deploy"].values() if d["ok"]), len(r["deploy"])),

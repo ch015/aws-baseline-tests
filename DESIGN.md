@@ -394,6 +394,9 @@ $$Q_{v,b} = \{q \in Q_v : \text{AttributeSupport}_b(q) = 1\}$$
 
 이렇게 해야 에뮬레이터가 지원하지 않아서 생긴 실패를 도구의 실패로 잘못 세지 않는다.
 
+- AttributeSupport_b(q)는 응답에 해당 속성 키가 실제로 있을 때만 지원으로 센다. 호출이 성공했지만 속성이 빠진 응답은 `unsupported`이고, 그 fixture의 판정은 `error`다. 선택된 fixture가 그 항목을 한 번도 실행하지 않았으면 값이 없고, 그 항목은 Q_{v,b}에서 빠진다(v0.2 구현).
+- 에뮬레이터에서 `tofu apply`가 실패한 fixture는 주 지표에서 `error`로 분모에 남는다. 이와 별도로 **배포 조건부 정확도**(apply에 성공한 fixture만으로 같은 계산)를 보조 지표로 보고한다. 검사의 실패와 배포 실패를 나눠 읽기 위해서다.
+
 **Validated Coverage**
 
 $$\text{VC}_t = \frac{|\{q \in Q_v : \text{VDR}_t(q) = 1 \land \text{FPR}_t(q) = 0\}|}{|Q_v|}$$
@@ -855,7 +858,8 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 | 백엔드 A(LocalStack 4.14.0, 소스 빌드) | **미구현** | 이번 범위에서 빼고 Moto와 Floci를 먼저 했다. 이용 조건 문의(§4.4-3)도 보내지 않았다 |
 | 백엔드 C(Floci) 평가 | 완료(사용 가능 판정) | `floci/floci:2.5.0` digest 고정. 52개 중 51개 apply(나머지 1개는 fixture 한계). reset API가 없어 컨테이너를 교체한다(host 포트 고정). 이미지 진입점 대신 uid 1001:0으로 직접 실행. 관찰된 편차: `ListPolicies(OnlyAttached)` 필터 무시, 새 버킷의 퍼블릭 액세스 차단 기본값, Aurora 인스턴스 `PubliclyAccessible` 기본값. **판정: v0.2 항목 범위에서 쓸 수 있다.** 따라서 §15 열린 질문 4는 이 범위에서는 해소, 다른 서비스(CloudTrail, Config)는 미확인 |
 | 런타임 테스트 1차 집합 | 완료(방식 조정) | 설계는 "pytest + boto3"였지만 검사는 `src/abt/runtime_checks.py`의 함수이고 `abt runtime run`이 호출한다. pytest는 검사 자체를 검증한다(손으로 만든 상태). 정적과 같은 11개 항목. 런타임 검사는 계정 전체를 보므로, fixture가 관리하지 않는 계정 수준 설정(암호 정책 없음)도 판정한다 |
-| Deploy Success, Attribute Support | 완료 | Attribute Support는 해당 리소스가 없어 값을 읽을 일이 없던 호출(`not exercised`)을 분모에서 뺀다 |
+| Deploy Success, Attribute Support | 완료 | Attribute Support는 해당 리소스가 없어 값을 읽을 일이 없던 호출(`not exercised`)을 분모에서 뺀다. 응답에 속성 키가 없으면 `unsupported`(구현 리뷰 M-02 이후) |
+| Q_{v,b}와 배포 조건부 정확도 | 완료(구현 리뷰 M-02 이후) | 처음 구현은 모든 백엔드에 11개 항목을 그대로 써서 §6.2와 달랐다. 이제 런타임 도구마다 AttributeSupport=1인 항목으로 한정한다(`scores.json`의 `runtime.Q_v_b`). apply 실패를 뺀 정확도는 `runtime.accuracy_deployed`에 따로 둔다 |
 | 계보별 일치율과 κ | 완료 | Static–Runtime agreement, 백엔드 쌍 agreement와 κ, comparable rate. 쌍을 계보로 shared/independent로 나눈다. **E_strict/E_lenient 항목 판정은 미구현** |
 | 편차 카탈로그 | 완료 | `deviations.json`. 사람 판정 양식(`abt runtime adjudication-form`)과 절차(`docs/adjudication.md`)는 만들었고 **판정은 하지 않았다** |
 | 실행 시간 실측표 | 완료 | `timing.md`. 병렬 작업자(백엔드별 독립 인스턴스)와 백엔드 동시 실행을 넣었다. 30분 상한(`time_cap_seconds`) |
