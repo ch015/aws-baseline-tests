@@ -1,7 +1,7 @@
 # v0.2 runtime, Docker backends, one container at a time (shared Docker VM).
-# This sample keeps every non-RDS fixture and 5 of 12 RDS fixtures (RDS applies take
-# about 85 s). Moto Docker finishes it in about 15 minutes with one worker. Floci does not:
-# it reached the 30 minute cap after 35 of 43 fixtures, so use
+# This sample keeps every non-RDS fixture and 5 of 12 RDS fixtures (46 fixtures; RDS
+# applies take about 85 s). Moto Docker finishes it in about 15 minutes with one worker.
+# Floci does not: it reached the 30 minute cap after 35 of the then 45 fixtures, so use
 # experiments/v0.2-runtime-floci-sample.yaml for Floci.
 #   uv run abt runtime run experiments/v0.2-runtime-docker-sample.yaml --backend B-moto-docker
 name: v0.2-runtime-docker-sample
