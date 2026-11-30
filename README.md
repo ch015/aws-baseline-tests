@@ -67,6 +67,8 @@ Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미
 - **세 백엔드 모두, `ec2_instance/equiv-profile-name` apply 실패**: fixture가 바깥에 이미 있다고 가정한 인스턴스 프로파일(`abt-existing-profile`)을 씁니다. 빈 계정이라 실제 AWS에서도 실패할 구성입니다. 정적 전용 fixture라는 한계입니다. 오류 형태는 다릅니다(Moto는 IAM `NoSuchEntity` 404, Floci는 AWS와 같은 `InvalidParameterValue` 400).
 - 정적으로 판정하지 못한 EFS `encrypted` 생략(3.3.1)은 세 백엔드 모두 암호화되지 않은 파일 시스템을 만들어 `fail`이 나왔습니다. provider가 값을 보내지 않으므로 이것은 **두 에뮬레이터의 기본값**이고, AWS 동작의 근거가 아닙니다.
 
+**결정성 확인**: `--backend B-moto-pypi`로 같은 커밋(`433c290`)을 저장소와 새 clone에서 따로 실행했습니다. run_id(`v0.2-runtime-b4682d0e2b1d`)가 같았고, `verdicts.jsonl`(1,144건), `scores.json`, `deviations.json`, `report.md`가 바이트 단위로 같았습니다. 세 백엔드 실행으로는 이 확인을 끝내지 못했습니다. 위 결과를 낸 커밋(`918f2fe`)에서 저장소와 새 clone을 비교하니 판정 2,288건 중 2,286건이 같았습니다. 다른 2건은 Floci가 부하 중에 2.14의 IAM 목록 조회에 60초 안에 답하지 못해 `error`가 된 경우입니다. 파일은 에뮬레이터가 만든 ID(인스턴스 ID, 요청 ID)가 출력에 섞여 달랐습니다. 그래서 `367614e`에서 이런 ID를 자리표시자로 바꾸고 읽기 제한 시간을 180초로 늘렸습니다(판정 값은 바뀌지 않음). 고친 뒤 세 백엔드로 다시 비교하려 했지만 Docker 데몬이 다시 응답하지 않아 하지 못했습니다.
+
 이 수치는 예비 결과입니다. 일치는 에뮬레이터끼리의 일치이고 AWS와의 일치를 뜻하지 않습니다(DESIGN §6.3). 편차는 아직 아무도 판정하지 않았습니다.
 
 샘플 실행은 `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `manifest.json`을 남깁니다. `run_id`는 결과를 바꿀 수 있는 입력 전체의 해시입니다: 실험 파일, 카탈로그, 스키마, 정답(`expected.yaml`), fixture plan 잠금, 정책, 도구 대응표, `abt` 코드, Python 버전, 실제로 실행한 OPA 바이너리의 SHA-256과 버전, (사용 시) Checkov 버전. 목록과 값은 `manifest.json`의 `inputs`에 남습니다. OPA 바이너리는 사용할 때마다 `tools.lock.json`과 대조합니다. 같은 입력이면 `report.md`, `scores.json`, `verdicts.jsonl`이 바이트 단위로 같습니다. 같은 `run_id` 디렉터리가 이미 있는데 내용이 다르면 덮어쓰지 않고 실패합니다. `manifest.json`만 시각과 git 상태 때문에 달라집니다.
