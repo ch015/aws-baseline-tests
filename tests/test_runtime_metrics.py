@@ -8,7 +8,7 @@ import pytest
 from abt.adjudication import COLUMNS, write_form
 from abt.catalog import load_catalog
 from abt.runners import record
-from abt.runtime import (agreement, attribute_support, cohen_kappa, deviations, timing_summary,
+from abt.runtime import (agreement, attribute_support, cohen_kappa, deviations, stable_text, timing_summary,
                          unverifiable)
 
 
@@ -260,3 +260,18 @@ def test_cleanup_failures_are_per_backend_and_outside_compared_files(monkeypatch
     import abt.runtime_report as rr
     import inspect
     assert "containers_not_removed" not in inspect.getsource(rr)
+
+
+@pytest.mark.parametrize("name", ["abt-db-primary01", "abt-r-readonly1", "db-primary01", "abt-fs-archive01",
+                                  "cluster-reporting1", "i-reader-0001"])
+def test_logical_names_with_id_like_prefixes_are_kept(name):
+    """Review IMPL-v0.2 m-05: only emulator id formats are masked, not hyphenated names."""
+    assert stable_text(f"unencrypted: {name}") == f"unencrypted: {name}"
+
+
+@pytest.mark.parametrize("raw,masked", [
+    ("i-01a59e868901727d9", "i-<id>"), ("i-7fbab879", "i-<id>"), ("fs-000ecd5e", "fs-<id>"),
+    ("fs-3abe9c7fd4bb4b3a9", "fs-<id>"), ("db-M5ENSHXFPU6XHZ4G4ZEI5QIO2U", "db-<id>"),
+    ("db-CB2D03793EFD459BBB755ED6", "db-<id>"), ("cluster-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "cluster-<id>")])
+def test_emulator_id_formats_are_masked(raw, masked):
+    assert stable_text(f"no instance profile on {raw}") == f"no instance profile on {masked}"

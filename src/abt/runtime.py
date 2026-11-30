@@ -40,7 +40,10 @@ RUNTIME_OUTPUTS = ("verdicts.jsonl", "scores.json", "deviations.json", "report.m
 # run to run even with a seed. DESIGN §9.2: outputs keep only stable, logical names.
 _VOLATILE = (
     (re.compile(r"RequestID: [^,\s]+"), "RequestID: <id>"),
-    (re.compile(r"\b(i|fs|fsap|sg|vpc|subnet|eni|vol|ami|r|db|cluster)-[0-9a-zA-Z]{8,}\b"), r"\1-<id>"),
+    # Only the id formats Moto and Floci emit (hex for EC2/EFS, 20+ upper-case alphanumerics
+    # for RDS resource ids), not hyphenated logical names such as abt-db-primary01 (review m-05).
+    (re.compile(r"(?<![-\w])(i|fs|fsap|sg|vpc|subnet|eni|vol|ami|r)-[0-9a-f]{8,17}(?![-\w])"), r"\1-<id>"),
+    (re.compile(r"(?<![-\w])(db|cluster)-[A-Z0-9]{20,}(?![-\w])"), r"\1-<id>"),
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"), "<uuid>"),
 )
 
