@@ -92,3 +92,33 @@ def test_deploy_failures_are_scored_apart_from_check_failures():
     assert acc["excluded_deploy_failed"] == [failed]
     item = acc["items"]["3.3.1"]
     assert failed not in item["missed"] and item["VDR"]["value"] == 1.0
+
+
+ADMIN_DOC = {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}
+
+
+def _two_pages(key, second):
+    """Paginated answer (as AWS gives past MaxItems=100) whose first page is empty."""
+    return [{key: [], "IsTruncated": True, "Marker": "m"}, {key: second, "IsTruncated": False}]
+
+
+def test_2_13_reads_every_page_of_user_policies():
+    """Review IMPL-v0.2 m-02: a direct call sees only the first page."""
+    iam = Stub(pages={"list_users": [{"Users": [{"UserName": "u1"}]}],
+                      "list_user_policies": _two_pages("PolicyNames", ["inline-1"]),
+                      "list_attached_user_policies": [{"AttachedPolicies": []}]},
+               list_user_policies={"PolicyNames": [], "IsTruncated": True, "Marker": "m"},
+               list_attached_user_policies={"AttachedPolicies": [], "IsTruncated": False})
+    assert run_check("2.13", _ctx(iam=iam)).verdict == "fail"
+
+
+def test_2_14_reads_every_page_of_role_policies():
+    iam = Stub(pages={"list_users": [{"Users": []}], "list_groups": [{"Groups": []}],
+                      "list_roles": [{"Roles": [{"RoleName": "r1"}]}],
+                      "list_role_policies": _two_pages("PolicyNames", ["admin"]),
+                      "list_attached_role_policies": [{"AttachedPolicies": []}],
+                      "list_policies": [{"Policies": []}]},
+               list_role_policies={"PolicyNames": [], "IsTruncated": True, "Marker": "m"},
+               list_attached_role_policies={"AttachedPolicies": [], "IsTruncated": False},
+               get_role_policy={"PolicyDocument": ADMIN_DOC})
+    assert run_check("2.14", _ctx(iam=iam)).verdict == "fail"

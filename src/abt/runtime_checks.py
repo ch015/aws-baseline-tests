@@ -131,11 +131,12 @@ def check_2_13(ctx: Ctx) -> CheckResult:
         return CheckResult("na", "no IAM users", [o_att, o_inl])
     direct = []
     for name in users:
-        att = iam.list_attached_user_policies(UserName=name)
-        o_att.responded, o_att.value_present = True, o_att.value_present or "AttachedPolicies" in att
-        inl = iam.list_user_policies(UserName=name)
-        o_inl.responded, o_inl.value_present = True, o_inl.value_present or "PolicyNames" in inl
-        if att.get("AttachedPolicies") or inl.get("PolicyNames"):
+        # Every page (review IMPL-v0.2 m-02: AWS pages these lists at MaxItems=100).
+        att, att_seen = _paginate_seen(iam, "list_attached_user_policies", "AttachedPolicies", UserName=name)
+        o_att.responded, o_att.value_present = True, o_att.value_present or att_seen
+        inl, inl_seen = _paginate_seen(iam, "list_user_policies", "PolicyNames", UserName=name)
+        o_inl.responded, o_inl.value_present = True, o_inl.value_present or inl_seen
+        if att or inl:
             direct.append(name)
     if direct:
         return CheckResult("fail", f"direct policies on {', '.join(sorted(direct))}", [o_att, o_inl], direct)
@@ -160,11 +161,11 @@ def check_2_14(ctx: Ctx) -> CheckResult:
     for kind, op, key, name_key in kinds:
         for p in _paginate(iam, op, key):
             name = p[name_key]
-            names = getattr(iam, f"list_{kind}_policies")(**{name_key: name})["PolicyNames"]
+            names = _paginate(iam, f"list_{kind}_policies", "PolicyNames", **{name_key: name})
             for pn in names:
                 doc = getattr(iam, f"get_{kind}_policy")(**{name_key: name, "PolicyName": pn})
                 docs.append((f"{kind}/{name}/inline/{pn}", _doc(doc["PolicyDocument"])))
-            for ap in getattr(iam, f"list_attached_{kind}_policies")(**{name_key: name})["AttachedPolicies"]:
+            for ap in _paginate(iam, f"list_attached_{kind}_policies", "AttachedPolicies", **{name_key: name}):
                 attached.add(ap["PolicyArn"])
 
     listed, seen = _paginate_seen(iam, "list_policies", "Policies", OnlyAttached=True)
