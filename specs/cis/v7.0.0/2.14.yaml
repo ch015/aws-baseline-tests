@@ -14,7 +14,7 @@ prowler_checks:
 - iam_customer_attached_policy_no_administrative_privileges
 condition: 정책 문서나 ARN을 싣는 모든 IAM 경로(specs/provider/aws-6.74.0-iam-policy-carriers.json) 중 연결된 것에 Effect=Allow, Action에 "*", Resource에 "*"인 문장이 있거나 AWS 관리형 AdministratorAccess가 있으면 fail. 정책·연결이 있고 해당 문장이
   없으면 pass. IAM 정책 경로가 없으면 na. 연결되지 않은 고객 관리형 정책은 판정에서 뺀다.
-partial: NotAction·조건부 허용 같은 변형은 v0.1 정책이 보지 않는다
+partial: 'NotAction 형태는 보지 않는다. Condition은 보지 않으므로 Condition이 붙은 Allow */*(예: AWS 관리형 AWSMcpServiceActionsFullAccess)도 full admin으로 센다. 정적·런타임이 같다'
 numeric_condition: false
 iac_watch:
 - type: aws_iam_policy
