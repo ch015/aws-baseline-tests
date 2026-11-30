@@ -274,17 +274,31 @@ class FlociDocker(Backend):
         self.name = f"{CONTAINER_PREFIX}floci-{uuid.uuid4().hex[:10]}"
         # reset() replaces the container, so keep one host port for the whole run: the
         # egress gate and the clients keep pointing at the same endpoint.
-        if self.host_port is None:
-            self.host_port = _free_loopback_port()
-        args = docker_run_args(self.image_ref, self.name, self.lock["container_port"])
-        args[args.index("--publish") + 1] = f"127.0.0.1:{self.host_port}:{self.lock['container_port']}"
-        # The image entrypoint starts as root only to chroot to uid 1001 and to join the
-        # Docker socket's group. abt never mounts the socket and drops every capability,
-        # so start directly as the image's unprivileged user instead.
-        extra = ["--tmpfs", "/app/data:rw,size=256m,mode=1777", "--user", "1001:0"]
-        at = args.index(self.image_ref)
-        args[at:at] = extra
-        self._docker(*args)
+        first = self.host_port is None
+        for attempt in range(10):
+            if self.host_port is None:
+                self.host_port = _free_loopback_port()
+            args = docker_run_args(self.image_ref, self.name, self.lock["container_port"])
+            args[args.index("--publish") + 1] = f"127.0.0.1:{self.host_port}:{self.lock['container_port']}"
+            # The image entrypoint starts as root only to chroot to uid 1001 and to join the
+            # Docker socket's group. abt never mounts the socket and drops every capability,
+            # so start directly as the image's unprivileged user instead.
+            extra = ["--tmpfs", "/app/data:rw,size=256m,mode=1777", "--user", "1001:0"]
+            at = args.index(self.image_ref)
+            args[at:at] = extra
+            try:
+                self._docker(*args)
+                break
+            except RuntimeError as exc:
+                if "address already in use" not in str(exc) or attempt == 9:
+                    raise
+                # Port race: on the first start take another free port; on reset wait for
+                # the old container's port to be released (the gate points at it).
+                subprocess.run([docker_cli(), "rm", "--force", self.name], env=_docker_env(),
+                               capture_output=True, text=True, timeout=120)
+                if first:
+                    self.host_port = None
+                time.sleep(0.5 * (attempt + 1))
         try:
             mapping = self._docker("port", self.name, f"{self.lock['container_port']}/tcp").split()[0]
             host, _, port = mapping.rpartition(":")

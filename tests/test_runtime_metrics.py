@@ -153,3 +153,30 @@ def test_a_backend_that_does_not_start_is_recorded_not_fatal(tmp_path):
     assert len(out["verdicts"]) == 6 and {r["verdict"] for r in out["verdicts"]} == {"error"}
     assert all(not d["ok"] for d in out["deploy"].values())
     assert out["start_errors"] == ["backend did not start: RuntimeError: daemon not answering"]
+
+
+def test_floci_start_retries_a_port_race(monkeypatch):
+    from abt import backends
+
+    calls = []
+
+    def fake_docker(self, *args, timeout=600.0):
+        calls.append(args)
+        if args[0] == "run" and sum(1 for c in calls if c[0] == "run") == 1:
+            raise RuntimeError("docker run failed: ... failed to bind host port 127.0.0.1:1/tcp: address already in use")
+        if args[0] == "port":
+            return f"127.0.0.1:{self.host_port}\n"
+        return ""
+
+    monkeypatch.setattr(backends.FlociDocker, "_docker", fake_docker)
+    monkeypatch.setattr(backends.FlociDocker, "_http_ready", lambda self, timeout: None)
+    monkeypatch.setattr(backends, "docker_cli", lambda: "true")
+    monkeypatch.setattr(backends.subprocess, "run", lambda *a, **k: type("P", (), {"returncode": 0})())
+    monkeypatch.setattr(backends.time, "sleep", lambda s: None)
+    ports = iter([40001, 40002])
+    monkeypatch.setattr(backends, "_free_loopback_port", lambda: next(ports))
+    b = backends.FlociDocker()
+    b.start()
+    runs = [c for c in calls if c[0] == "run"]
+    assert len(runs) == 2 and b.endpoint == "http://127.0.0.1:40002"
+    assert "127.0.0.1:40002:4566" in runs[1]
