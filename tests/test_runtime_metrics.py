@@ -180,3 +180,16 @@ def test_floci_start_retries_a_port_race(monkeypatch):
     runs = [c for c in calls if c[0] == "run"]
     assert len(runs) == 2 and b.endpoint == "http://127.0.0.1:40002"
     assert "127.0.0.1:40002:4566" in runs[1]
+
+
+def test_emulator_generated_ids_are_removed_from_compared_outputs():
+    from abt.runtime import stable_text
+
+    a = stable_text("no instance profile on i-3add55e0fd4396ece; RequestID: OCRRqPKsk5R5HE9b, x")
+    b = stable_text("no instance profile on i-bdb3835fbf59b052d; RequestID: E9baK6kVrLHHipH7, x")
+    assert a == b == "no instance profile on i-<id>; RequestID: <id>, x"
+    assert stable_text("unencrypted: fs-2ffbba04") == "unencrypted: fs-<id>"
+    assert stable_text("RequestID: 6f1dc530-35c8-4b18-aa2d-988d7bc825eb, api") == "RequestID: <id>, api"
+    # logical names written by the fixtures stay as they are
+    assert stable_text("direct policies on abt-alice; bucket abt-fixture-data") == \
+        "direct policies on abt-alice; bucket abt-fixture-data"

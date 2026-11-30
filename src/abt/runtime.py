@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import re
 import time
 from collections import Counter
 from pathlib import Path
@@ -34,6 +35,20 @@ from .scoring import ratio, score_all
 from .tools import find_tool, sha256_file
 
 RUNTIME_OUTPUTS = ("verdicts.jsonl", "scores.json", "deviations.json", "report.md")
+
+# Emulator-generated identifiers (request ids, instance/file-system ids, UUIDs) change from
+# run to run even with a seed. DESIGN §9.2: outputs keep only stable, logical names.
+_VOLATILE = (
+    (re.compile(r"RequestID: [^,\s]+"), "RequestID: <id>"),
+    (re.compile(r"\b(i|fs|fsap|sg|vpc|subnet|eni|vol|ami|r|db|cluster)-[0-9a-zA-Z]{8,}\b"), r"\1-<id>"),
+    (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"), "<uuid>"),
+)
+
+
+def stable_text(text: str) -> str:
+    for pattern, repl in _VOLATILE:
+        text = pattern.sub(repl, text)
+    return text
 DECIDED = ("pass", "fail")
 
 
@@ -226,13 +241,15 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 res = apply_fixture(f, tofu, backend.endpoint, gate.url, timeout=apply_timeout,
                                     workroot=WORK_DIR / "apply" / backend.id)
                 t_check = time.monotonic()
-                deploy[f.id] = {"ok": res.ok, "error": res.error}
+                error = stable_text(res.error) if res.error else None
+                deploy[f.id] = {"ok": res.ok, "error": error}
                 ctx = Ctx(factory)
                 for q in items:
                     cr = run_check(q, ctx) if res.ok else None
                     rec = record(f.id, q, tool, cr.verdict if cr else "error",
-                                 cr.resources if cr else (), backend=backend.id)
-                    rec["_reason"] = cr.reason if cr else f"deploy failed: {res.error}"
+                                 sorted({stable_text(x) for x in cr.resources}) if cr else (),
+                                 backend=backend.id)
+                    rec["_reason"] = stable_text(cr.reason) if cr else f"deploy failed: {error}"
                     verdicts.append(rec)
                     if cr:
                         observations[(f.id, q)] = [o.__dict__ for o in cr.observations]

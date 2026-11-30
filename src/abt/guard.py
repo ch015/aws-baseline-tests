@@ -163,8 +163,9 @@ def client(service: str, endpoint: str, *, proxy: str, region: str = "us-east-1"
     session = boto3.session.Session(
         aws_access_key_id=EMULATOR_ACCESS_KEY, aws_secret_access_key=EMULATOR_SECRET_KEY,
         aws_session_token=None, region_name=region, botocore_session=_bare_botocore_session())
-    cfg = Config(proxies={"http": proxy, "https": proxy}, retries={"max_attempts": 2, "mode": "standard"},
-                 connect_timeout=5, read_timeout=60,
+    # Generous read timeout and retries: under load Floci's IAM listing can take minutes.
+    cfg = Config(proxies={"http": proxy, "https": proxy}, retries={"max_attempts": 4, "mode": "standard"},
+                 connect_timeout=5, read_timeout=180,
                  s3={"addressing_style": "path"} if service in ("s3", "s3control") else None)
     c = session.client(service, endpoint_url=endpoint, config=cfg)
     c.meta.events.register_last("before-send", refusal_hook(via_gate=True))
