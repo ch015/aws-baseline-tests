@@ -1,0 +1,28 @@
+# v0.2 runtime, Docker backends, one container at a time (shared Docker VM).
+# With one worker Floci needs about 48 s per fixture, so all 52 fixtures would pass the
+# 30 minute cap. This sample keeps every non-RDS fixture and 5 of 12 RDS fixtures
+# (RDS applies take about 85 s). Run one backend per invocation:
+#   uv run abt runtime run experiments/v0.2-runtime-docker-sample.yaml --backend B-moto-docker
+#   uv run abt runtime run experiments/v0.2-runtime-docker-sample.yaml --backend C-floci-docker
+name: v0.2-runtime-docker-sample
+cis_version: 7.0.0
+seed: 20261129
+bootstrap_resamples: 10000
+backends:
+  - B-moto-docker
+  - C-floci-docker
+fixtures:
+  - iam_password/
+  - s3/
+  - efs/
+  - ec2_instance/
+  - iam_principals/
+  - rds/baseline
+  - rds/m-enc-false
+  - rds/m-minor-false
+  - rds/m-public-true
+  - rds/m-public-aurora-default-subnet
+apply_timeout_seconds: 600
+workers_per_backend: 1
+time_cap_seconds: 1800
+planned_fixture_count: 350
