@@ -1,0 +1,32 @@
+# Emulator runtime (v0.2): manual only. It downloads OpenTofu, the AWS provider and the
+# Moto image (all hash- or digest-checked), then applies every fixture to loopback Moto.
+# No secrets, no AWS account: the egress gate refuses any request that is not for the
+# local emulator. Heavy (about 10-20 min), so it never runs on push.
+name: runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Install and fetch pinned tools
+        run: |
+          uv sync --frozen
+          uv run abt tools fetch --with-tofu
+          uv run abt runtime prepare --with-docker
+      - name: Runtime tests (tofu, docker)
+        run: uv run pytest -m "tofu or docker"
+      - name: Runtime experiment
+        run: uv run abt runtime run experiments/v0.2-runtime.yaml
