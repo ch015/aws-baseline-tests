@@ -177,10 +177,12 @@ def _docker_env() -> dict[str, str]:
     return env
 
 
-def image_identity(image_ref: str) -> dict:
-    """The local image that `docker run image_ref` starts: its config digest (differs per
-    platform) and platform, plus the Docker Engine version. Part of the run identity
-    (review IMPL-v0.2 m-07). Never raises: a missing image or daemon is recorded."""
+def image_identity(image_ref: str, platform_digests: dict[str, str]) -> dict:
+    """Which image `docker run image_ref` starts here: the platform Docker picks, the pinned
+    manifest digest for that platform (emulators.lock.json), the local image id and the
+    Docker Engine version. Part of the run identity (review IMPL-v0.2 m-07). With the
+    containerd image store the local id is the index digest, so the platform digest comes
+    from the lock. Never raises: a missing image or daemon is recorded as null."""
     out: dict = {}
     try:
         proc = subprocess.run([docker_cli(), "image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}",
@@ -194,6 +196,7 @@ def image_identity(image_ref: str) -> dict:
         out["docker_server_version"] = ver.stdout.strip() if ver.returncode == 0 else None
     except (subprocess.SubprocessError, OSError, RuntimeError):
         out = {"image_id": None, "platform": None, "docker_server_version": None}
+    out["platform_digest"] = platform_digests.get(out["platform"]) if out["platform"] else None
     return out
 
 
@@ -230,7 +233,7 @@ class MotoDocker(Backend):
 
     def info(self) -> dict:
         if self._identity is None:
-            self._identity = image_identity(self.image_ref)
+            self._identity = image_identity(self.image_ref, self.lock.get("platform_digests", {}))
         return {**super().info(), "kind": "docker", "version": self.lock["version"],
                 "image": self.image_ref, "env": MOTO_ENV, **self._identity}
 
@@ -289,7 +292,7 @@ class FlociDocker(Backend):
 
     def info(self) -> dict:
         if self._identity is None:
-            self._identity = image_identity(self.image_ref)
+            self._identity = image_identity(self.image_ref, self.lock.get("platform_digests", {}))
         return {**super().info(), "kind": "docker", "version": self.lock["version"], "image": self.image_ref,
                 **self._identity}
 

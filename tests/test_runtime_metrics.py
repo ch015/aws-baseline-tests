@@ -297,3 +297,4 @@ def test_docker_backend_identity_names_the_platform_image_and_engine(monkeypatch
     assert info["image_id"] == "sha256:" + "a" * 64
     assert info["platform"] == "linux/arm64"
     assert info["docker_server_version"] == "29.9.2"
+    assert info["platform_digest"] == backends.load_emulators_lock()[info["id"]]["platform_digests"]["linux/arm64"]

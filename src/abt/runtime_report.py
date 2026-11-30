@@ -22,8 +22,8 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
         "- backends: " + "; ".join(
             f"{b} (lineage {i['lineage']}, {i.get('kind')} {i.get('version')}"
             + (f", {i['image']}" if i.get("image") else "")
-            + (f", ran {i['platform']} image {i['image_id']}, Docker Engine {i.get('docker_server_version')}"
-               if i.get("image_id") else "") + ")" for b, i in rt["backends"].items()),
+            + (f", ran {i['platform']} {i.get('platform_digest')}, Docker Engine {i.get('docker_server_version')}"
+               if i.get("platform") else "") + ")" for b, i in rt["backends"].items()),
         "- every backend is an emulator on loopback. Agreement here is **agreement between emulators and "
         "with the reviewed expectations**, not agreement with AWS (DESIGN §6.3).",
         "",
