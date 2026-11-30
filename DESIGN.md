@@ -710,7 +710,7 @@ aws-baseline-tests/
 ### 9.4 CI
 
 - CI는 무계정 백엔드 A·B(그리고 v0.2 이후 C)만 쓴다. 토큰이 필요한 백엔드 D는 CI 기본 경로에 넣지 않는다.
-- v0.2 구현: push마다 도는 `ci.yml`의 테스트에는 Moto(in-process 서버)를 쓰는 런타임 검사·가드 테스트가 들어간다(OpenTofu·Docker가 필요한 테스트는 건너뜀). 전체 런타임 실험은 무거워서 수동 실행 `runtime.yml`(`workflow_dispatch`)에만 두었다. 이 수동 job은 **아직 한 번도 돌지 않았다.**
+- v0.2 구현: push마다 도는 `ci.yml`의 테스트에는 Moto(in-process 서버)를 쓰는 런타임 검사·가드 테스트가 들어간다(OpenTofu·Docker가 필요한 테스트는 건너뜀). 전체 런타임 실험은 무거워서 수동 실행 `runtime.yml`(`workflow_dispatch`)에만 두었다. 이 job은 `B-moto-pypi`로 같은 커밋을 두 번 실행하고 비교 대상 4개 파일을 `cmp`로 비교한다(구현 리뷰 m-08). 단계마다 30분 제한을 둔다. Docker 백엔드는 시간 때문에 넣지 않았다. 이 수동 job은 **GitHub에서 아직 한 번도 돌지 않았다.**
 - 같은 커밋에서 두 번 실행해 판정 벡터가 같은지 검사한다(§6.5).
 - `releases/`로 승격하기 전에 CIS 문구 검사(§3.4-2)를 돌린다.
 

@@ -1,7 +1,10 @@
 # Emulator runtime (v0.2): manual only. It downloads OpenTofu, the AWS provider and the
-# Moto image (all hash- or digest-checked), then applies every fixture to loopback Moto.
+# Moto and Floci images (all hash- or digest-checked), runs the runtime tests, then applies
+# every fixture to loopback Moto (PyPI form) twice and compares the outputs (DESIGN §9.4).
 # No secrets, no AWS account: the egress gate refuses any request that is not for the
-# local emulator. Heavy (about 10-20 min), so it never runs on push.
+# local emulator. Never runs on push. The Floci and Moto Docker backends are left out: on
+# the development machine the three-backend run took 21 min, too close to a 30 min step.
+# This job has not been run yet (README).
 name: runtime
 
 on:
@@ -13,7 +16,7 @@ permissions:
 jobs:
   runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,11 +25,26 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install and fetch pinned tools
+        timeout-minutes: 15
         run: |
           uv sync --frozen
           uv run abt tools fetch --with-tofu
           uv run abt runtime prepare --with-docker
       - name: Runtime tests (tofu, docker)
+        timeout-minutes: 15
         run: uv run pytest -m "tofu or docker"
-      - name: Runtime experiment
-        run: uv run abt runtime run experiments/v0.2-runtime.yaml
+      - name: Runtime experiment, first run (Moto PyPI)
+        timeout-minutes: 30
+        run: |
+          uv run abt runtime run experiments/v0.2-runtime.yaml --backend B-moto-pypi
+          mv results results-first
+      - name: Runtime experiment, second run and determinism check
+        timeout-minutes: 30
+        run: |
+          uv run abt runtime run experiments/v0.2-runtime.yaml --backend B-moto-pypi
+          first=$(ls -d results-first/v0.2-runtime-*)
+          second=results/$(basename "$first")
+          for f in verdicts.jsonl scores.json deviations.json report.md; do
+            cmp "$first/$f" "$second/$f"
+          done
+          echo "same run_id and byte-identical outputs: $(basename "$first")"
