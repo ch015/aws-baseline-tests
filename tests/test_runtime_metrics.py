@@ -275,3 +275,25 @@ def test_logical_names_with_id_like_prefixes_are_kept(name):
     ("db-CB2D03793EFD459BBB755ED6", "db-<id>"), ("cluster-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "cluster-<id>")])
 def test_emulator_id_formats_are_masked(raw, masked):
     assert stable_text(f"no instance profile on {raw}") == f"no instance profile on {masked}"
+
+
+@pytest.mark.parametrize("cls_name", ["MotoDocker", "FlociDocker"])
+def test_docker_backend_identity_names_the_platform_image_and_engine(monkeypatch, cls_name):
+    """Review IMPL-v0.2 m-07: the index digest alone does not say which platform image ran."""
+    import subprocess as sp
+
+    from abt import backends
+
+    def fake(cmd, **_k):
+        if cmd[1:3] == ["image", "inspect"]:
+            return sp.CompletedProcess(cmd, 0, "sha256:" + "a" * 64 + " linux/arm64\n", "")
+        if cmd[1] == "version":
+            return sp.CompletedProcess(cmd, 0, "29.9.2\n", "")
+        raise AssertionError(cmd)
+
+    monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(backends.subprocess, "run", fake)
+    info = getattr(backends, cls_name)().info()
+    assert info["image_id"] == "sha256:" + "a" * 64
+    assert info["platform"] == "linux/arm64"
+    assert info["docker_server_version"] == "29.9.2"

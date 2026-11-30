@@ -177,6 +177,26 @@ def _docker_env() -> dict[str, str]:
     return env
 
 
+def image_identity(image_ref: str) -> dict:
+    """The local image that `docker run image_ref` starts: its config digest (differs per
+    platform) and platform, plus the Docker Engine version. Part of the run identity
+    (review IMPL-v0.2 m-07). Never raises: a missing image or daemon is recorded."""
+    out: dict = {}
+    try:
+        proc = subprocess.run([docker_cli(), "image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}",
+                               image_ref], env=_docker_env(), capture_output=True, text=True, timeout=180)
+        if proc.returncode == 0 and len(proc.stdout.split()) == 2:
+            out["image_id"], out["platform"] = proc.stdout.split()
+        else:
+            out["image_id"] = out["platform"] = None
+        ver = subprocess.run([docker_cli(), "version", "--format", "{{.Server.Version}}"], env=_docker_env(),
+                             capture_output=True, text=True, timeout=60)
+        out["docker_server_version"] = ver.stdout.strip() if ver.returncode == 0 else None
+    except (subprocess.SubprocessError, OSError, RuntimeError):
+        out = {"image_id": None, "platform": None, "docker_server_version": None}
+    return out
+
+
 def docker_run_args(image_ref: str, name: str, container_port: int,
                     env: dict[str, str] | None = None) -> list[str]:
     """`docker run` arguments for an emulator container. Tested for the safety rules."""
@@ -202,14 +222,17 @@ class MotoDocker(Backend):
 
     def __init__(self):
         self.cleanup_failed = []
+        self._identity: dict | None = None
         self.lock = load_emulators_lock()[self.id]
         self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
         self.name = f"{CONTAINER_PREFIX}moto-{uuid.uuid4().hex[:10]}"
         self.started = False
 
     def info(self) -> dict:
+        if self._identity is None:
+            self._identity = image_identity(self.image_ref)
         return {**super().info(), "kind": "docker", "version": self.lock["version"],
-                "image": self.image_ref, "env": MOTO_ENV}
+                "image": self.image_ref, "env": MOTO_ENV, **self._identity}
 
     def _docker(self, *args: str, timeout: float = 600.0) -> str:
         proc = subprocess.run([docker_cli(), *args], env=_docker_env(), capture_output=True,
@@ -258,13 +281,17 @@ class FlociDocker(Backend):
 
     def __init__(self):
         self.cleanup_failed = []
+        self._identity: dict | None = None
         self.lock = load_emulators_lock()[self.id]
         self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
         self.name: str | None = None
         self.host_port: int | None = None
 
     def info(self) -> dict:
-        return {**super().info(), "kind": "docker", "version": self.lock["version"], "image": self.image_ref}
+        if self._identity is None:
+            self._identity = image_identity(self.image_ref)
+        return {**super().info(), "kind": "docker", "version": self.lock["version"], "image": self.image_ref,
+                **self._identity}
 
     def _docker(self, *args: str, timeout: float = 600.0) -> str:
         proc = subprocess.run([docker_cli(), *args], env=_docker_env(), capture_output=True,
