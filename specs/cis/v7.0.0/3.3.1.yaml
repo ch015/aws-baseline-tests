@@ -30,4 +30,4 @@ impl_lineage:
 rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazon.com/efs/latest/ug/API_FileSystemDescription.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

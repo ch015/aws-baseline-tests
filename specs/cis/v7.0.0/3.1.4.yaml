@@ -57,5 +57,5 @@ impl_lineage:
 rationale_for_class: 버킷 수준은 S-state, 계정 수준은 S-decl. https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetPublicAccessBlock.html
 implemented:
   static: true
-  runtime: false
+  runtime: true
 notes: 버킷 수준은 S-state, 계정 수준은 S-decl

@@ -33,4 +33,4 @@ impl_lineage:
 rationale_for_class: 버킷 정책은 리소스 수준 속성 → S-state. https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketPolicy.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

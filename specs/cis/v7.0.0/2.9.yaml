@@ -28,4 +28,4 @@ impl_lineage:
 rationale_for_class: 2.8과 같음. https://docs.aws.amazon.com/IAM/latest/APIReference/API_PasswordPolicy.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

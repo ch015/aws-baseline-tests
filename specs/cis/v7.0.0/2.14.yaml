@@ -65,4 +65,4 @@ impl_lineage:
 rationale_for_class: IaC 밖 연결 가능 → S-decl. https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetPolicyVersion.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

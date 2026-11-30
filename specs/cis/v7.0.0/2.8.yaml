@@ -28,4 +28,4 @@ impl_lineage:
 rationale_for_class: 계정 수준 싱글턴 설정이라 IaC 밖에서 바뀔 수 있음 → S-decl. IAM GetAccountPasswordPolicy로 런타임 판정 가능 → E(v0.2). https://docs.aws.amazon.com/IAM/latest/APIReference/API_GetAccountPasswordPolicy.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

@@ -30,4 +30,4 @@ impl_lineage:
 rationale_for_class: 새로 만드는 인스턴스의 리소스 속성 → S-state. https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_IamInstanceProfile.html
 implemented:
   static: true
-  runtime: false
+  runtime: true

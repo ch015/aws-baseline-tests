@@ -42,4 +42,4 @@ impl_lineage:
 rationale_for_class: IaC 밖에서 사용자 정책을 붙일 수 있어 plan은 선언 의도만 봄 → S-decl. https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedUserPolicies.html
 implemented:
   static: true
-  runtime: false
+  runtime: true
