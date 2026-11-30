@@ -862,7 +862,7 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 | Q_{v,b}와 배포 조건부 정확도 | 완료(구현 리뷰 M-02 이후) | 처음 구현은 모든 백엔드에 11개 항목을 그대로 써서 §6.2와 달랐다. 이제 런타임 도구마다 AttributeSupport=1인 항목으로 한정한다(`scores.json`의 `runtime.Q_v_b`). apply 실패를 뺀 정확도는 `runtime.accuracy_deployed`에 따로 둔다 |
 | 계보별 일치율과 κ | 완료 | Static–Runtime agreement, 백엔드 쌍 agreement와 κ, comparable rate. 쌍을 계보로 shared/independent로 나눈다. **E_strict/E_lenient 항목 판정은 미구현** |
 | 편차 카탈로그 | 완료 | `deviations.json`. 사람 판정 양식(`abt runtime adjudication-form`)과 절차(`docs/adjudication.md`)는 만들었고 **판정은 하지 않았다** |
-| 실행 시간 실측표 | 완료 | `timing.md`. 병렬 작업자(백엔드별 독립 인스턴스)와 백엔드 동시 실행을 넣었다. 30분 상한(`time_cap_seconds`) |
+| 실행 시간 실측표 | 완료 | `timing.md`. 병렬 작업자(백엔드별 독립 인스턴스)와 백엔드 동시 실행을 넣었다. 30분 상한(`time_cap_seconds`). 상한에 걸리면 끝난 fixture는 남기고 나머지는 `error`(`not run: time cap reached`)로 기록한 뒤 실행을 **미완(incomplete)**으로 표시한다(종료 코드 2). apply 제한 시간은 남은 시간을 넘지 않는다(구현 리뷰 m-06) |
 | 안전 설정 | 완료 | §11-7 |
 | 소스 빌드 이미지 재현 여부 | **미구현** | 백엔드 A가 없음 |
 
@@ -882,7 +882,7 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 - 백엔드 쌍: Moto 두 형태는 1.00(166/166, 공유 구현이라 근거 아님). Moto 대 Floci(독립)는 0.96(159/166), κ 0.90.
 - Moto의 apply 실패 5건(RDS 인스턴스 2개 이상)은 Moto가 모든 DB 인스턴스에 같은 `DbiResourceId`를 주기 때문이다(`moto/rds/models.py`의 상수, 5.2.6). Floci에서는 apply된다.
 - 결정성(§6.5): `B-moto-pypi` 52개 fixture를 같은 커밋(`433c290`)으로 저장소와 새 clone에서 실행했을 때 run_id와 비교 대상 4개 파일이 바이트 단위로 같았다. 세 백엔드 실행(커밋 `918f2fe`)의 저장소 대 clone 비교에서는 판정 2,288건 중 2,286건이 같았다. 다른 2건은 부하 중 Floci의 읽기 제한 시간 초과(`error`)였다. 파일은 에뮬레이터가 만든 ID가 섞여 달랐고, 이를 `367614e`에서 고쳤다. 고친 뒤 컨테이너를 하나씩 띄워 백엔드별로 다시 확인했다. `B-moto-pypi` 전체 52개(`253bc40`), `B-moto-docker` 표본 43개, `C-floci-docker` 표본 27개(`5813afb`)에서 저장소와 새 clone의 4개 파일이 바이트 단위로 같았다. **세 백엔드 동시 전체 실행의 결정성은 다시 확인하지 않았다** ⚠️. Floci는 작업자 1개로 fixture당 약 51초여서 43개 표본이 30분 상한에 걸렸고(두 번, 35개에서 중단), Floci 전용 27개 표본을 두었다. 이 표본의 Static–Runtime 일치는 0.88(38/43), κ 0.75이며 불일치 5건은 전체 실행에서 본 Floci 편차(2.14, 3.1.4, 3.2.3)와 같은 종류다. 작은 표본은 테스트가 매번 확인한다(`tests/test_runtime_e2e.py`).
-- 운영 위험: 개발 기기의 Docker VM(다른 작업과 공유)이 두 번 30분 안팎 응답하지 않았다. 백엔드 기동 실패와 컨테이너 삭제 실패는 실행을 멈추지 않고 결과에 기록하도록 고쳤다.
+- 운영 위험: 개발 기기의 Docker VM(다른 작업과 공유)이 두 번 30분 안팎 응답하지 않았다. 백엔드 기동 실패와 컨테이너 삭제 실패는 실행을 멈추지 않고 결과에 기록한다. 처음에는 실행 도중의 reset(Floci 컨테이너 교체) 실패가 실행 전체를 멈췄다(구현 리뷰 M-03). 이제 그 fixture는 `fixture aborted`, 같은 작업자의 남은 fixture는 `not run`으로 기록하고 그 작업자만 멈춘다. 다른 작업자와 백엔드는 계속 돈다. 이런 실행은 미완으로 표시된다.
 - 실행 시간 추정(§7.4): 350개 fixture면 직렬로 Moto 약 3시간, Floci 약 4.7시간. 작업자 4개면 Moto 약 0.7시간. §7.4의 9~18시간 추정보다 짧다. RDS apply가 fixture당 약 85초로 가장 느리다(provider 대기 시간).
 - v0.1의 EFS `encrypted` 생략 건은 Moto와 Floci 모두 암호화하지 않은 파일 시스템을 만든다. provider가 값을 보내지 않으므로 두 에뮬레이터의 기본값일 뿐 AWS 근거가 아니다.
 

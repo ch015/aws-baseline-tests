@@ -86,6 +86,14 @@ def _cmd_runtime_run(args: argparse.Namespace) -> int:
     print((outdir / "report.md").read_text())
     print((outdir / "timing.md").read_text())
     print(f"results: {outdir}")
+    import json
+
+    incomplete = json.loads((outdir / "scores.json").read_text()).get("runtime", {}).get("incomplete", {})
+    if incomplete:
+        n = sum(len(v) for v in incomplete.values())
+        print(f"abt runtime run: incomplete: {n} fixture run(s) did not finish "
+              f"({', '.join(sorted(incomplete))}); see report.md", file=sys.stderr)
+        return 2
     return 0
 
 

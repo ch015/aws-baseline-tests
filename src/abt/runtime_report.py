@@ -25,6 +25,9 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
         "- every backend is an emulator on loopback. Agreement here is **agreement between emulators and "
         "with the reviewed expectations**, not agreement with AWS (DESIGN §6.3).",
         "",
+        *([f"- **INCOMPLETE RUN**: {b}: {len(v)} fixture(s) did not finish ("
+           + "; ".join(sorted({x['reason'] for x in v}))[:300] + "). Their verdicts are `error`; "
+           "do not compare these numbers with a complete run." for b, v in rt.get("incomplete", {}).items()]),
         *([f"- **backend did not start**: {b}: {'; '.join(e)}" for b, e in rt.get("backend_start_errors", {}).items()]),
         *([f"- **containers not removed** (daemon did not answer; remove by hand): "
              f"{', '.join(rt['containers_not_removed'])}"] if rt.get("containers_not_removed") else []),

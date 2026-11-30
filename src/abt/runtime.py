@@ -242,22 +242,49 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 verdicts.append(rec)
         return {"verdicts": verdicts, "observations": {}, "timing": [], "deploy": deploy,
                 "startup_s": time.monotonic() - t0, "egress_refused": [], "egress_forwarded_by_gate": 0,
-                "info": backend.info(), "start_error": reason}
+                "info": backend.info(), "start_error": reason,
+                "incomplete": [{"fixture_id": f.id, "reason": reason} for f in fixtures]}
     startup = time.monotonic() - t0
+    incomplete: list[dict] = []
+
+    def not_run(rest, reason: str) -> None:
+        for f in rest:
+            deploy[f.id] = {"ok": False, "error": reason}
+            incomplete.append({"fixture_id": f.id, "reason": reason})
+            for q in items:
+                rec = record(f.id, q, tool, "error", backend=backend.id)
+                rec["_reason"] = reason
+                verdicts.append(rec)
+
     try:
         with EgressGate(backend.endpoint) as gate:
             def factory(svc):
                 return guard.client(svc, backend.endpoint, proxy=gate.url)
 
-            for f in fixtures:
-                if time.monotonic() > deadline:
-                    raise TimeoutError(f"time cap reached before {f.id} on {backend.id}")
+            for i, f in enumerate(fixtures):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    # Review IMPL-v0.2 m-06: keep what finished, mark the rest.
+                    not_run(fixtures[i:], "not run: time cap reached")
+                    log(f"  {backend.id}: time cap reached before {f.id}; {len(fixtures) - i} fixture(s) not run")
+                    break
                 t_reset = time.monotonic()
-                backend.reset()
-                backend.seed(seed)
-                t_apply = time.monotonic()
-                res = apply_fixture(f, tofu, backend.endpoint, gate.url, timeout=apply_timeout,
-                                    workroot=WORK_DIR / "apply" / backend.id)
+                try:
+                    backend.reset()
+                    backend.seed(seed)
+                    t_apply = time.monotonic()
+                    res = apply_fixture(f, tofu, backend.endpoint, gate.url,
+                                        timeout=max(1.0, min(apply_timeout, deadline - t_apply)),
+                                        workroot=WORK_DIR / "apply" / backend.id)
+                except guard.GuardError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - review IMPL-v0.2 M-03: recorded, not fatal
+                    reason = (f"fixture aborted: {exc.__class__.__name__}: "
+                              f"{stable_text(' '.join(str(exc).split()))[:300]}")
+                    log(f"  {backend.id} {f.id}: {reason}; this worker stops")
+                    not_run([f], reason)
+                    not_run(fixtures[i + 1:], f"not run: backend failed earlier on {f.id}")
+                    break
                 t_check = time.monotonic()
                 error = stable_text(res.error) if res.error else None
                 deploy[f.id] = {"ok": res.ok, "error": error}
@@ -282,7 +309,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
         backend.stop()
     return {"verdicts": verdicts, "observations": observations, "timing": timing, "deploy": deploy,
             "startup_s": startup, "egress_refused": refused, "egress_forwarded_by_gate": forwarded,
-            "info": backend.info()}
+            "info": backend.info(), "incomplete": incomplete}
 
 
 def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed: int, apply_timeout: float,
@@ -304,7 +331,8 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
         parts = [fut.result() for fut in futures]
     wall = time.monotonic() - t0
     merged = {"tool": runtime_tool(backend_id), "verdicts": [], "observations": {}, "timing": [], "deploy": {},
-              "egress_refused": [], "egress_forwarded_by_gate": 0, "info": parts[0]["info"]}
+              "egress_refused": [], "egress_forwarded_by_gate": 0, "info": parts[0]["info"],
+              "incomplete": []}
     for part in parts:
         merged["verdicts"] += part["verdicts"]
         merged["observations"].update(part["observations"])
@@ -312,6 +340,8 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
         merged["deploy"].update(part["deploy"])
         merged["egress_refused"] += part["egress_refused"]
         merged["egress_forwarded_by_gate"] += part["egress_forwarded_by_gate"]
+        merged["incomplete"] += part.get("incomplete", [])
+    merged["incomplete"].sort(key=lambda r: r["fixture_id"])
     merged["timing"].sort(key=lambda r: r["fixture_id"])
     merged["start_errors"] = sorted({p["start_error"] for p in parts if p.get("start_error")})
     merged["startup_s"] = round(max(p["startup_s"] for p in parts), 3)
@@ -419,6 +449,9 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
             for bid, r in per_backend.items()},
         "backends": binfo,
         "backend_start_errors": {bid: r["start_errors"] for bid, r in per_backend.items() if r.get("start_errors")},
+        # Fixtures that did not run to the end (time cap, reset or apply crash). Non-empty means
+        # the run is incomplete: results are kept, the CLI exits 2 and the report says so.
+        "incomplete": {bid: r["incomplete"] for bid, r in per_backend.items() if r["incomplete"]},
         "deploy_success": {bid: {**ratio(sum(1 for d in r["deploy"].values() if d["ok"]), len(r["deploy"])),
                                  "failed": {fid: d["error"] for fid, d in sorted(r["deploy"].items()) if not d["ok"]}}
                            for bid, r in per_backend.items()},
