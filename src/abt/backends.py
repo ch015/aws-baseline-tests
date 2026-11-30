@@ -222,7 +222,95 @@ class MotoDocker(Backend):
             self.started = False
 
 
-BACKENDS = {"B-moto-pypi": MotoPypi, "B-moto-docker": MotoDocker}
+class FlociDocker(Backend):
+    """Backend C: Floci, a separate Java code base (no Moto or LocalStack code).
+
+    Floci has no reset or seed API, so `reset()` replaces the container with a fresh one
+    (state is in memory; /app/data is a tmpfs). Same container rules as B-moto-docker.
+    """
+
+    id = "C-floci-docker"
+    lineage = "floci"
+
+    def __init__(self):
+        self.lock = load_emulators_lock()[self.id]
+        self.image_ref = f"{self.lock['image']}@{self.lock['index_digest']}"
+        self.name: str | None = None
+        self.host_port: int | None = None
+
+    def info(self) -> dict:
+        return {**super().info(), "kind": "docker", "version": self.lock["version"], "image": self.image_ref}
+
+    def _docker(self, *args: str, timeout: float = 600.0) -> str:
+        proc = subprocess.run([docker_cli(), *args], env=_docker_env(), capture_output=True,
+                              text=True, timeout=timeout)
+        if proc.returncode != 0:
+            raise RuntimeError(f"docker {args[0]} failed: {proc.stderr.strip()[:500]}")
+        return proc.stdout
+
+    def pull(self) -> None:
+        self._docker("pull", self.image_ref)
+
+    def _http_ready(self, timeout: float) -> None:
+        deadline = time.monotonic() + timeout
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        last: Exception | None = None
+        while time.monotonic() < deadline:
+            try:
+                opener.open(f"{self.endpoint}/", timeout=5)
+                return
+            except urllib.error.HTTPError:
+                return  # any HTTP answer means the server is up
+            except (urllib.error.URLError, OSError) as exc:
+                last = exc
+                time.sleep(0.3)
+        raise RuntimeError(f"{self.id}: not ready at {self.endpoint}: {last}")
+
+    def start(self) -> None:
+        present = subprocess.run([docker_cli(), "image", "inspect", self.image_ref], env=_docker_env(),
+                                 capture_output=True, text=True, timeout=180).returncode == 0
+        if not present:
+            raise RuntimeError(f"image {self.image_ref} not present: run `abt runtime prepare --with-docker`")
+        self.name = f"{CONTAINER_PREFIX}floci-{uuid.uuid4().hex[:10]}"
+        # reset() replaces the container, so keep one host port for the whole run: the
+        # egress gate and the clients keep pointing at the same endpoint.
+        if self.host_port is None:
+            self.host_port = _free_loopback_port()
+        args = docker_run_args(self.image_ref, self.name, self.lock["container_port"])
+        args[args.index("--publish") + 1] = f"127.0.0.1:{self.host_port}:{self.lock['container_port']}"
+        # The image entrypoint starts as root only to chroot to uid 1001 and to join the
+        # Docker socket's group. abt never mounts the socket and drops every capability,
+        # so start directly as the image's unprivileged user instead.
+        extra = ["--tmpfs", "/app/data:rw,size=256m,mode=1777", "--user", "1001:0"]
+        at = args.index(self.image_ref)
+        args[at:at] = extra
+        self._docker(*args)
+        try:
+            mapping = self._docker("port", self.name, f"{self.lock['container_port']}/tcp").split()[0]
+            host, _, port = mapping.rpartition(":")
+            if not guard.is_loopback_host(host):
+                raise guard.GuardError(f"container published on non-loopback address {mapping}")
+            self.endpoint = guard.check_loopback(f"http://127.0.0.1:{port}")
+            self._http_ready(timeout=120)
+        except Exception:
+            self.stop()
+            raise
+
+    def stop(self) -> None:
+        if self.name:
+            subprocess.run([docker_cli(), "rm", "--force", self.name], env=_docker_env(),
+                           capture_output=True, text=True, timeout=120)
+            self.name = None
+
+    def reset(self) -> None:
+        self.stop()
+        self.start()
+
+    def seed(self, value: int) -> None:
+        """Floci has no seed API; its generated ids are not used in verdicts (DESIGN §9.2)."""
+
+
+BACKENDS = {"B-moto-pypi": MotoPypi, "B-moto-docker": MotoDocker, "C-floci-docker": FlociDocker}
 
 
 def make_backend(backend_id: str) -> Backend:

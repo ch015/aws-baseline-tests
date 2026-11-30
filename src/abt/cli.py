@@ -99,11 +99,11 @@ def _cmd_runtime_prepare(args: argparse.Namespace) -> int:
         return 2
     print(f"provider cache: {prepare_provider(tofu)} (hashes checked against the lock file)")
     if args.with_docker:
-        from .backends import MotoDocker
+        from .backends import FlociDocker, MotoDocker
 
-        b = MotoDocker()
-        b.pull()
-        print(f"pulled {b.image_ref} (content digest verified by docker)")
+        for b in (MotoDocker(), FlociDocker()):
+            b.pull()
+            print(f"pulled {b.image_ref} (content digest verified by docker)")
     return 0
 
 
@@ -191,7 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
     rrun.add_argument("--only", action="append", help="fixture id prefix (repeatable), e.g. s3/")
     rrun.set_defaults(func=_cmd_runtime_run)
     prep = runtime_sub.add_parser(
-        "prepare", help="(network) cache the pinned AWS provider; --with-docker also pulls the Moto image by digest")
+        "prepare", help="(network) cache the pinned AWS provider; --with-docker also pulls the Moto and Floci images by digest")
     prep.add_argument("--with-docker", action="store_true")
     prep.set_defaults(func=_cmd_runtime_prepare)
     form = runtime_sub.add_parser("adjudication-form", help="write a blank review form for a run's deviations")

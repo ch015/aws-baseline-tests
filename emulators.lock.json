@@ -21,6 +21,21 @@
    "container_port": 5000,
    "version": "5.2.6",
    "license": "Apache-2.0"
+  },
+  "C-floci-docker": {
+   "kind": "docker",
+   "lineage": "floci",
+   "image": "docker.io/floci/floci",
+   "tag": "2.5.0",
+   "index_digest": "sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+   "platform_digests": {
+    "linux/amd64": "sha256:eb3d63d51b9d906f956787329532c6d73c5eca30fa8ccc90c2370814a668fef2",
+    "linux/arm64": "sha256:6239c04b56a0f7f8032e0ffd7d070c73394269212b9b340467e539e9f4d61788"
+   },
+   "container_port": 4566,
+   "version": "2.5.0",
+   "license": "MIT",
+   "source_revision": "53ebf2a18cc384337d4c7762c3bf1fc0faa3e5fd"
   }
  }
 }
