@@ -33,4 +33,8 @@ Downloaded at setup, not redistributed
 - OPA v1.23.0 (Apache-2.0), OpenTofu v1.13.10 (MPL-2.0, optional): tools.lock.json,
   SHA-256 checked, stored in .tools/ (gitignored).
 - Python packages pinned in uv.lock, each under its own license; Checkov 3.4.11
-  (Apache-2.0) only with the optional `checkov` extra.
+  (Apache-2.0) only with the optional `checkov` extra. Moto 5.2.6 (Apache-2.0),
+  boto3/botocore (Apache-2.0) and Flask (BSD-3-Clause) for the v0.2 runtime.
+- Emulator images, pulled by digest (emulators.lock.json), never redistributed:
+  motoserver/moto 5.2.6 (Apache-2.0); floci/floci 2.5.0 (MIT per its image label;
+  its base image is Red Hat UBI 9 micro under the UBI EULA).

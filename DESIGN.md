@@ -667,8 +667,8 @@ aws-baseline-tests/
 | 백엔드 A (Docker Hub) | 태그가 아니라 **매니페스트 digest** | LocalStack CE `4.14.0` = `sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a` ✅ (멀티 아키텍처 인덱스 digest, Docker Hub API) |
 | 백엔드 A (소스 빌드) | `localstack/localstack` v4.14.0 태그의 커밋 SHA + 빌드 결과 digest 기록 | 소스는 Apache-2.0 ✅. 저장소에 Dockerfile이 있다 ✅. 베이스 이미지는 digest로 고정돼 있다 ✅(`python:3.13.12-slim-trixie@sha256:…`). 하지만 원본 Dockerfile은 그대로는 재현되지 않는다 ✅. `requirements-*.txt`는 `==` 고정이지만 해시가 없다. 빌드 중에 고정되지 않은 것을 내려받는다: apt 패키지, `nodejs.org/dist/latest-v22.x`, `npm@latest`, `pip install --upgrade awscli…`, **`pip install --upgrade --pre localstack`(현재 CLI를 가져옴)**, `lpm install`(GitHub 릴리스, Maven, `dynamodb_local_latest.zip`). 그래서 이 프로젝트는 이 부분들을 고정한 **수정 Dockerfile**을 `backends/localstack-ce-4.14.0/`에 둔다(Apache-2.0 수정본, 변경 사항 표시). 목표는 비트 단위 동일이 아니라 기능 동등이다. 공개 digest와 같은 이미지는 만들 수 없다. 기능 동등 여부는 ⚠️ v0.2에서 A(Docker Hub)와 A(소스 빌드)의 판정 비교로 검증 |
 | 이미지 보존 | 이미지를 OCI 아카이브(`docker save`)로 만들어 해시를 기록하고, 보존처를 정한다 | Apache-2.0 소스 빌드 이미지만 공개 보존 대상이다. Docker Hub 이미지는 약관 확인 결과(§4.4-3)에 따라 다룬다. 소스 보존은 Software Heritage 같은 공개 아카이브를 검토한다 ⚠️ |
-| Moto | PyPI 정확한 버전 + 해시(`uv.lock`) 또는 이미지 digest | 5.2.6 ✅ |
-| Floci | 이미지 digest 또는 릴리스 아티팩트 해시 | 2.5.0 ✅ (digest는 v0.2에서 기록) |
+| Moto | PyPI 정확한 버전 + 해시(`uv.lock`) 또는 이미지 digest | 5.2.6 ✅. v0.2는 둘 다 쓴다: `B-moto-pypi`(`uv.lock`의 `moto==5.2.6`)와 `B-moto-docker`(`docker.io/motoserver/moto` 인덱스 digest `sha256:344e076f…`, `emulators.lock.json`) ✅(2026-11-30 `docker buildx imagetools inspect`) |
+| Floci | 이미지 digest 또는 릴리스 아티팩트 해시 | 2.5.0 ✅. `docker.io/floci/floci` 인덱스 digest `sha256:a0fbf944…`, 이미지 라벨의 소스 리비전 `53ebf2a1…`, 라이선스 라벨 MIT ✅(2026-11-30, `emulators.lock.json`) |
 | OpenTofu | 바이너리 버전 + SHA-256 | v1.13.10 ✅ |
 | AWS provider | `.terraform.lock.hcl` 커밋 | v6.74.0 ✅ (백엔드 A와 호환되는지는 ⚠️. 공개 근거가 없다: LocalStack 문서는 "5.x and later"만 적고, 저장소 테스트는 provider를 고정하지 않는다. v0.2 첫 apply에서 확인한다. 호환되지 않으면 v4.14.0 공개일(2026-02-26) 무렵 provider로 낮춰 고정하고 기록) |
 | OPA / Conftest | 바이너리 버전 + SHA-256 | v1.23.0 / v0.71.1 ✅ |
@@ -707,6 +707,7 @@ aws-baseline-tests/
 ### 9.4 CI
 
 - CI는 무계정 백엔드 A·B(그리고 v0.2 이후 C)만 쓴다. 토큰이 필요한 백엔드 D는 CI 기본 경로에 넣지 않는다.
+- v0.2 구현: push마다 도는 `ci.yml`의 테스트에는 Moto(in-process 서버)를 쓰는 런타임 검사·가드 테스트가 들어간다(OpenTofu·Docker가 필요한 테스트는 건너뜀). 전체 런타임 실험은 무거워서 수동 실행 `runtime.yml`(`workflow_dispatch`)에만 두었다. 이 수동 job은 **아직 한 번도 돌지 않았다.**
 - 같은 커밋에서 두 번 실행해 판정 벡터가 같은지 검사한다(§6.5).
 - `releases/`로 승격하기 전에 CIS 문구 검사(§3.4-2)를 돌린다.
 
@@ -756,8 +757,15 @@ aws-baseline-tests/
      - 컨테이너 내부 Lambda 실행처럼 Docker 소켓이 필요한 기능은 쓰지 않는다.
    - 오케스트레이터는 호스트에서 compose로 에뮬레이터를 띄운다. 오케스트레이터를 컨테이너로 실행하는 선택 경로에서도 에뮬레이터 기동은 호스트 compose에 맡긴다. 오케스트레이터 컨테이너에 Docker 소켓을 넘기지 않는다.
 6. **라이선스 존중**: CIS 본문을 재배포하지 않는다(§4.4). LocalStack 이미지를 쓰는 사람은 그 이용 조건을 각자 확인해야 한다고 문서에 명시한다.
-7. **편차 보고의 책임**: 에뮬레이터 편차를 발견하면 해당 프로젝트에 공개 이슈로 알린다. 보안 취약점 성격이면 각 프로젝트의 SECURITY 정책을 따른다.
-8. **생성 AI 사용 공개**: §3.4.
+7. **v0.2 런타임 안전장치(구현)**: 실제 AWS로 요청이 나가지 않게 세 겹으로 막는다. 모두 테스트가 있다(`tests/test_runtime_guard.py`, `tests/test_runtime_e2e.py`, `tests/test_runtime_docker.py`).
+   - endpoint 허용 목록: 에뮬레이터 endpoint는 `http://<루프백>:<포트>`만 허용한다(`guard.check_loopback`). AWS 도메인 차단 목록이 아니라 허용 목록이다.
+   - 로컬 egress gate(`src/abt/egress.py`): `tofu apply`와 boto3의 유일한 HTTP(S) 프록시다. 에뮬레이터 주소(와 S3 Control이 붙이는 12자리 계정 접두사)만 에뮬레이터로 전달하고, 나머지 요청과 모든 TLS 터널(CONNECT)은 403으로 거부하고 기록한다. 거부 건수는 보고서에 남는다.
+   - boto3 클라이언트는 `guard.client`로만 만든다. 가짜 자격 증명, 설정 파일 무시, gate 필수, 그리고 모든 핸들러 뒤에 도는 before-send 훅이 루프백이 아닌 URL을 거부한다.
+   - `tofu apply`용 provider 설정은 작업 디렉터리에 새로 쓴다. fixture가 쓰는 모든 리소스 타입이 endpoint override가 있는 서비스에 속하는지 apply 전에 확인한다.
+   - 컨테이너: digest로만 실행, `127.0.0.1`에만 포트 게시, Docker 소켓·볼륨 마운트 없음, `--cap-drop ALL`, `no-new-privileges`, 읽기 전용 루트, 이름 접두사 `abt-emu-`(정리 대상 식별). 컨테이너는 포트 게시 때문에 기본 bridge 네트워크에 붙는다. 컨테이너 쪽 외부 접속까지 막지는 않는다(Moto·Floci는 외부 호출을 하지 않는다는 가정. 확인 안 함 ⚠️).
+   - **사고 기록(2026-11-30, 개발 중)**: 가드 테스트를 처음 작성할 때, 테스트가 이미 가드 훅을 통과한 요청의 URL을 `https://sts.amazonaws.com/`으로 바꾸도록 짰고, 그 클라이언트에는 프록시가 없었다. 그 결과 가짜 키(`testing`)로 서명한 STS `GetCallerIdentity` 요청 1건이 실제 AWS로 나갔고 `InvalidClientTokenId`로 거부됐다. 계정·자격 증명은 관련되지 않았다. 원인은 (1) 훅이 다른 핸들러보다 먼저 돌 수 있었고 (2) 프록시가 선택 사항이었던 것이다. 고친 점: 훅을 가장 덜 구체적인 이벤트에 `register_last`로 등록, gate를 필수 인자로 변경, 가드 테스트는 `.invalid` 호스트만 쓰고 훅을 일부러 끈 상태에서도 gate가 막는지 확인.
+8. **편차 보고의 책임**: 에뮬레이터 편차를 발견하면 해당 프로젝트에 공개 이슈로 알린다. 보안 취약점 성격이면 각 프로젝트의 SECURITY 정책을 따른다.
+9. **생성 AI 사용 공개**: §3.4.
 
 ## 12. 위험, 한계, 타당성 위협
 
@@ -838,6 +846,40 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
   - A·B(·C)에서 같은 픽스처를 돌려 백엔드별 판정과 편차 카탈로그가 나온다.
   - "픽스처당 평균 시간 × 픽스처 수 = 예상 전체 실행 시간" 실측표가 보고서에 들어간다.
   - 소스 빌드 이미지의 재현 여부가 기록된다.
+
+#### v0.2 구현 현황 (2026-11-30)
+
+| 계획 항목 | 상태 | 실제 구현과 설계의 차이 |
+|---|---|---|
+| 백엔드 B(Moto) 어댑터, endpoint override, 상태 초기화 | 완료 | 두 형태: `B-moto-pypi`(`uv.lock`)와 `B-moto-docker`(digest). fixture마다 `/moto-api/reset`과 `/moto-api/seed`. AWS 관리형 정책 로드(`MOTO_IAM_LOAD_MANAGED_POLICIES=true`)를 켠다. 설계의 `tofu destroy`는 하지 않는다(reset으로 대체) |
+| 백엔드 A(LocalStack 4.14.0, 소스 빌드) | **미구현** | 이번 범위에서 빼고 Moto와 Floci를 먼저 했다. 이용 조건 문의(§4.4-3)도 보내지 않았다 |
+| 백엔드 C(Floci) 평가 | 완료(사용 가능 판정) | `floci/floci:2.5.0` digest 고정. 52개 중 51개 apply(나머지 1개는 fixture 한계). reset API가 없어 컨테이너를 교체한다(host 포트 고정). 이미지 진입점 대신 uid 1001:0으로 직접 실행. 관찰된 편차: `ListPolicies(OnlyAttached)` 필터 무시, 새 버킷의 퍼블릭 액세스 차단 기본값, Aurora 인스턴스 `PubliclyAccessible` 기본값. **판정: v0.2 항목 범위에서 쓸 수 있다.** 따라서 §15 열린 질문 4는 이 범위에서는 해소, 다른 서비스(CloudTrail, Config)는 미확인 |
+| 런타임 테스트 1차 집합 | 완료(방식 조정) | 설계는 "pytest + boto3"였지만 검사는 `src/abt/runtime_checks.py`의 함수이고 `abt runtime run`이 호출한다. pytest는 검사 자체를 검증한다(손으로 만든 상태). 정적과 같은 11개 항목. 런타임 검사는 계정 전체를 보므로, fixture가 관리하지 않는 계정 수준 설정(암호 정책 없음)도 판정한다 |
+| Deploy Success, Attribute Support | 완료 | Attribute Support는 해당 리소스가 없어 값을 읽을 일이 없던 호출(`not exercised`)을 분모에서 뺀다 |
+| 계보별 일치율과 κ | 완료 | Static–Runtime agreement, 백엔드 쌍 agreement와 κ, comparable rate. 쌍을 계보로 shared/independent로 나눈다. **E_strict/E_lenient 항목 판정은 미구현** |
+| 편차 카탈로그 | 완료 | `deviations.json`. 사람 판정 양식(`abt runtime adjudication-form`)과 절차(`docs/adjudication.md`)는 만들었고 **판정은 하지 않았다** |
+| 실행 시간 실측표 | 완료 | `timing.md`. 병렬 작업자(백엔드별 독립 인스턴스)와 백엔드 동시 실행을 넣었다. 30분 상한(`time_cap_seconds`) |
+| 안전 설정 | 완료 | §11-7 |
+| 소스 빌드 이미지 재현 여부 | **미구현** | 백엔드 A가 없음 |
+
+v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C로만** 충족한다. 둘째(실측 시간표)는 충족한다. 셋째(소스 빌드 재현 기록)는 충족하지 못했다.
+
+**v0.2 측정 결과(2026-11-30, run `v0.2-runtime-8584ec696ea3`, 52개 fixture, 세 백엔드 동시 21분)**
+
+| 지표 | B-moto-pypi | B-moto-docker | C-floci-docker |
+|---|---|---|---|
+| Deploy Success | 0.88 (46/52) | 0.88 (46/52) | 0.98 (51/52) |
+| VC (정답 기준) | 0.82 (9/11) | 0.82 (9/11) | 0.73 (8/11) |
+| macro VDR / FPR | 0.87 / 0.00 | 0.87 / 0.00 | 0.95 / 0.09 |
+| Static–Runtime agreement | 1.00 (89/89) | 1.00 (89/89) | 0.92 (96/104), κ 0.84 |
+| egress gate 거부 | 0 | 0 | 0 |
+| fixture당 평균 시간 | 30초 | 30초 | 48초 |
+
+- 백엔드 쌍: Moto 두 형태는 1.00(166/166, 공유 구현이라 근거 아님). Moto 대 Floci(독립)는 0.96(159/166), κ 0.90.
+- Moto의 apply 실패 5건(RDS 인스턴스 2개 이상)은 Moto가 모든 DB 인스턴스에 같은 `DbiResourceId`를 주기 때문이다(`moto/rds/models.py`의 상수, 5.2.6). Floci에서는 apply된다.
+- 같은 입력으로 다시 실행하면 결정성 비교 대상 4개 파일이 같아야 한다. 작은 표본으로 테스트가 확인한다(`tests/test_runtime_e2e.py`).
+- 실행 시간 추정(§7.4): 350개 fixture면 직렬로 Moto 약 3시간, Floci 약 4.7시간. 작업자 4개면 Moto 약 0.7시간. §7.4의 9~18시간 추정보다 짧다. RDS apply가 fixture당 약 85초로 가장 느리다(provider 대기 시간).
+- v0.1의 EFS `encrypted` 생략 건은 Moto와 Floci 모두 암호화하지 않은 파일 시스템을 만든다. provider가 값을 보내지 않으므로 두 에뮬레이터의 기본값일 뿐 AWS 근거가 아니다.
 
 ### v0.3: 비교 도구 확대
 - Prowler(B3)를 에뮬레이터 대상으로 실행하는지 확인한다(리전 열거, 서비스별). 네트워크 격리 상태에서 공용 endpoint 호출이 0건인지 검증하고 어댑터를 작성한다.
@@ -944,7 +986,7 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 1. CIS 대상 버전: v7.0.0을 쓸지 v7.1.0을 쓸지. §4.1 결정 규칙으로 v0.1 첫 작업에서 정한다.
 2. 현행 LocalStack(토큰 필요)을 결과표에 넣을지. 넣는다면 "참고 열"로만 둔다. OSS 후원 라이선스를 신청할지도 정해야 한다.
 3. LocalStack이 과거 이미지 이용 조건에 대해 서면 확인을 주지 않으면, Docker Hub 이미지를 기본 경로에서 빼고 소스 빌드만 쓸지 정해야 한다.
-4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지. CloudTrail·Config·IAM·EC2 항목의 E_strict가 Floci에 달려 있어(§7.3 서비스별 표) 영향이 크다.
+4. Floci가 v0.2 평가에서 부적합하면 독립 계보 백엔드를 어떻게 확보할지. CloudTrail·Config·IAM·EC2 항목의 E_strict가 Floci에 달려 있어(§7.3 서비스별 표) 영향이 크다. **v0.2 상태**: v0.2 항목(IAM, S3, RDS, EFS, EC2)에서는 사용 가능으로 판정했다(§13 "v0.2 구현 현황"). CloudTrail·Config는 미확인이다.
 5. 실계정 보정(E6)을 v1.0 범위에 넣을지. 비용과 안전 부담이 있다.
 6. 외부 픽스처 기여자와 독립 분류자(순환성 완화, κ)를 확보할 수 있는지.
 
@@ -957,3 +999,4 @@ v0.1 DoD 판정: 두 조건 모두 만족한다(같은 입력에서 `report.md`�
 | 2026-11-29 | v0.1.1 | 보강. 저작권자 표기를 소유자 확인으로 확정(§15). CIS·AWS 문서 사실 재확인(§4.1). 서비스별 구현 계보 표와 시간 조작·소스 빌드·도구 동작 확인(§4.2, §7.3, §9). 선행 연구 1차 조사(§4.3). E6와 LLM 보조 비용 추정(§7.5, §3.4). 남은 미확인 항목에 다음 확인 시점 기록(§14) |
 | 2026-11-29 | v0.1 구현 | 정적 검사 v0.1 구현. 설계와 달라진 점(plan JSON 커밋, `opa eval` 직접 사용, 손으로 쓴 변이체, plan diff 기반 영향 항목 계산, 판정 레코드 필드)과 미구현 항목을 §13 "v0.1 구현 현황"에 기록 |
 | 2026-11-29 | v0.1 구현 검토 반영 | 구현 검토(blocker 1, major 8, minor 11) 반영. run_id 입력 확대, 도구별 Q_v와 공통 비교표, 빠진 지표 구현, 생략 속성의 AWS 기본값 판정, 2.14 정책 연결 경로 전체, 작성 순서 통제 수준 정정(§5.5, §12), AI 사용 기록을 `docs/ai-use.md`로 이전(§3.4) |
+| 2026-11-30 | v0.2 구현 | 에뮬레이터 런타임 구현(백엔드 B Moto 두 형태, C Floci). 런타임 안전장치와 개발 중 사고 기록(§11-7), Moto·Floci digest(§9.1), 수동 CI job(§9.4), §13 "v0.2 구현 현황". 백엔드 A와 소스 빌드, E_strict 판정은 미구현 |

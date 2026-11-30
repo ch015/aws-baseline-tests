@@ -19,7 +19,8 @@ to `03aa0e6` did. History is not rewritten; this table records all of them.
 | `ff2f62e` … `eaf5b4c` | 2026-11-29 | Design supplement: fact re-checks, lineage table, prior work, cost estimates |
 | `3707a58` … `03aa0e6` | 2026-11-29 | v0.1 implementation: code, catalog, Checkov map, fixtures, policies, tests, CI, docs |
 | `c3e12f0` … `73f3473` | 2026-11-29 | Fixes for the v0.1 implementation review (IMPL-REVIEW): code, fixtures, policies, tests, CI |
-| this commit | 2026-11-29 | This file, and the documentation updates for the implementation review |
+| `ffb1a74` | 2026-11-29 | This file, and the documentation updates for the implementation review |
+| v0.2 commits (2026-11-30) | 2026-11-30 | v0.2 emulator runtime: guard and egress gate, backends, deploy, runtime checks, scoring, report, adjudication form, tests, CI, docs. Model: Claude Opus 5.5 (`claude-opus-5-5`) in Claude Code |
 
 ## Not used for
 
