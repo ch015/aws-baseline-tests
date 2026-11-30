@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 from . import __version__, guard
-from .backends import EMULATORS_LOCK, make_backend
+from .backends import CLEANUP_FAILED, EMULATORS_LOCK, make_backend
 from .catalog import load_catalog
 from .deploy import apply_fixture
 from .egress import EgressGate
@@ -409,6 +409,7 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
                    for bid, r in per_backend.items()},
         "unverifiable": unverifiable(catalog, items, verdicts, rt_tools, support),
         "fixtures_selected": len(fixtures),
+        "containers_not_removed": sorted(CLEANUP_FAILED),
         "fixtures_total": len(all_fixtures),
     }
     devs = deviations(verdicts, fixtures, catalog, rt_tools, binfo)

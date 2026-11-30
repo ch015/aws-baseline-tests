@@ -193,3 +193,20 @@ def test_emulator_generated_ids_are_removed_from_compared_outputs():
     # logical names written by the fixtures stay as they are
     assert stable_text("direct policies on abt-alice; bucket abt-fixture-data") == \
         "direct policies on abt-alice; bucket abt-fixture-data"
+
+
+def test_container_cleanup_never_raises_on_a_hung_daemon(monkeypatch):
+    import subprocess as sp
+
+    from abt import backends
+
+    def hang(*_a, **_k):
+        raise sp.TimeoutExpired(cmd="docker rm", timeout=120)
+
+    monkeypatch.setattr(backends, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(backends.subprocess, "run", hang)
+    monkeypatch.setattr(backends, "CLEANUP_FAILED", [])
+    b = backends.MotoDocker()
+    b.started = True
+    b.stop()  # must not raise
+    assert backends.CLEANUP_FAILED == [b.name] and b.started is False

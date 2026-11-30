@@ -31,6 +31,18 @@ from .paths import ROOT
 
 EMULATORS_LOCK = ROOT / "emulators.lock.json"
 CONTAINER_PREFIX = "abt-emu-"
+# Containers whose removal failed (daemon not answering). The run reports them so they can
+# be removed by hand: `docker rm -f $(docker ps -aq --filter label=abt.emulator=1)`.
+CLEANUP_FAILED: list[str] = []
+
+
+def _remove_container(name: str) -> None:
+    """Remove a container; never raises, so a hung daemon cannot abort a run."""
+    try:
+        subprocess.run([docker_cli(), "rm", "--force", name], env=_docker_env(),
+                       capture_output=True, text=True, timeout=120)
+    except (subprocess.SubprocessError, OSError, RuntimeError):
+        CLEANUP_FAILED.append(name)
 # Moto 5 loads the AWS managed policy set (AdministratorAccess, ReadOnlyAccess, ...)
 # only when asked. Fixtures attach managed policies, so both forms of B set it.
 MOTO_ENV = {"MOTO_IAM_LOAD_MANAGED_POLICIES": "true"}
@@ -217,8 +229,7 @@ class MotoDocker(Backend):
 
     def stop(self) -> None:
         if self.started:
-            subprocess.run([docker_cli(), "rm", "--force", self.name], env=_docker_env(),
-                           capture_output=True, text=True, timeout=120)
+            _remove_container(self.name)
             self.started = False
 
 
@@ -312,8 +323,7 @@ class FlociDocker(Backend):
 
     def stop(self) -> None:
         if self.name:
-            subprocess.run([docker_cli(), "rm", "--force", self.name], env=_docker_env(),
-                           capture_output=True, text=True, timeout=120)
+            _remove_container(self.name)
             self.name = None
 
     def reset(self) -> None:

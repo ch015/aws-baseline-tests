@@ -26,6 +26,8 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
         "with the reviewed expectations**, not agreement with AWS (DESIGN §6.3).",
         "",
         *([f"- **backend did not start**: {b}: {'; '.join(e)}" for b, e in rt.get("backend_start_errors", {}).items()]),
+        *([f"- **containers not removed** (daemon did not answer; remove by hand): "
+             f"{', '.join(rt['containers_not_removed'])}"] if rt.get("containers_not_removed") else []),
         "",
         "## Deploy Success",
         "",
