@@ -45,6 +45,13 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
               "Requests that tried to reach a host other than the emulator (refused locally, never sent):", ""]
     for bid, e in rt["egress"].items():
         lines.append(f"- {bid}: {e['refused']} refused")
+    if rt.get("container_egress"):
+        lines += ["", "Emulator container sockets, sampled after every fixture (`/proc/net`, Docker backends). "
+                  "A sample sees open TCP sockets and those closed in the last 60 s, not short UDP "
+                  "exchanges; peers outside loopback and private ranges:", ""]
+        for bid, e in rt["container_egress"].items():
+            peers = ", ".join(e["external_peers"]) or "none"
+            lines.append(f"- {bid}: {e['samples']} sample(s), external peers: {peers}")
 
     lines += _accuracy_table(
         "Accuracy against the reviewed expectations", scores["accuracy"],

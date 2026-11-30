@@ -249,6 +249,18 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 "incomplete": [{"fixture_id": f.id, "reason": reason} for f in fixtures]}
     startup = time.monotonic() - t0
     incomplete: list[dict] = []
+    # Review IMPL-v0.2 m-09: sockets of the emulator container itself (Docker backends).
+    egress = {"samples": 0, "external_peers": set(), "private_peers": set(), "sample_errors": set()}
+
+    def sample_peers() -> None:
+        sampler = getattr(backend, "peer_sample", None)
+        got = sampler() if sampler else None
+        if got is None:
+            return
+        egress["samples"] += 1
+        egress["external_peers"].update(got.get("external", []))
+        egress["private_peers"].update(got.get("private", []))
+        egress["sample_errors"].update(got.get("errors", []))
 
     def not_run(rest, reason: str) -> None:
         for f in rest:
@@ -301,6 +313,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                     verdicts.append(rec)
                     if cr:
                         observations[(f.id, q)] = [o.__dict__ for o in cr.observations]
+                sample_peers()
                 t_end = time.monotonic()
                 timing.append({"fixture_id": f.id, "reset_s": round(t_apply - t_reset, 3),
                                "apply_s": round(t_check - t_apply, 3), "check_s": round(t_end - t_check, 3),
@@ -312,7 +325,8 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
         backend.stop()
     return {"verdicts": verdicts, "observations": observations, "timing": timing, "deploy": deploy,
             "startup_s": startup, "egress_refused": refused, "egress_forwarded_by_gate": forwarded,
-            "info": backend.info(), "incomplete": incomplete, "cleanup_failed": list(getattr(backend, "cleanup_failed", []))}
+            "info": backend.info(), "incomplete": incomplete, "cleanup_failed": list(getattr(backend, "cleanup_failed", [])),
+            "container_egress": {k: (sorted(v) if isinstance(v, set) else v) for k, v in egress.items()}}
 
 
 def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed: int, apply_timeout: float,
@@ -345,6 +359,13 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
         merged["egress_forwarded_by_gate"] += part["egress_forwarded_by_gate"]
         merged["incomplete"] += part.get("incomplete", [])
         merged["cleanup_failed"] += part.get("cleanup_failed", [])
+        ce = part.get("container_egress")
+        if ce:
+            m = merged.setdefault("container_egress", {"samples": 0, "external_peers": [], "private_peers": [],
+                                                       "sample_errors": []})
+            m["samples"] += ce["samples"]
+            for k in ("external_peers", "private_peers", "sample_errors"):
+                m[k] = sorted(set(m[k]) | set(ce[k]))
     merged["incomplete"].sort(key=lambda r: r["fixture_id"])
     merged["timing"].sort(key=lambda r: r["fixture_id"])
     merged["start_errors"] = sorted({p["start_error"] for p in parts if p.get("start_error")})
@@ -471,6 +492,11 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
         ],
         "egress": {bid: {"refused": len(r["egress_refused"]), "refused_requests": r["egress_refused"]}
                    for bid, r in per_backend.items()},
+        # Container-side sockets (Docker backends only). Private peers carry ephemeral
+        # ports, so they go to manifest.json; external peers here should stay empty.
+        "container_egress": {bid: {"samples": r["container_egress"]["samples"],
+                                   "external_peers": r["container_egress"]["external_peers"]}
+                             for bid, r in per_backend.items() if r.get("container_egress")},
         "unverifiable": unverifiable(catalog, items, verdicts, rt_tools, support),
         "fixtures_selected": len(fixtures),
         "fixtures_total": len(all_fixtures),
@@ -500,6 +526,8 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
         "egress_forwarded_by_gate": {bid: r["egress_forwarded_by_gate"] for bid, r in per_backend.items()},
         # Container names are random, so they stay out of the compared files (review m-04).
         "containers_not_removed": {bid: r["cleanup_failed"] for bid, r in per_backend.items() if r["cleanup_failed"]},
+        "container_peer_samples": {bid: r["container_egress"] for bid, r in per_backend.items()
+                                   if r.get("container_egress")},
     }
     (outdir / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
     return outdir

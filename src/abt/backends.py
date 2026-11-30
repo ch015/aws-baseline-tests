@@ -200,6 +200,25 @@ def image_identity(image_ref: str, platform_digests: dict[str, str]) -> dict:
     return out
 
 
+def container_peer_sample(name: str) -> dict:
+    """Remote peers of a running emulator container's sockets (abt.netwatch). Never raises."""
+    from .netwatch import PROC_FILES, classify
+
+    tables, errors = {}, []
+    for proto in PROC_FILES:
+        try:
+            proc = subprocess.run([docker_cli(), "exec", name, "cat", f"/proc/net/{proto}"], env=_docker_env(),
+                                  capture_output=True, text=True, timeout=60)
+        except (subprocess.SubprocessError, OSError, RuntimeError) as exc:
+            errors.append(f"{proto}: {exc.__class__.__name__}")
+            continue
+        if proc.returncode == 0:
+            tables[proto] = proc.stdout
+        else:
+            errors.append(f"{proto}: {' '.join(proc.stderr.split())[:120]}")
+    return {**classify(tables), "errors": errors}
+
+
 def docker_run_args(image_ref: str, name: str, container_port: int,
                     env: dict[str, str] | None = None) -> list[str]:
     """`docker run` arguments for an emulator container. Tested for the safety rules."""
@@ -270,6 +289,9 @@ class MotoDocker(Backend):
         if self.started:
             self._remove(self.name)
             self.started = False
+
+    def peer_sample(self) -> dict | None:
+        return container_peer_sample(self.name) if self.started else None
 
 
 class FlociDocker(Backend):
@@ -373,6 +395,9 @@ class FlociDocker(Backend):
     def reset(self) -> None:
         self.stop()
         self.start()
+
+    def peer_sample(self) -> dict | None:
+        return container_peer_sample(self.name) if self.name else None
 
     def seed(self, value: int) -> None:
         """Floci has no seed API; its generated ids are not used in verdicts (DESIGN §9.2)."""

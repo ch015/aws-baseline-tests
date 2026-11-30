@@ -26,7 +26,7 @@ def test_runtime_job_is_manual_and_runs_twice_and_compares():
     runs = "\n".join(s.get("run", "") for s in steps)
     assert runs.count("abt runtime run") == 2
     for name in RUNTIME_OUTPUTS:
-        assert f"cmp" in runs and name in runs, name
+        assert "cmp" in runs and name in runs, name
     for s in steps:
         if "abt runtime run" in s.get("run", ""):
             assert 0 < s.get("timeout-minutes", 0) <= 30, s["name"]
