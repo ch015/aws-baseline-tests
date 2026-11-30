@@ -72,7 +72,7 @@ Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미
 
 **결정성**: 같은 커밋을 저장소와 새 clone에서 따로 실행해 비교 대상 4개 파일이 바이트 단위로 같은지 봅니다. 이번 커밋의 결과는 아래 "실물 검증"에 적었습니다. 이전 확인 경과는 [DESIGN.md §13](DESIGN.md#13-로드맵)에 있습니다. 세 백엔드를 동시에 돌린 실행의 결정성은 지금 커밋에서 확인하지 않았습니다.
 
-**실물 검증**: 이 커밋에서는 아직 하지 않았습니다. 새 clone에서 README 명령을 그대로 돌린 결과는 다음 커밋에 적습니다.
+**실물 검증**(2026-11-30, 커밋 `aa28bdd`를 새 clone에 받아 위 명령을 그대로 실행, 컨테이너는 한 번에 하나): `pytest` 195 passed, 4 skipped(OpenTofu를 받기 전 2건, Checkov extra, 빈 매개변수 집합), `pytest -m "tofu or docker"` 4 passed, v0.1 샘플 정상. 런타임 세 실행(`B-moto-pypi` 351초, Moto 이미지 표본 716초, Floci 표본 674초)이 [releases/v0.2.0/](releases/v0.2.0/)과 같은 run_id를 냈고, 비교 대상 4개 파일 12개가 모두 바이트 단위로 같았습니다. 수동 CI job과 같은 절차(`B-moto-pypi` 두 번 실행 후 `cmp`)도 4개 파일이 같았습니다. egress gate 거부 0건, 컨테이너 소켓 표본(Moto 46회, Floci 28회)에서 외부 상대 0건, 끝난 뒤 남은 컨테이너 0개, `gitleaks detect` 깨끗(58개 커밋).
 
 이 수치는 예비 결과입니다. 일치는 에뮬레이터끼리의 일치이고 AWS와의 일치를 뜻하지 않습니다(DESIGN §6.3). 편차는 아직 아무도 판정하지 않았습니다.
 
