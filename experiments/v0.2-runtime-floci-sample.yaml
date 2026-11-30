@@ -1,0 +1,28 @@
+# v0.2 runtime, Floci only, one container (shared Docker VM).
+# With one worker Floci took 40-48 s per fixture on the development machine, mostly in
+# IAM checks and the container replacement that stands in for a reset. The 43-fixture
+# Docker sample reached the 30 minute cap on Floci (35 of 43 done), so this sample keeps
+# 26 fixtures: every EC2, EFS and S3 fixture, a subset of IAM, and the one RDS fixture
+# where Floci and Moto disagree. Estimated 18 minutes.
+#   uv run abt runtime run experiments/v0.2-runtime-floci-sample.yaml
+name: v0.2-runtime-floci-sample
+cis_version: 7.0.0
+seed: 20261129
+bootstrap_resamples: 10000
+backends:
+  - C-floci-docker
+fixtures:
+  - ec2_instance/
+  - efs/
+  - s3/
+  - iam_principals/baseline
+  - iam_principals/equiv-wildcards-scoped
+  - iam_principals/m-admin-managed
+  - iam_principals/m-user-inline
+  - iam_password/baseline
+  - iam_password/m-length-8
+  - rds/m-public-aurora-default-subnet
+apply_timeout_seconds: 600
+workers_per_backend: 1
+time_cap_seconds: 1800
+planned_fixture_count: 350
