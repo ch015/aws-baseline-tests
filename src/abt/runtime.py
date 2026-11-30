@@ -344,13 +344,21 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
     verdicts = [r for f in fixtures for r in static.evaluate(f, items)]
     per_backend = {}
     wspec = exp.get("workers_per_backend", 1)
-    for b in backend_objs:
-        workers = int(wspec.get(b.id, 1) if isinstance(wspec, dict) else wspec)
-        log(f"backend {b.id}: {len(fixtures)} fixture(s), {workers} worker(s)")
-        per_backend[b.id] = run_backend(b.id, fixtures, items, tofu, seed=int(exp["seed"]),
+    from concurrent.futures import ThreadPoolExecutor
+
+    # Backends run at the same time (each has its own instances, gates and work dirs);
+    # their results are merged in the experiment's backend order.
+    with ThreadPoolExecutor(max_workers=len(backend_objs)) as pool:
+        futures = {}
+        for b in backend_objs:
+            workers = int(wspec.get(b.id, 1) if isinstance(wspec, dict) else wspec)
+            log(f"backend {b.id}: {len(fixtures)} fixture(s), {workers} worker(s)")
+            futures[b.id] = pool.submit(run_backend, b.id, fixtures, items, tofu, seed=int(exp["seed"]),
                                         apply_timeout=float(exp.get("apply_timeout_seconds", 600)),
                                         deadline=deadline, workers=workers, log=log)
-        verdicts.extend(per_backend[b.id]["verdicts"])
+        for b in backend_objs:
+            per_backend[b.id] = futures[b.id].result()
+            verdicts.extend(per_backend[b.id]["verdicts"])
     verdicts.sort(key=lambda r: (r["tool"], r["fixture_id"], r["cis_id"]))
 
     # Score only the selected fixtures (a sample run scores the sample).

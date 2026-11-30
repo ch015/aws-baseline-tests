@@ -102,12 +102,15 @@ def apply_fixture(fixture: Fixture, tofu: Path, endpoint: str, proxy: str, *,
     (workdir / "provider.tf").write_text(provider_tf(endpoint))
     shutil.copy(PROVIDER_DIR / ".terraform.lock.hcl", workdir / ".terraform.lock.hcl")
     cache = WORK_DIR / "plugin-cache"
-    cache.mkdir(parents=True, exist_ok=True)
+    if not (cache / "registry.opentofu.org" / "hashicorp" / "aws").is_dir():
+        raise RuntimeError("AWS provider not cached: run `abt runtime prepare` (network, once)")
+    # -plugin-dir: the cache is a read-only local mirror. No registry access, safe for
+    # parallel workers (a shared TF_PLUGIN_CACHE_DIR is not concurrency safe).
     env = guard.runtime_env(endpoint, proxy, home=str(workdir), extra={
-        "TF_PLUGIN_CACHE_DIR": str(cache), "TF_IN_AUTOMATION": "1", "TF_INPUT": "0"})
+        "TF_IN_AUTOMATION": "1", "TF_INPUT": "0"})
     started = time.monotonic()
     steps = (
-        [str(tofu), "init", "-input=false", "-lockfile=readonly", "-backend=false"],
+        [str(tofu), "init", "-input=false", "-lockfile=readonly", "-backend=false", f"-plugin-dir={cache}"],
         [str(tofu), "apply", "-input=false", "-auto-approve", "-lock=false", "-no-color"],
     )
     for cmd in steps:

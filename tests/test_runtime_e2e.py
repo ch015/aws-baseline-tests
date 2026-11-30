@@ -56,9 +56,9 @@ def test_provider_sends_non_loopback_hosts_to_the_gate(tmp_path, tofu_ready):
         text = re.sub(r'^(\s+iam\s+= )"[^"]+"$', r'\1"https://iam.amazonaws.com.invalid"', text, flags=re.M)
         (work / "provider.tf").write_text(text)
         (work / ".terraform.lock.hcl").write_bytes((PROVIDER_DIR / ".terraform.lock.hcl").read_bytes())
-        env = guard.runtime_env(backend.endpoint, gate.url, home=str(work), extra={
-            "TF_PLUGIN_CACHE_DIR": str(WORK_DIR / "plugin-cache"), "TF_IN_AUTOMATION": "1"})
-        for cmd in (["init", "-input=false", "-lockfile=readonly", "-backend=false"],
+        env = guard.runtime_env(backend.endpoint, gate.url, home=str(work), extra={"TF_IN_AUTOMATION": "1"})
+        for cmd in (["init", "-input=false", "-lockfile=readonly", "-backend=false",
+                     f"-plugin-dir={WORK_DIR / 'plugin-cache'}"],
                     ["apply", "-input=false", "-auto-approve", "-no-color"]):
             proc = subprocess.run([str(tofu_ready), *cmd], cwd=work, env=env, capture_output=True, text=True,
                                   timeout=300)
