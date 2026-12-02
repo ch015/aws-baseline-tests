@@ -82,6 +82,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - SARIF file paths are relative to the git work tree that holds the scanned directory
   (or `--sarif-root`), with `uriBaseId: %SRCROOT%`, so GitHub code scanning finds the
   file. They were relative to the scanned directory (`main.tf` for `infra/main.tf`).
+- `constraints.txt` (exported from uv.lock, checked by a test) pins every transitive
+  dependency for `uv tool install --constraints ...`, which does not read uv.lock; the
+  README install commands and the CI install job use it.
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

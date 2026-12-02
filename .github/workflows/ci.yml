@@ -59,7 +59,7 @@ jobs:
           python-version: "3.12"
       - name: Install as a tool and scan a plan from another directory
         run: |
-          uv tool install "$GITHUB_WORKSPACE"
+          uv tool install --constraints "$GITHUB_WORKSPACE/constraints.txt" "$GITHUB_WORKSPACE"
           cd "$RUNNER_TEMP"
           abt --version
           abt tools fetch

@@ -9,8 +9,10 @@
 요구 사항: macOS 또는 Linux(amd64·arm64), Python 3.12 또는 3.13, [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기). 디스크: OPA·OpenTofu 약 170 MB, 디렉터리 점검을 한 번 하면 AWS provider 캐시가 약 0.75 GB 생깁니다(provider 버전·플랫폼마다 늘어남, `~/.cache/abt/work/scan`). `abt cache info`로 크기를 보고 `abt cache clean`으로 지웁니다(`--tools`를 붙이면 OPA·OpenTofu도).
 
 ```sh
-# 1. 설치 (pipx: pipx install --python python3.12 git+https://github.com/ch015/aws-baseline-tests)
-uv tool install git+https://github.com/ch015/aws-baseline-tests
+# 1. 설치. --constraints는 간접 의존성(botocore 등)까지 uv.lock과 같은 버전으로 고정합니다
+#    (pipx: pipx install --python python3.12 --pip-args="-c <같은 URL>" git+https://github.com/ch015/aws-baseline-tests)
+uv tool install --constraints https://raw.githubusercontent.com/ch015/aws-baseline-tests/main/constraints.txt \
+  git+https://github.com/ch015/aws-baseline-tests
 abt tools fetch --with-tofu     # OPA v1.23.0, OpenTofu v1.13.10 (SHA-256 검증, ~/.cache/abt/tools)
 
 # 2. Terraform/OpenTofu 코드 점검: 루트 모듈 디렉터리를 그대로 줍니다
@@ -49,7 +51,7 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
 
 ```yaml
 - run: |
-    uv tool install git+https://github.com/ch015/aws-baseline-tests
+    uv tool install --constraints https://raw.githubusercontent.com/ch015/aws-baseline-tests/main/constraints.txt git+https://github.com/ch015/aws-baseline-tests
     abt tools fetch --with-tofu
     abt scan iac infra --out abt-report --stdout none --fail-on-empty || test $? -eq 1   # 1(실패 있음)만 다음 단계로
 - uses: github/codeql-action/upload-sarif@<commit-sha>
