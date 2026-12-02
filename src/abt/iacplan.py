@@ -1,19 +1,34 @@
-"""Turn a user's Terraform/OpenTofu directory into plan JSON without touching AWS.
+"""Turn a user's Terraform/OpenTofu directory into plan JSON without the user's AWS account.
 
-`abt scan iac <dir>` runs `tofu plan` on a throwaway copy of the directory:
+`abt scan iac <dir>` runs `tofu init` and `tofu plan` on a throwaway copy of the directory.
+That runs the scanned code: plan starts provider binaries and `external` programs with the
+user's rights, and init downloads every module source the code names. abt's egress gate
+is an HTTP(S) proxy, so it only reaches clients that honour the proxy variables. abt
+therefore checks the code before anything runs (review v0.3 M-01):
 
+0. Preflight (before init, offline): refuse `data "external"` (runs a program during
+   plan) and module sources that would make init contact a storage service (`s3::`,
+   `gcs::`, amazonaws.com or googleapis.com URLs), in the directory and every local module.
 1. Copy. The directory is copied to a work directory, together with every local module it
    calls (`source = "../.."`), so the user's tree is never written to (no `.terraform/`,
-   no lock file changes). State files and `.terraform/` are not copied.
+   no lock file changes). State files, `.terraform/` and `terraform.d/` (an implied local
+   provider mirror, which could hold a binary posing as hashicorp/aws) are not copied.
 2. Override. abt adds `abt_scan_override.tf`: local backend, fake credentials, and for
    every `aws` provider block (default and aliases) the settings that keep it local.
-3. init: providers and registry modules are downloaded from their public registries.
-   No AWS credentials exist in this environment.
-4. plan: against a throwaway Moto server on 127.0.0.1, so data sources such as
+3. init: providers and modules are downloaded from the registries and sources the code
+   names. init does not run provider code. No AWS credentials exist in this environment.
+4. Provider check (after init, before plan): every provider in the lock file must be on a
+   short list of hashicorp providers that neither run programs nor open connections of
+   their own during plan (TRUSTED_PROVIDERS). Registry modules can bring providers too;
+   this catches them.
+5. plan: against a throwaway Moto server on 127.0.0.1, so data sources such as
    `aws_caller_identity` or `aws_availability_zones` answer with emulator values. Every
    proxy variable points at abt's egress gate, which forwards only to that Moto server
    and refuses (and counts) everything else. Credentials are fake; the user's profiles,
    SSO caches and environment credentials are not visible to tofu.
+
+`--trust-code` (trust_code=True) skips 0 and 4 for code the user trusts as much as running
+`terraform plan` on it themselves.
 
 The plan therefore describes what the code would create in an empty account. Values that
 come from the real account (existing resource ids, remote state) are not known; such
@@ -39,7 +54,17 @@ from . import guard
 _LOCAL_SOURCE = re.compile(r'^\s*source\s*=\s*"(\.{1,2}/[^"]*)"', re.M)
 _PROVIDER_BLOCK = re.compile(r'provider\s+"aws"\s*\{(.*?)^\}', re.S | re.M)
 _ALIAS = re.compile(r'^\s*alias\s*=\s*"([^"]+)"', re.M)
-_SKIP_DIRS = {".terraform", ".git", ".terragrunt-cache", "node_modules"}
+_SKIP_DIRS = {".terraform", ".git", ".terragrunt-cache", "node_modules", "terraform.d"}
+_EXTERNAL = re.compile(r'^[ \t]*data[ \t]+"external"[ \t]+"([^"]*)"', re.M)
+_ANY_SOURCE = re.compile(r'^[ \t]*source[ \t]*=[ \t]*"([^"]+)"', re.M)
+_STORAGE_SOURCE = re.compile(r"^(s3|gcs)::|amazonaws\.com|googleapis\.com", re.I)
+# Providers that neither run programs nor open connections of their own during plan. hashicorp/
+# external runs programs; http, tls (tls_certificate) and dns open connections; archive
+# writes files where the code says; anything else is unknown to abt.
+TRUSTED_PROVIDERS = {"hashicorp/aws", "hashicorp/random", "hashicorp/null", "hashicorp/time",
+                     "hashicorp/local", "hashicorp/cloudinit"}
+_TRUSTED_HOSTS = {"registry.opentofu.org", "registry.terraform.io"}
+_LOCK_PROVIDER = re.compile(r'^provider\s+"([^"]+)"', re.M)
 COPY_LIMIT_BYTES = 200 * 1024 * 1024
 OVERRIDE_NAME = "abt_scan_override.tf"
 
@@ -48,8 +73,72 @@ class PlanError(RuntimeError):
     """The directory could not be planned; the message says why and what to do."""
 
 
+TRUST_HINT = ("Planning runs the code with your user's rights, outside abt's egress gate. If you trust this "
+              "code as much as running `terraform plan` on it yourself, pass --trust-code; otherwise make a "
+              "plan JSON where you trust it (terraform show -json) and give abt that file.")
+
+
+def _no_comments(text: str) -> str:
+    """HCL with `#` and `//` line comments blanked (line numbers kept). Strings that contain
+    # are rare in the lines this module looks at (block headers and source lines)."""
+    return re.sub(r"^[ \t]*(#|//).*$", "", text, flags=re.M)
+
+
+def _json_findings(path: Path, rel: str) -> list[str]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except json.JSONDecodeError:
+        return []
+    out = []
+    for block in doc.get("data", []) if isinstance(doc.get("data"), list) else [doc.get("data") or {}]:
+        if isinstance(block, dict) and "external" in block:
+            out.append(f'{rel}: data "external" (runs a program during plan)')
+    mods = doc.get("module") or {}
+    for entry in mods if isinstance(mods, list) else [mods]:
+        for body in (entry.values() if isinstance(entry, dict) else []):
+            for b in body if isinstance(body, list) else [body]:
+                src = b.get("source", "") if isinstance(b, dict) else ""
+                if isinstance(src, str) and _STORAGE_SOURCE.search(src):
+                    out.append(f'{rel}: module source "{src}" (init would download it from a storage service)')
+    return out
+
+
+def preflight(directory: Path) -> list[str]:
+    """What in the directory and its local modules would run a program during plan or make
+    init contact a storage service. Empty when nothing was found. Offline; reads files only."""
+    directory = directory.resolve()
+    found = []
+    for d in sorted(local_module_dirs(directory)):
+        for tf in tf_files(d):
+            rel = os.path.relpath(tf, directory)
+            if tf.name.endswith(".tf.json"):
+                found += _json_findings(tf, rel)
+                continue
+            text = _no_comments(tf.read_text(encoding="utf-8", errors="replace"))
+            for m in _EXTERNAL.finditer(text):
+                line = text.count("\n", 0, m.start(1)) + 1
+                found.append(f'{rel}:{line}: data "external" "{m.group(1)}" (runs a program during plan)')
+            for m in _ANY_SOURCE.finditer(text):
+                if _STORAGE_SOURCE.search(m.group(1)):
+                    line = text.count("\n", 0, m.start(1)) + 1
+                    found.append(f'{rel}:{line}: module source "{m.group(1)}" '
+                                 "(init would download it from a storage service)")
+    return found
+
+
+def untrusted_providers(lock_text: str) -> list[str]:
+    """Providers in a .terraform.lock.hcl that are not on TRUSTED_PROVIDERS."""
+    out = []
+    for addr in _LOCK_PROVIDER.findall(lock_text):
+        host, _, rest = addr.partition("/")
+        if host not in _TRUSTED_HOSTS or rest not in TRUSTED_PROVIDERS:
+            out.append(addr)
+    return sorted(out)
+
+
 def tf_files(directory: Path) -> list[Path]:
-    return sorted(p for p in directory.glob("*.tf") if p.is_file())
+    """Configuration files OpenTofu reads in a module directory: *.tf and *.tf.json."""
+    return sorted(p for p in [*directory.glob("*.tf"), *directory.glob("*.tf.json")] if p.is_file())
 
 
 def local_module_dirs(directory: Path, _seen: set[Path] | None = None) -> set[Path]:
@@ -163,11 +252,14 @@ def _error_lines(text: str, limit: int = 40) -> str:
 
 def plan_directory(directory: Path, tofu: Path, *, var_files: list[Path] = (), variables: list[str] = (),
                    work_root: Path, timeout: float = 1800.0, keep: bool = False, log=print,
-                   plugin_cache: Path | None = None) -> PlanRun:
+                   plugin_cache: Path | None = None, trust_code: bool = False) -> PlanRun:
     directory = directory.resolve()
     if not tf_files(directory):
         raise PlanError(f"{directory}: no *.tf files here. Give the directory that holds your root module, "
                         "or a plan JSON file (terraform show -json).")
+    if not trust_code and (found := preflight(directory)):
+        raise PlanError("this code would run a program or contact a storage service during init or plan:\n  "
+                        + "\n  ".join(found[:20]) + "\n" + TRUST_HINT)
     root = copy_root(directory)
     size = _tree_size(root)
     if size > COPY_LIMIT_BYTES:
@@ -188,9 +280,14 @@ def plan_directory(directory: Path, tofu: Path, *, var_files: list[Path] = (), v
         base = {"TF_IN_AUTOMATION": "1", "TF_INPUT": "0", "TF_PLUGIN_CACHE_DIR": str(cache),
                 "TF_DATA_DIR": str(work / "tfdata"), "CHECKPOINT_DISABLE": "1"}
         # init: registry downloads only. Fake credentials, AWS endpoint on a closed port.
-        log(f"tofu init in a copy of {root} (providers and registry modules download from public registries)")
+        log(f"tofu init in a copy of {root} (downloads providers and the modules your code names)")
         _run([str(tofu), "init", "-input=false", "-no-color"], target, guard.isolated_env(base, home=str(home)),
              timeout, "init")
+        lock = target / ".terraform.lock.hcl"
+        if not trust_code and (odd := untrusted_providers(lock.read_text() if lock.is_file() else "")):
+            raise PlanError("this code needs providers that may run programs or open connections of their own "
+                            f"during plan: {', '.join(odd)} (abt plans without --trust-code only with "
+                            f"{', '.join(sorted(TRUSTED_PROVIDERS))}).\n" + TRUST_HINT)
         extra = []
         for vf in var_files:
             vf = Path(vf).resolve()
@@ -206,7 +303,7 @@ def plan_directory(directory: Path, tofu: Path, *, var_files: list[Path] = (), v
         try:
             with EgressGate(moto.endpoint) as gate:
                 env = guard.runtime_env(moto.endpoint, gate.url, home=str(home), extra=base)
-                log("tofu plan against a throwaway local Moto server (no request leaves 127.0.0.1)")
+                log("tofu plan against a throwaway local Moto server (AWS requests go to it through abt's egress gate)")
                 _run([str(tofu), "plan", "-input=false", "-lock=false", "-no-color", "-refresh=false",
                       f"-out={work / 'plan.bin'}", *extra], target, env, timeout, "plan")
                 shown = _run([str(tofu), "show", "-json", str(work / "plan.bin")], target, env, timeout, "show")

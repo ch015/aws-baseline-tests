@@ -250,7 +250,7 @@ def _cmd_scan_iac(args: argparse.Namespace) -> int:
             try:
                 run = plan_directory(path, tofu, var_files=args.var_file or [], variables=args.var or [],
                                      work_root=WORK_DIR / "scan", keep=args.keep_work,
-                                     log=lambda m: print(m, file=sys.stderr))
+                                     log=lambda m: print(m, file=sys.stderr), trust_code=args.trust_code)
             except PlanError as exc:
                 print(f"abt scan iac: {exc}", file=sys.stderr)
                 return 2
@@ -258,6 +258,9 @@ def _cmd_scan_iac(args: argparse.Namespace) -> int:
             source_dir = path.resolve()
             notes.append(f"Planned with {tofu.name} {run.tofu_version} against a throwaway local Moto server "
                          f"in {run.seconds:.0f}s; values that only the real account knows are unknown here.")
+            if args.trust_code:
+                notes.append("--trust-code: abt did not check the code for programs, storage module sources "
+                             "or providers outside its short list before planning.")
             if run.egress_refused:
                 notes.append(f"The egress gate refused {len(run.egress_refused)} request(s) that tried to leave "
                              "127.0.0.1 during plan; data sources that needed them may be incomplete.")
@@ -390,15 +393,23 @@ def build_parser() -> argparse.ArgumentParser:
     scan_sub = scan.add_subparsers(dest="scan_command", required=True)
     siac = scan_sub.add_parser(
         "iac", help="static check of a Terraform/OpenTofu directory, plan JSON or state JSON",
-        description="PATH is a directory with *.tf files (planned with OpenTofu against a throwaway local "
-                    "Moto server; nothing reaches AWS), or a JSON file from `terraform show -json <planfile>` "
-                    "or `terraform show -json` (state). Exit codes as in `abt scan --help`.")
+        description="PATH is a JSON file from `terraform show -json <planfile>` or `terraform show -json` "
+                    "(state), or a directory with *.tf files. For a directory abt runs tofu init and tofu plan "
+                    "on a throwaway copy: providers get fake credentials and a throwaway local Moto server, "
+                    "and their AWS requests go through abt's egress gate. Planning runs the code with your "
+                    "user's rights, so abt first refuses code that would run a program (data \"external\"), "
+                    "download a module from a storage service (s3::, gcs::) or use a provider outside a short "
+                    "hashicorp list; --trust-code skips that check. Only scan directories you would run "
+                    "`terraform plan` on; for other code give a plan JSON. Exit codes as in `abt scan --help`.")
     siac.add_argument("path", help="directory with *.tf files, or a plan/state JSON file")
     siac.add_argument("--var-file", action="append", help="passed to tofu plan (repeatable)")
     siac.add_argument("--var", action="append", metavar="NAME=VALUE", help="passed to tofu plan (repeatable)")
     siac.add_argument("--tofu", help="OpenTofu or Terraform binary (default: the one `abt tools fetch --with-tofu` got)")
     siac.add_argument("--max-input-mb", type=int, default=1024, help="refuse JSON files larger than this (default 1024)")
     siac.add_argument("--keep-work", action="store_true", help="keep the throwaway copy and plan for debugging")
+    siac.add_argument("--trust-code", action="store_true",
+                      help="plan a directory even if it runs programs, downloads modules from storage services "
+                           "or needs providers outside abt's short list (only for code you trust)")
     siac.add_argument("--fail-on-empty", action="store_true",
                       help="exit 2 when the plan has no resources at all (catches an empty plan step in CI)")
     _add_output_args(siac)

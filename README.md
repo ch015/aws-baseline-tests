@@ -24,7 +24,9 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
 `abt-report/`에 `report.md`, `report.html`(단일 파일), `findings.json`, `findings.sarif`가 생기고, 화면에는 Markdown 보고서가 나옵니다. 실패 항목마다 이유, 해당 리소스(IaC는 `파일:줄`), 왜 문제인지, 고치는 방법, AWS 문서 링크가 붙습니다.
 
 **`abt scan iac`가 받는 입력**
-- `*.tf`가 있는 디렉터리: 임시 사본에서 `tofu plan`을 돌립니다. 로컬 모듈(`source = "../modules/x"`)도 함께 복사하고 원본 디렉터리에는 아무것도 쓰지 않습니다. provider 블록은 가짜 자격 증명과 로컬 Moto 서버로 덮어쓰고, 모든 요청은 abt의 egress gate를 지나 127.0.0.1 밖으로 나가지 않습니다. 내 자격 증명·프로필은 전달되지 않습니다. 변수는 `--var-file`, `--var`로 줍니다. provider와 레지스트리 모듈은 공개 레지스트리에서 내려받습니다.
+- `*.tf`가 있는 디렉터리: 임시 사본에서 `tofu init`과 `tofu plan`을 돌립니다. 로컬 모듈(`source = "../modules/x"`)도 함께 복사하고 원본 디렉터리에는 아무것도 쓰지 않습니다. aws provider 블록은 가짜 자격 증명과 일회용 로컬 Moto 서버로 덮어쓰고, provider의 AWS 요청은 abt의 egress gate(HTTP 프록시)를 지나 그 Moto 서버로만 갑니다. 내 자격 증명·프로필은 전달되지 않습니다. 변수는 `--var-file`, `--var`로 줍니다.
+  - **점검 대상 코드가 실행됩니다.** `tofu init`은 코드가 지정한 provider와 모듈을 레지스트리·git·https 출처에서 직접 내려받고(gate를 거치지 않음), `tofu plan`은 provider 바이너리를 내 사용자 권한으로 실행합니다. gate는 프록시 설정을 따르는 HTTP 요청만 막을 수 있습니다. 그래서 abt는 plan 전에 다음을 찾으면 멈춥니다(종료 코드 2): 프로그램을 실행하는 `data "external"`, 저장소 서비스에서 받는 모듈 출처(`s3::`, `gcs::`, amazonaws.com·googleapis.com URL), 그리고 init 뒤 잠금 파일에 짧은 목록(hashicorp의 aws, random, null, time, local, cloudinit) 밖의 provider가 있는 경우. 레지스트리 모듈 안에서 끌려오는 provider도 잠금 파일에서 잡힙니다. 믿는 코드라면 `--trust-code`로 이 검사를 건너뜁니다.
+  - **믿을 수 있는 코드만 디렉터리로 점검하세요**(직접 `terraform plan`을 돌려도 되는 코드). 남의 저장소는 믿을 수 있는 곳에서 만든 plan JSON을 주는 편이 안전합니다. 레지스트리 모듈 안의 모듈 출처는 init 전에 볼 수 없어서 검사하지 못합니다.
 - plan JSON: 실제 계정 상태를 반영한 plan을 보고 싶으면 직접 만든 plan을 주세요. `terraform plan -out tf.plan && terraform show -json tf.plan > plan.json`, 그다음 `abt scan iac plan.json`. 바이너리 plan 파일을 주면 변환 명령을 알려 줍니다.
 - state JSON(`terraform show -json`, plan 없이): 이미 만든 리소스를 값으로 점검합니다(설정 참조 정보는 없음).
 

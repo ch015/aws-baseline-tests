@@ -10,8 +10,8 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 ### Added
 - `abt scan iac PATH`: checks a Terraform/OpenTofu directory, a plan JSON
   (`terraform show -json <planfile>`) or a state JSON against 23 CIS AWS Foundations
-  7.0.0 items. A directory is planned in a throwaway copy against a local Moto server,
-  so nothing reaches AWS and the user's tree is not written to. Findings point at
+  7.0.0 items. A directory is planned in a throwaway copy against a local Moto server
+  with fake credentials, and the user's tree is not written to. Findings point at
   `file:line`.
 - `abt scan account`: read-only runtime check of an AWS account with the user's
   credentials, 33 items (IAM credential report, root user, password policy,
@@ -43,6 +43,13 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - boto3 and the Moto server are core dependencies; the `runtime` extra stays, empty.
 
 ### Fixed before release (independent implementation review)
+- Directory scans said nothing would leave 127.0.0.1, but `tofu init` and `tofu plan`
+  run the scanned code (providers, `data "external"` programs, module downloads), which
+  the HTTP egress gate cannot contain. abt now refuses, before init, `data "external"`
+  and module sources on storage services, and after init (before any provider runs) any
+  provider outside a short hashicorp list; `--trust-code` skips these checks. A
+  `terraform.d/` provider mirror in the scanned tree is no longer copied. README,
+  `--help`, SECURITY.md and DESIGN say what runs.
 - Exit codes keep their contract: every failure to run (unknown `--only` id, unwritable
   `--out`, unexpected exception) exits 2 with one line on stderr instead of a traceback
   and exit 1. A plan JSON without `root_module`, or with resources that are not a list
