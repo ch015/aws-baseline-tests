@@ -16,7 +16,7 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
-condition: 네트워크 ACL의 인바운드 allow 규칙 중 0.0.0.0/0 또는 ::/0에서 TCP 22나 3389(또는 모든 프로토콜·포트)를 허용하는 것이 없다. plan이 관리하는 ACL만 본다(관리하지 않는 기본 ACL은 판정 밖). 계정 모드는 DescribeNetworkAcls의 모든 ACL.
+condition: 네트워크 ACL마다, 0.0.0.0/0과 ::/0 각각에 대해 TCP 22와 3389를 덮는(모든 프로토콜 포함) 인바운드 항목 중 규칙 번호가 가장 낮은 것이 allow가 아니다(AWS의 첫 일치 평가). 더 좁은 CIDR의 deny는 포트를 닫은 것으로 보지 않는다. plan이 관리하는 ACL만 본다(관리하지 않는 기본 ACL은 판정 밖). CIDR가 apply 후에만 정해지는 항목이 있으면 미정. 계정 모드는 DescribeNetworkAcls의 모든 ACL.
 iac_watch:
 - type: aws_network_acl
   attr: ingress
@@ -34,4 +34,4 @@ docs:
 scan:
   iac: true
   account: true
-notes: 'v0.3 scan 한계: 규칙 번호 순서는 보지 않는다. 같은 포트를 막는 더 낮은 번호의 deny 규칙이 있어도 allow 규칙이 있으면 fail로 본다. 임시 포트 범위(예 1024-65535) 허용은 3389를 포함하므로 fail이다.'
+notes: '임시 포트 범위(예 1024-65535) 허용은 3389를 포함하므로, 그보다 낮은 번호의 deny가 없으면 fail이다. 독립 aws_network_acl_rule은 network_acl_id(값 또는 같은 모듈 안 참조)로 묶어 순서를 본다. 인라인 ingress와 독립 규칙을 한 ACL에 섞은 경우는 묶지 않는다(provider도 섞어 쓰지 말라고 안내한다).'

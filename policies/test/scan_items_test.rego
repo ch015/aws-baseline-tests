@@ -339,3 +339,72 @@ test_6_2_unknown_nacl_cidr_is_undetermined if {
 	i6_2.result.verdict == "na" with input as inp
 	i6_2.result.undetermined == ["aws_network_acl.n", "aws_network_acl_rule.r"] with input as inp
 }
+
+# ---------------------------------------------------------------- NACL rule order (review v0.3 m-02)
+nacl_in(no, action, proto, from, to, cidr) := {
+	"rule_no": no, "action": action, "protocol": proto, "from_port": from, "to_port": to,
+	"cidr_block": cidr, "ipv6_cidr_block": "",
+}
+
+test_6_2_denies_before_allow_all_pass if {
+	n := h.res("aws_network_acl", "n", {"ingress": [
+		nacl_in(100, "allow", "-1", 0, 0, "0.0.0.0/0"),
+		nacl_in(50, "deny", "tcp", 22, 22, "0.0.0.0/0"),
+		nacl_in(60, "deny", "6", 3389, 3389, "0.0.0.0/0"),
+	]})
+	i6_2.result.verdict == "pass" with input as h.plan_of([n])
+}
+
+test_6_2_allow_all_before_deny_fail if {
+	n := h.res("aws_network_acl", "n", {"ingress": [
+		nacl_in(50, "allow", "-1", 0, 0, "0.0.0.0/0"),
+		nacl_in(100, "deny", "tcp", 22, 22, "0.0.0.0/0"),
+	]})
+	i6_2.result.failing == ["aws_network_acl.n"] with input as h.plan_of([n])
+}
+
+test_6_2_one_admin_port_left_open_fail if {
+	n := h.res("aws_default_network_acl", "d", {"ingress": [
+		nacl_in(50, "deny", "tcp", 22, 22, "0.0.0.0/0"),
+		nacl_in(100, "allow", "tcp", 0, 65535, "0.0.0.0/0"),
+	]})
+	i6_2.result.verdict == "fail" with input as h.plan_of([n])
+}
+
+test_6_2_narrow_deny_does_not_close_the_port if {
+	n := h.res("aws_network_acl", "n", {"ingress": [
+		nacl_in(50, "deny", "tcp", 22, 22, "203.0.113.0/24"),
+		nacl_in(60, "deny", "tcp", 3389, 3389, "0.0.0.0/0"),
+		nacl_in(100, "allow", "-1", 0, 0, "0.0.0.0/0"),
+	]})
+	i6_2.result.verdict == "fail" with input as h.plan_of([n])
+}
+
+test_6_2_standalone_rules_of_one_acl_are_ordered if {
+	deny := h.res("aws_network_acl_rule", "deny22", {
+		"network_acl_id": "acl-1", "egress": false, "rule_action": "deny", "rule_number": 10,
+		"protocol": "-1", "from_port": 0, "to_port": 0, "cidr_block": "0.0.0.0/0",
+	})
+	allow := h.res("aws_network_acl_rule", "all", {
+		"network_acl_id": "acl-1", "egress": false, "rule_action": "allow", "rule_number": 100,
+		"protocol": "-1", "from_port": 0, "to_port": 0, "cidr_block": "0.0.0.0/0",
+	})
+	i6_2.result.verdict == "pass" with input as h.plan_of([deny, allow])
+}
+
+test_6_2_standalone_rules_linked_by_reference_are_ordered if {
+	n := h.res("aws_network_acl", "n", {})
+	deny := h.res("aws_network_acl_rule", "deny", {
+		"egress": false, "rule_action": "deny", "rule_number": 10,
+		"protocol": "-1", "from_port": 0, "to_port": 0, "cidr_block": "0.0.0.0/0",
+	})
+	allow := h.res("aws_network_acl_rule", "allow", {
+		"egress": false, "rule_action": "allow", "rule_number": 100,
+		"protocol": "-1", "from_port": 0, "to_port": 0, "cidr_block": "0.0.0.0/0",
+	})
+	cfgs := [
+		h.cfg(deny.address, "network_acl_id", ["aws_network_acl.n.id", "aws_network_acl.n"]),
+		h.cfg(allow.address, "network_acl_id", ["aws_network_acl.n.id", "aws_network_acl.n"]),
+	]
+	i6_2.result.verdict == "pass" with input as h.plan_with([n, deny, allow], cfgs, [])
+}

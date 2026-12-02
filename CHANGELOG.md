@@ -56,6 +56,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
   example built from a resource the same plan creates): such resources are
   `undetermined`, as the catalog condition says. The same holds for an unknown port or
   protocol on a rule open to the world.
+- 6.2 (IaC and account) reads network ACL entries in rule-number order, as AWS does:
+  the first entry for 0.0.0.0/0 (or ::/0) that covers port 22 or 3389 decides. A lower
+  numbered deny now closes the port instead of the ACL failing on any allow rule.
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

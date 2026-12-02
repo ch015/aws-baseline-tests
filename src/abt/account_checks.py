@@ -455,28 +455,44 @@ def _covers_admin_port(proto: str, lo, hi) -> bool:
     return any(int(lo) <= p <= int(hi) for p in ADMIN_PORTS)
 
 
+def _covers_port(proto: str, lo, hi, port: int) -> bool:
+    proto = str(proto).lower()
+    if proto in ("-1", "all"):
+        return True
+    if proto not in ("tcp", "6"):
+        return False
+    return lo is None or hi is None or int(lo) <= port <= int(hi)
+
+
+def _nacl_open(entries: list[dict]) -> bool:
+    """AWS reads an ACL's inbound entries in RuleNumber order and the first match decides.
+    For each admin port and each of 0.0.0.0/0 and ::/0, the first entry that names that
+    exact CIDR and covers the port decides. A narrower deny (one /24) does not close the
+    port to the rest of the internet, so only world entries are considered."""
+    inbound = sorted((e for e in entries if not e.get("Egress")), key=lambda e: e.get("RuleNumber", 32767))
+    for key, world in (("CidrBlock", WORLD_V4), ("Ipv6CidrBlock", WORLD_V6)):
+        for port in ADMIN_PORTS:
+            for e in inbound:
+                pr = e.get("PortRange") or {}
+                if e.get(key) == world and _covers_port(e.get("Protocol", ""), pr.get("From"), pr.get("To"), port):
+                    if e.get("RuleAction") == "allow":
+                        return True
+                    break
+    return False
+
+
 def check_6_2(ctx: Ctx) -> CheckResult:
-    """No network ACL allows inbound traffic from 0.0.0.0/0 or ::/0 to port 22 or 3389."""
+    """No network ACL lets 0.0.0.0/0 or ::/0 reach port 22 or 3389 (entries in rule order)."""
     obs = _obs("ec2", "DescribeNetworkAcls", "NetworkAcls[].Entries")
     acls = _paginate(ctx("ec2"), "describe_network_acls", "NetworkAcls")
     obs.responded = True
     if not acls:
         return CheckResult("na", f"no network ACLs in {ctx.region}", [obs])
     obs.value_present = all("Entries" in a for a in acls)
-    bad = []
-    for a in acls:
-        for e in a.get("Entries", []):
-            if e.get("Egress") or e.get("RuleAction") != "allow":
-                continue
-            if e.get("CidrBlock") != WORLD_V4 and e.get("Ipv6CidrBlock") != WORLD_V6:
-                continue
-            pr = e.get("PortRange") or {}
-            if _covers_admin_port(e.get("Protocol", ""), pr.get("From"), pr.get("To")):
-                bad.append(a["NetworkAclId"])
-                break
+    bad = sorted(a["NetworkAclId"] for a in acls if _nacl_open(a.get("Entries", [])))
     ids = sorted(a["NetworkAclId"] for a in acls)
     if bad:
-        return CheckResult("fail", f"admin ports open to the internet: {', '.join(sorted(bad))}", [obs], sorted(bad))
+        return CheckResult("fail", f"admin ports open to the internet: {', '.join(bad)}", [obs], bad)
     return CheckResult("pass", f"{len(ids)} network ACL(s) ok", [obs], ids)
 
 

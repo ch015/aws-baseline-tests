@@ -41,7 +41,7 @@ uv run python scripts/scan-public-modules.py     # 저장소를 고정 커밋으
 - `ec2-instance` 2.14: 예제가 인스턴스 역할에 `AdministratorAccess`를 붙입니다(`iam_role_policies`). 4.6: 예제 루트의 `aws_kms_key.this`가 회전을 켜지 않습니다(provider 기본값 false).
 - `kms` 4.6: 예제의 키 3개 중 2개가 `enable_key_rotation = false`입니다.
 - `s3-bucket` complete 3.1.1: 버킷 3개 모두 `attach_deny_insecure_transport_policy`를 켜지 않아 TLS 거부 정책이 없습니다.
-- 6.2(`security-group`, `vpc`, `rds`, `ec2-instance`): `terraform-aws-vpc` 모듈이 기본 NACL을 관리하며 기본값으로 0.0.0.0/0·::/0의 모든 인바운드를 허용합니다. `network-acls` 예제에서는 이에 더해 TCP 1024–65535를 0.0.0.0/0에서 허용하는 규칙(3389 포함)이 9개 리소스에서 걸렸습니다. 규칙 번호 순서는 보지 않습니다(카탈로그 `notes`).
+- 6.2(`security-group`, `vpc`, `rds`, `ec2-instance`): `terraform-aws-vpc` 모듈이 기본 NACL을 관리하며 기본값으로 0.0.0.0/0·::/0의 모든 인바운드를 허용합니다. `network-acls` 예제에서는 이에 더해 TCP 1024–65535를 0.0.0.0/0에서 허용하는 규칙(3389 포함)이 9개 리소스에서 걸렸습니다. 이 기록은 규칙 번호 순서를 보기 전의 판정입니다. 순서를 보게 된 뒤 다시 실행한 결과는 아래 "다시 실행"에 있습니다.
 - 4.7: VPC를 만들고 흐름 로그를 켜지 않은 예제들입니다.
 
 **통과 판정 예**: `security-group` complete의 보안 그룹 규칙 37개(인라인, `aws_vpc_security_group_ingress_rule`)는 22·3389를 0.0.0.0/0에 열지 않아 6.3이 pass입니다(예제의 0.0.0.0/0 규칙은 egress뿐). `rds` 예제는 3.2.1–3.2.3이 모두 pass입니다.

@@ -153,6 +153,34 @@ def test_nacl_default_allows_all_and_fails(endpoint, aws):
     assert status(endpoint, "6.2")[0] == "fail"
 
 
+def test_nacl_rules_are_read_in_rule_number_order(endpoint, aws):
+    """Review v0.3 m-02: the first matching rule decides. Denies for 22 and 3389 before an
+    allow-all close both ports; an allow-all before a deny leaves them open."""
+    ec2 = aws("ec2")
+    vpc = ec2.create_vpc(CidrBlock="10.3.0.0/16")["Vpc"]["VpcId"]
+
+    def acl(entries):
+        a = ec2.create_network_acl(VpcId=vpc)["NetworkAcl"]["NetworkAclId"]
+        for no, action, proto, ports, cidr in entries:
+            kw = {"PortRange": {"From": ports[0], "To": ports[1]}} if ports else {}
+            ec2.create_network_acl_entry(NetworkAclId=a, RuleNumber=no, Protocol=proto, RuleAction=action,
+                                         Egress=False, **({"Ipv6CidrBlock": cidr} if ":" in cidr else
+                                                          {"CidrBlock": cidr}), **kw)
+        return a
+
+    closed = acl([(50, "deny", "6", (22, 22), "0.0.0.0/0"), (60, "deny", "6", (3389, 3389), "0.0.0.0/0"),
+                  (100, "allow", "-1", None, "0.0.0.0/0")])
+    open_first = acl([(50, "allow", "-1", None, "0.0.0.0/0"), (100, "deny", "6", (22, 22), "0.0.0.0/0")])
+    one_open = acl([(50, "deny", "6", (22, 22), "0.0.0.0/0"), (100, "allow", "6", (0, 65535), "0.0.0.0/0")])
+    narrow_deny = acl([(50, "deny", "6", (22, 22), "203.0.113.0/24"), (60, "deny", "6", (3389, 3389), "0.0.0.0/0"),
+                       (100, "allow", "-1", None, "0.0.0.0/0")])
+    v6_closed = acl([(50, "deny", "-1", None, "::/0"), (100, "allow", "-1", None, "::/0")])
+    got, _ = scan(endpoint, ["6.2"])
+    bad = set(got[("6.2", "us-east-1")].resources)
+    assert closed not in bad and v6_closed not in bad
+    assert {open_first, one_open, narrow_deny} <= bad
+
+
 def test_ebs_default_encryption_per_region(endpoint, aws):
     aws("ec2", "eu-west-1").enable_ebs_encryption_by_default()
     got, _ = scan(endpoint, ["6.1.1"], regions=("us-east-1", "eu-west-1"))
