@@ -1,12 +1,115 @@
 # aws-baseline-tests
 
-> **상태: v0.2 (정적 + 에뮬레이터 런타임).** IaC plan 정적 정책, 채점기, 비교 기준선 B0/B1에 더해, 계정 없이 도는 로컬 에뮬레이터(Moto 5.2.6, Floci 2.5.0)에 fixture를 apply하고 boto3로 CIS 항목을 검사하는 런타임 경로가 동작합니다. LocalStack(백엔드 A)은 아직 없습니다(아래 "안 되는 것"). 설계 전체는 [DESIGN.md](DESIGN.md)에 있습니다. 독립 설계 검토를 반영했습니다(검토 기록은 저장소 밖에 별도 보관).
+> **상태: v0.3.** 자기 Terraform/OpenTofu 코드와 자기 AWS 계정을 CIS AWS Foundations Benchmark 7.0.0 기준으로 점검하는 CLI(`abt scan`)와, 그 점검이 계정 없이 어디까지 재현 가능하게 검증되는지 재는 연구용 벤치마크를 함께 담고 있습니다. **실제 AWS 계정에서는 검증하지 않았습니다.** 계정 점검은 로컬 에뮬레이터(Moto, Floci)로만, IaC 점검은 공개 Terraform 모듈 예제로 끝까지 실행해 확인했습니다(아래 "실사용 검증"). 설계 전체는 [DESIGN.md](DESIGN.md), 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
-CIS AWS Foundations Benchmark 기준선을 두 가지 테스트로 표현합니다. 하나는 **IaC 정책 테스트(OPA/Conftest)**이고, 다른 하나는 **에뮬레이터 런타임 테스트**입니다. 이 테스트들로 실제 AWS 계정 없이 재현 가능하게 검증하는 연구 프로젝트입니다.
+*Check your Terraform/OpenTofu code and AWS account against the CIS AWS Foundations Benchmark (read-only), and measure how much of it can be verified without an AWS account.*
 
-*Expressing the CIS AWS Foundations Benchmark as policy-as-code and emulator-based tests, and measuring how much of it can be verified reproducibly without an AWS account.*
+## 내 데이터로 5분 안에 써 보기
 
-## 빠른 시작
+요구 사항: macOS 또는 Linux(amd64·arm64), [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기).
+
+```sh
+# 1. 설치 (pipx도 됩니다: pipx install git+https://github.com/ch015/aws-baseline-tests)
+uv tool install git+https://github.com/ch015/aws-baseline-tests
+abt tools fetch --with-tofu     # OPA v1.23.0, OpenTofu v1.13.10 (SHA-256 검증, ~/.cache/abt/tools)
+
+# 2. Terraform/OpenTofu 코드 점검: 루트 모듈 디렉터리를 그대로 줍니다
+abt scan iac ./infra --out abt-report
+
+# 3. AWS 계정 점검 (읽기 전용): 먼저 최소 권한 정책을 확인하고, 계정 ID를 보고 확인한 뒤 시작합니다
+abt scan account --print-iam-policy            # 이 정책(또는 AWS 관리형 SecurityAudit)을 가진 자격 증명이면 됩니다
+abt scan account --profile audit --region ap-northeast-2 --out abt-report
+```
+
+`abt-report/`에 `report.md`, `report.html`(단일 파일), `findings.json`, `findings.sarif`가 생기고, 화면에는 Markdown 보고서가 나옵니다. 실패 항목마다 이유, 해당 리소스(IaC는 `파일:줄`), 왜 문제인지, 고치는 방법, AWS 문서 링크가 붙습니다.
+
+**`abt scan iac`가 받는 입력**
+- `*.tf`가 있는 디렉터리: 임시 사본에서 `tofu plan`을 돌립니다. 로컬 모듈(`source = "../modules/x"`)도 함께 복사하고 원본 디렉터리에는 아무것도 쓰지 않습니다. provider 블록은 가짜 자격 증명과 로컬 Moto 서버로 덮어쓰고, 모든 요청은 abt의 egress gate를 지나 127.0.0.1 밖으로 나가지 않습니다. 내 자격 증명·프로필은 전달되지 않습니다. 변수는 `--var-file`, `--var`로 줍니다. provider와 레지스트리 모듈은 공개 레지스트리에서 내려받습니다.
+- plan JSON: 실제 계정 상태를 반영한 plan을 보고 싶으면 직접 만든 plan을 주세요. `terraform plan -out tf.plan && terraform show -json tf.plan > plan.json`, 그다음 `abt scan iac plan.json`. 바이너리 plan 파일을 주면 변환 명령을 알려 줍니다.
+- state JSON(`terraform show -json`, plan 없이): 이미 만든 리소스를 값으로 점검합니다(설정 참조 정보는 없음).
+
+디렉터리 점검의 plan은 **빈 계정을 가정**합니다. 실제 계정에서만 정해지는 값(기존 리소스 ID, 원격 state)은 "apply 후에야 아는 값"이 되고, 그런 값에 판정이 걸리면 `n/a`(미정)로 둡니다. 데이터 소스가 Moto에 없는 API를 부르면 plan이 실패하고 종료 코드 2로 끝납니다(예: `terraform-aws-vpc` complete 예제의 `aws_vpc_endpoint_service`). 그럴 때는 plan JSON을 직접 만들어 주세요.
+
+**`abt scan account`의 안전장치**: 모든 boto3 클라이언트가 호출 직전에 (서비스, 연산)을 읽기 전용 허용 목록([src/abt/readonly.py](src/abt/readonly.py))과 대조하고, 목록에 없으면 서명·전송 전에 멈춥니다. 목록에는 Get/List/Describe/Head 연산과 `iam:GenerateCredentialReport`(자격 증명 보고서 생성 요청. 설정을 바꾸지 않음)만 있습니다. 최소 권한 정책 [docs/iam-policy.json](docs/iam-policy.json)은 같은 목록에서 만들어집니다. 시작 전에 계정 ID, 주체 ARN, 리전을 보여 주고 묻습니다. CI에서는 `--yes`를 붙입니다. 리전은 `--region`을 여러 번 주거나 `--all-regions`로 정합니다. 자격 증명은 boto3 기본 체인(프로필, 환경 변수, SSO)이 찾고 abt는 저장하지 않습니다.
+
+**종료 코드**
+
+| 코드 | 뜻 |
+|---|---|
+| 0 | 실패한 항목 없음, 모든 항목이 판정됨 |
+| 1 | 실패한 항목이 하나 이상 |
+| 2 | abt가 실행되지 못함(입력 오류, 자격 증명, 도구 없음, plan 실패) |
+| 3 | 실패는 없지만 일부 항목이 오류로 판정되지 않음(예: 권한 부족 `AccessDenied`) |
+
+**GitHub Actions에서 쓰기** (SARIF를 code scanning에 올리는 예. action은 커밋 SHA로 고정하세요)
+
+```yaml
+- run: |
+    uv tool install git+https://github.com/ch015/aws-baseline-tests
+    abt tools fetch --with-tofu
+    abt scan iac infra --out abt-report --stdout none || test $? -eq 1
+- uses: github/codeql-action/upload-sarif@<commit-sha>
+  with:
+    sarif_file: abt-report/findings.sarif
+```
+
+`abt scan list-checks`로 점검 항목을, `abt scan iac --help`, `abt scan account --help`로 모든 옵션을 볼 수 있습니다. 출력의 항목 요약은 이 프로젝트가 직접 쓴 문장이고 CIS 본문이 아닙니다.
+
+### 점검 항목
+
+IaC 23개, 계정 33개(CIS AWS Foundations 7.0.0 항목 번호). 판정 조건은 각 [카탈로그 항목](specs/cis/v7.0.0/)의 `condition`에 있습니다.
+
+| 영역 | IaC (`scan iac`) | 계정 (`scan account`) |
+|---|---|---|
+| IAM | 2.8·2.9 암호 정책, 2.13 사용자 직접 정책, 2.14 `*:*` 정책, 2.16 인스턴스 프로파일 | 같은 항목 + 2.4 root 액세스 키, 2.5 root MFA, 2.10 콘솔 사용자 MFA, 2.11 45일 미사용 자격 증명, 2.12 90일 키 교체(자격 증명 보고서), 2.15 Support 역할, 2.17 만료 서버 인증서, 2.18 Access Analyzer |
+| S3·RDS·EFS | 3.1.1 TLS 강제, 3.1.4 퍼블릭 액세스 차단, 3.2.1–3.2.3 RDS 암호화·마이너 업그레이드·공개 여부, 3.3.1 EFS 암호화 | 같은 항목 |
+| 로깅 | 4.1 다중 리전 트레일, 4.2 로그 파일 검증, 4.3 Config 기록, 4.5 KMS 암호화, 4.6 KMS 키 회전, 4.7 VPC 흐름 로그 | 같은 항목 + 4.4 트레일 버킷 접근 로깅, 5.16 Security Hub |
+| 네트워크 | 6.1.1 EBS 기본 암호화, 6.2 NACL 22·3389, 6.3·6.4 보안 그룹 0.0.0.0/0·::/0의 22·3389, 6.5 기본 보안 그룹, 6.7 IMDSv2 | 같은 항목 |
+
+점검하지 않는 항목: 메트릭 필터·경보(5.1–5.15), Organizations(2.1.x), 연락처(2.2, 2.3), 수동 판단 항목(2.6, 2.7, 2.19 등), MFA Delete(3.1.2), Macie(3.1.3), 다중 AZ(3.2.4), 접근 로깅 전반(4.10), CIFS(6.1.2), 피어링 라우팅(6.6). `abt scan list-checks`에 없는 항목은 결과에 나오지 않습니다.
+
+### 큰 입력 처리 (이 기기에서 실측, macOS arm64)
+
+| 입력 | 크기 | 전체 시간 | 최대 메모리 |
+|---|---|---|---|
+| `terraform-aws-ec2-instance` complete 예제의 plan JSON | 리소스 103개 | 3.3초 | 57 MB |
+| 같은 plan을 10배로 늘린 것(`scripts/scale-plan.py`, 실제 plan을 child module로 복제) | 1,030개, 9.8 MiB | 4.1초 | 189 MB |
+| 50배 | 5,150개, 48.7 MiB | 10.7초 | 0.84 GB |
+| 100배 | 10,300개, 97.4 MiB | 19.0초 | 1.53 GB |
+| 디렉터리 점검(plan 포함) 공개 예제 14개 | 예제당 리소스 1–103개 | 예제당 18–34초(대부분 `tofu init`·`plan`) | |
+| 계정 점검, Moto에 사용자 200·역할 100·보안 그룹 300·버킷 100·KMS 키 50 (`scripts/account-scale.py`) | 33개 항목, 1개 리전 | 25.8초(그중 17초는 Moto에 없는 Access Analyzer API의 재시도) | |
+
+JSON 입력은 기본 1 GiB까지 받습니다(`--max-input-mb`). 늘린 plan에서도 항목별 판정은 원본과 같았습니다. 에뮬레이터 시간은 실제 AWS API 지연이나 throttling을 반영하지 않습니다. 실제 계정의 시간은 재지 않았습니다.
+
+## 실사용 검증
+
+"검증됨"은 실제 공개 데이터나 로컬의 실제 환경으로 끝까지 돌려 결과를 확인한 것만 뜻합니다. 대상·버전·명령·출력은 [docs/verification.md](docs/verification.md)에 있습니다.
+
+| 대상 | 무엇으로 | 결과 |
+|---|---|---|
+| `abt scan iac`, 디렉터리 입력 | terraform-aws-modules 7개 저장소의 예제 14개(태그·커밋 고정, [experiments/v0.3-public-modules.yaml](experiments/v0.3-public-modules.yaml)), `scripts/scan-public-modules.py` | 13개 plan·판정 완료(리소스 합 511개), 1개는 Moto에 없는 데이터 소스 API로 plan 실패(종료 코드 2). 실패 판정을 원본 코드와 대조해 모두 실제 설정과 일치함을 확인(예: `iam-account` 예제의 `minimum_password_length = 6`, `ec2-instance` 예제의 인스턴스 역할에 `AdministratorAccess`, `kms` 예제의 `enable_key_rotation = false`) |
+| `abt scan account` | 데모 계정([examples/account-demo](examples/account-demo/), IAM·KMS·S3·CloudTrail·Config·VPC·EC2·EFS)을 로컬 에뮬레이터에 apply하고 같은 읽기 전용 경로로 점검, `abt verify account` | Floci 2.5.0: apply 성공(리소스 36개), **33/33 항목이 기대 판정과 같음**(2.14는 기대대로 `fail`이지만 근거에 `OnlyAttached` 편차로 보이는 `AWSMcpServiceActionsFullAccess`가 섞여 있음). Moto 5.2.6(PyPI·이미지 두 형태 모두): 28/33. 차이 5개는 에뮬레이터 쪽 원인입니다. Moto에 Access Analyzer가 없어 2.18이 `error`, OpenTofu provider의 `CreateTrail` 요청에 Moto가 404를 돌려 트레일이 만들어지지 않아 4.1·4.2·4.4·4.5가 기대와 달랐습니다(같은 요청을 boto3로 보내면 Moto가 받음). 세 실행 모두 egress gate 거부 0건, 컨테이너 외부 상대 0건. 결과: [releases/v0.3.0/account-verify/](releases/v0.3.0/account-verify/) |
+| 설치 | 새 clone에서 `uv tool install <clone 경로>` 후 저장소 밖 디렉터리에서 실행 | [docs/verification.md](docs/verification.md) §4 (새 clone 실물 검증) |
+| **실제 AWS 계정** | — | **검증 안 함.** 이 프로젝트는 실제 계정에 요청을 보내지 않습니다. 실제 계정에서의 동작(API 지연, 권한 경계, 조직 정책, 다른 리전 동작)은 확인되지 않았습니다 |
+
+## 안 되는 것 (v0.3)
+
+- **실제 AWS 계정에서 검증하지 않았습니다.** 계정 점검의 판정 로직은 에뮬레이터 응답으로만 확인했고, 에뮬레이터와 AWS의 응답 차이(예: Moto의 자격 증명 보고서에 root 행이 없음, Floci의 `ListPolicies(OnlyAttached)` 필터 무시)는 실제 계정에서는 다르게 나타날 수 있습니다.
+- 계정 점검은 계정 하나씩입니다. Organizations 전체, 위임 관리자, 다른 계정으로 역할 전환(assume role 체인)은 boto3 프로필 설정으로만 가능하고 abt가 따로 지원하지 않습니다.
+- 디렉터리 점검은 빈 계정 기준 plan입니다. 원격 state, 기존 리소스를 읽는 데이터 소스, `local` 값을 거친 참조는 판정하지 못하고 `n/a`(미정)로 둡니다(예: `terraform-aws-vpc` flow-log 예제의 4.7). 변수 값이 `null`이어서 생략과 같은 속성도 "설정식이 있음"으로 보고 미정으로 둡니다(예: `iam-account` 예제의 2.9).
+- Moto가 구현하지 않은 API를 부르는 데이터 소스가 있으면 디렉터리 점검이 실패합니다. Terraform 바이너리(`--tofu terraform`)로의 plan은 시험하지 않았습니다. CloudFormation, Pulumi, CDK 입력은 받지 않습니다.
+- 메트릭 필터·경보(5.x), MFA Delete 등 위 표 밖의 항목은 점검하지 않습니다. 2.14와 3.1.1은 Condition·NotAction·Resource 범위를 해석하지 않습니다(카탈로그 `partial`).
+- 2.11·2.12처럼 시간에 따라 바뀌는 항목은 고정 시각을 넣은 단위 테스트로만 확인했습니다. 에뮬레이터는 생성·사용 시각을 바꿀 수 없습니다.
+- 컨테이너 이미지로 abt를 배포하지 않습니다(`uv tool install`/`pipx`만).
+- 수동 CI job(`runtime.yml`, `verify.yml`)은 GitHub에서 아직 돌지 않았습니다.
+- 연구 쪽 미구현: 백엔드 A(LocalStack 4.14.0)와 소스 빌드 이미지(이미지 이용 조건이 확인되지 않아 보류, DESIGN §4.4-3), Prowler·Trivy·Security Hub 비교(v0.4로 이동), drift, 2인 분류 검토와 κ, CIS PDF 원문 대조, 사람의 편차 판정(양식만 있음).
+- LLM을 쓰는 기능은 없습니다. 판정은 모두 결정론적인 정책과 코드가 냅니다. API 키도 필요 없습니다.
+
+## 연구·벤치마크
+
+여기부터는 점검 도구 자체가 계정 없이 얼마나 재현 가능하게 검증되는지 재는 연구 부분입니다. 합성 fixture와 로컬 에뮬레이터만 씁니다.
+
+### 연구 실행 빠른 시작 (clone 필요)
 
 요구 사항
 - macOS 또는 Linux, amd64·arm64
@@ -26,7 +129,7 @@ uv run abt run experiments/v0.1-static.yaml      # 샘플 실행 → results/<ru
 
 `make setup`, `make test`, `make sample`은 위 명령을 그대로 감싼 것입니다. `uv run pytest`는 Moto를 in-process 서버(루프백)로 띄워 런타임 검사와 안전장치 테스트도 돌립니다. OpenTofu나 Docker가 필요한 테스트는 준비되지 않았으면 건너뜁니다(skip 사유가 출력됩니다).
 
-### 에뮬레이터 런타임 (v0.2)
+#### 에뮬레이터 런타임 (v0.2)
 
 ```sh
 uv run abt tools fetch --with-tofu                 # OpenTofu v1.13.10 (SHA-256 검증)
@@ -37,7 +140,7 @@ uv run abt runtime run experiments/v0.2-runtime.yaml --backend B-moto-pypi   # D
 
 Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미지, 둘 다 digest로 실행)까지 돌리려면 `uv run abt runtime prepare --with-docker`로 이미지를 받은 뒤 `--backend` 없이 실행합니다(세 백엔드 동시 실행. 이 기기에서 커밋 `918f2fe` 때 약 21분이었고, 지금 커밋에서는 다시 재지 않았습니다). Docker CLI는 `PATH`의 `docker`를 쓰고, 다른 경로면 `ABT_DOCKER`(예: `~/.rd/bin/docker`)와 `DOCKER_HOST`를 지정합니다. `make runtime-setup`, `make runtime`이 같은 일을 합니다. Docker를 다른 작업과 나눠 쓰는 기기에서는 컨테이너를 하나씩 띄우는 표본을 쓸 수 있습니다: `uv run abt runtime run experiments/v0.2-runtime-docker-sample.yaml --backend B-moto-docker`(46개, 약 15분), `uv run abt runtime run experiments/v0.2-runtime-floci-sample.yaml`(28개, 약 18–23분).
 
-실행은 다음 순서입니다. 백엔드를 루프백에 띄우고, fixture마다 상태를 reset·seed한 뒤 고정된 OpenTofu로 apply하고, boto3로 계정 상태를 읽어 11개 항목을 판정합니다. 결과는 같은 fixture의 정적 판정, 검토된 정답과 비교합니다. `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `deviations.json`이 남고, 실행 시간은 `timing.md`/`timing.json`(결정성 비교 대상 아님), 입력 전체는 `manifest.json`에 남습니다. 같은 입력으로 다시 돌리면 앞의 네 파일이 바이트 단위로 같아야 하며, 다르면 덮어쓰지 않고 실패합니다. 실행이 중간에 끊기면(30분 상한, 컨테이너 reset 실패 등) 끝난 fixture는 남기고 나머지는 `error`로 적은 뒤 보고서 첫머리에 **INCOMPLETE RUN**을 표시하고 종료 코드 2로 끝냅니다.
+실행은 다음 순서입니다. 백엔드를 루프백에 띄우고, fixture마다 상태를 reset·seed한 뒤 고정된 OpenTofu로 apply하고, boto3로 계정 상태를 읽어 11개 항목을 판정합니다. 결과는 같은 fixture의 정적 판정, 검토된 정답과 비교합니다. `results/<run_id>/`에 `report.md`, `scores.json`, `verdicts.jsonl`, `deviations.json`이 남고, 실행 시간은 `timing.md`/`timing.json`(결정성 비교 대상 아님), 입력 전체는 `manifest.json`에 남습니다. 같은 입력으로 다시 돌리면 앞의 네 파일이 바이트 단위로 같아야 하며, 다르면 덮어쓰지 않고 실패합니다. 실행이 중간에 끊기면(시간 상한, 컨테이너 reset 실패 등) 끝난 fixture는 남기고 나머지는 `error`로 적은 뒤 보고서 첫머리에 **INCOMPLETE RUN**을 표시하고 종료 코드 2로 끝냅니다. v0.3부터 끝난 fixture는 `.work/runtime-checkpoints/<run_id>/`에 저장되고, 같은 명령에 `--resume`을 붙이면 나머지만 다시 돕니다. `--time-cap 0`은 상한을 없앱니다.
 
 **실제 AWS로 요청이 나가지 않게 하는 장치**(모두 테스트가 있음): 에뮬레이터 endpoint는 `http://<루프백>:<포트>`만 허용합니다. OpenTofu와 boto3의 유일한 프록시는 로컬 egress gate이고, gate는 에뮬레이터 주소만 전달하고 나머지(모든 TLS 터널 포함)는 거부·기록합니다. boto3 클라이언트는 가짜 자격 증명, 설정 파일 무시, 루프백이 아닌 URL을 거부하는 훅을 갖습니다. apply 전에 fixture의 모든 리소스 타입에 endpoint override가 있는지 확인합니다. 컨테이너는 digest로만, `127.0.0.1`에만 게시하고, Docker 소켓과 볼륨을 마운트하지 않습니다. 컨테이너 자신의 외부 연결은 막지 않고 fixture마다 컨테이너의 소켓 표(`/proc/net`)를 읽어 루프백·사설 범위 밖 상대가 있는지 기록합니다. 표본이라 이미 끝난 짧은 UDP 교환은 보지 못합니다. 개발 중 사고 1건(가드 테스트가 가짜 키로 서명한 STS 요청 1건을 실제 endpoint로 보냄)과 그 수정은 [DESIGN.md §11](DESIGN.md#11-윤리와-안전)에 적었습니다.
 
@@ -52,7 +155,7 @@ Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미
 - 런타임 도구는 Q_v,b(그 백엔드에서 Attribute Support가 1인 항목, DESIGN §6.2)로만 채점합니다. Attribute Support는 응답에 속성 키가 실제로 있을 때만 지원으로 셉니다. 세 실행 모두 11개 항목이 1이었습니다.
 - VC의 분모는 Q_v입니다. Q_v는 실행한 fixture로 항목별 최소 수량(위반 3, 준수 2)을 채운 항목이라, 표본에서는 작습니다(Moto 표본 8개, Floci 표본 4개). **표본끼리나 표본과 전체 실행의 VC는 비교하지 마세요.** Floci 표본에서는 2.14가 Q_v 밖이어서, 2.14 오탐은 FPR에 나타나지 않고 아래 agreement와 편차에만 나타납니다.
 - 주 지표에서 apply 실패는 `error`로 분모에 남습니다. 배포 조건부 VC는 apply에 성공한 fixture만으로 같은 계산을 한 보조 지표입니다. Moto 전체 실행의 VC 0.82는 RDS apply 실패 5건과 fixture 한계 1건 때문이고, 배포된 fixture만 보면 검사 판정은 모두 정답과 같았습니다(다만 Q_v가 8개로 줄어듭니다).
-- 백엔드 간 agreement(Moto 대 Floci)는 두 백엔드를 한 실행에서 돌려야 나옵니다. 이번 커밋에서는 Docker 공유 규칙 때문에 하지 않았습니다. 이전 커밋의 세 백엔드 동시 실행 값(독립 쌍 0.96, κ 0.90)은 결과 파일을 보존하지 않아 [DESIGN.md §13](DESIGN.md#13-로드맵)에 참고값으로만 남겼습니다.
+- 백엔드 간 agreement(Moto 대 Floci)는 두 백엔드를 한 실행에서 돌려야 나옵니다. v0.2에서는 30분 상한과 Docker 공유 규칙 때문에 하지 못했고, v0.3에서 전체 53개로 냈습니다(아래 "v0.3 연구 실행").
 
 | 지표 | 값 |
 |---|---|
@@ -70,9 +173,9 @@ Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미
 - **모든 백엔드, `ec2_instance/equiv-profile-name` apply 실패**: fixture가 바깥에 이미 있다고 가정한 인스턴스 프로파일(`abt-existing-profile`)을 씁니다. 빈 계정이라 실제 AWS에서도 실패할 구성입니다. 정적 전용 fixture라는 한계입니다. 오류 형태는 다릅니다(Moto는 IAM `NoSuchEntity` 404, Floci는 AWS와 같은 `InvalidParameterValue` 400).
 - 정적으로 판정하지 못한 EFS `encrypted` 생략(3.3.1)은 두 에뮬레이터 모두 암호화되지 않은 파일 시스템을 만들어 `fail`이 나왔습니다. provider가 값을 보내지 않으므로 이것은 **두 에뮬레이터의 기본값**이고, AWS 동작의 근거가 아닙니다.
 
-**결정성**: 같은 커밋을 저장소와 새 clone에서 따로 실행해 비교 대상 4개 파일이 바이트 단위로 같은지 봅니다. 이번 커밋의 결과는 아래 "실물 검증"에 적었습니다. 이전 확인 경과는 [DESIGN.md §13](DESIGN.md#13-로드맵)에 있습니다. 세 백엔드를 동시에 돌린 실행의 결정성은 지금 커밋에서 확인하지 않았습니다.
+**결정성(v0.2)**: 같은 커밋을 저장소와 새 clone에서 따로 실행해 비교 대상 4개 파일이 바이트 단위로 같은지 봅니다. 이번 커밋의 결과는 아래 "실물 검증"에 적었습니다. 이전 확인 경과는 [DESIGN.md §13](DESIGN.md#13-로드맵)에 있습니다. 세 백엔드를 동시에 돌린 실행의 결정성은 지금 커밋에서 확인하지 않았습니다.
 
-**실물 검증**(2026-11-30, 커밋 `aa28bdd`를 새 clone에 받아 위 명령을 그대로 실행, 컨테이너는 한 번에 하나): `pytest` 195 passed, 4 skipped(OpenTofu를 받기 전 2건, Checkov extra, 빈 매개변수 집합), `pytest -m "tofu or docker"` 4 passed, v0.1 샘플 정상. 런타임 세 실행(`B-moto-pypi` 351초, Moto 이미지 표본 716초, Floci 표본 674초)이 [releases/v0.2.0/](releases/v0.2.0/)과 같은 run_id를 냈고, 비교 대상 4개 파일 12개가 모두 바이트 단위로 같았습니다. 수동 CI job과 같은 절차(`B-moto-pypi` 두 번 실행 후 `cmp`)도 4개 파일이 같았습니다. egress gate 거부 0건, 컨테이너 소켓 표본(Moto 46회, Floci 28회)에서 외부 상대 0건, 끝난 뒤 남은 컨테이너 0개, `gitleaks detect` 깨끗(58개 커밋).
+**v0.2 실물 검증**(2026-11-30, 커밋 `aa28bdd`를 새 clone에 받아 위 명령을 그대로 실행, 컨테이너는 한 번에 하나): `pytest` 195 passed, 4 skipped(OpenTofu를 받기 전 2건, Checkov extra, 빈 매개변수 집합), `pytest -m "tofu or docker"` 4 passed, v0.1 샘플 정상. 런타임 세 실행(`B-moto-pypi` 351초, Moto 이미지 표본 716초, Floci 표본 674초)이 [releases/v0.2.0/](releases/v0.2.0/)과 같은 run_id를 냈고, 비교 대상 4개 파일 12개가 모두 바이트 단위로 같았습니다. 수동 CI job과 같은 절차(`B-moto-pypi` 두 번 실행 후 `cmp`)도 4개 파일이 같았습니다. egress gate 거부 0건, 컨테이너 소켓 표본(Moto 46회, Floci 28회)에서 외부 상대 0건, 끝난 뒤 남은 컨테이너 0개, `gitleaks detect` 깨끗(58개 커밋).
 
 이 수치는 예비 결과입니다. 일치는 에뮬레이터끼리의 일치이고 AWS와의 일치를 뜻하지 않습니다(DESIGN §6.3). 편차는 아직 아무도 판정하지 않았습니다.
 
@@ -92,7 +195,27 @@ Docker 백엔드(`B-moto-docker`: Moto 이미지, `C-floci-docker`: Floci 이미
 
 이 수치는 **작은 합성 fixture(53개)와 1인 작성 분류에서 나온 예비 결과**입니다. 항목당 위반 변이체가 3~6개라 신뢰구간이 넓습니다(`prereg/v0.1.md`). fixture와 정책을 같은 작성자가 LLM 보조로 만들었으므로 ours-static에 유리할 수 있습니다([DESIGN.md §12](DESIGN.md#12-위험-한계-타당성-위협)). 도구 우열의 근거로 쓰지 마세요.
 
-### Checkov 기준선(B1, 선택)
+#### v0.3 연구 실행: Floci 전체, Moto 대 Floci 독립 쌍, E_strict/E_lenient
+
+실행(2026-12-02, 커밋 `63cffba`, 새 clone에서 백그라운드, Docker 공용 잠금 안에서 Floci 컨테이너 하나): `uv run abt runtime run experiments/v0.3-runtime-pairs.yaml`. 53개 fixture 전체를 Moto PyPI(작업자 4)와 Floci(작업자 1)에서 돌렸고, 시간 상한 없이 49분 28초(Floci 2,965초, Moto 454초) 걸렸습니다. 결과 파일은 [releases/v0.3.0/v0.3-runtime-pairs-18c6c9873b3d/](releases/v0.3.0/v0.3-runtime-pairs-18c6c9873b3d/)에 있습니다.
+
+| 지표 | Moto PyPI | Floci |
+|---|---|---|
+| Deploy Success | 0.89 (47/53) | 0.98 (52/53) |
+| \|Q_v,b\| | 11 | 11 |
+| VC (전체 fixture, ours-static은 0.91) | 0.82 (9/11) | 0.73 (8/11) |
+| macro VDR / FPR | 0.87 / 0.00 | 0.95 / 0.09 |
+| 배포 조건부 VC | 1.00 (8/8) | 0.70 (7/10) |
+| Static–Runtime agreement | 1.00 (91/91), κ 1.0 | 0.92 (98/106), κ 0.84 |
+| fixture당 평균 | 32.1초 | 55.9초 |
+| egress gate 거부 / 컨테이너 외부 상대 | 0 / — | 0 / 0 (표본 53회) |
+
+- **Moto 대 Floci 독립 쌍 agreement: 0.96 (163/170), κ 0.91**, comparable rate 0.29. 계보가 다른 두 구현이라 공유 구현 쌍이 아닙니다(DESIGN §6.3). 일치는 에뮬레이터끼리의 일치이고 AWS와의 일치가 아닙니다.
+- **E_strict(두 계보가 모두 확인) 8개**: 2.8, 2.9, 2.13, 2.16, 3.1.1, 3.2.1, 3.2.2, 3.3.1. **E_lenient만 3개**: 2.14, 3.1.4, 3.2.3. 세 항목 모두 Floci 쪽 불일치 때문입니다. 2.14는 `ListPolicies(OnlyAttached)` 필터 무시(비교한 12개 fixture 중 정답이 `pass`인 6개를 `fail`로 냄), 3.1.4는 `s3/m-pab-dropped`(새 버킷에 차단 설정을 켜서 돌려줌), 3.2.3은 `rds/m-public-aurora-default-subnet`(비공개로 만듦). v0.2 Floci 표본에서 본 편차와 같고, 전체 53개에서 새 편차 원인은 나오지 않았습니다.
+- 편차 25건(`deviations.json`). Moto 16건: RDS 인스턴스가 둘 이상인 fixture 5개의 apply 실패(항목 3개씩 `error`)와 `ec2_instance/equiv-profile-name` 1건. Floci 9건: 2.14 오탐 6건(정답이 `pass`인 fixture), 3.1.4와 3.2.3 각 1건, profile fixture 1건. **사람 판정은 아직 아무도 하지 않았습니다.**
+- 이 실행의 결정성(같은 커밋 두 번)은 Floci 쪽을 다시 돌려 확인하지 않았습니다. 아래 "v0.3 실물 검증"에서 Moto PyPI 부분만 HEAD에서 두 번 돌려 비교했습니다.
+
+#### Checkov 기준선(B1, 선택)
 
 ```sh
 uv sync --frozen --extra checkov
@@ -101,7 +224,7 @@ uv run abt run experiments/v0.1-static.yaml --with-checkov
 
 Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환경에서 실행합니다. Checkov가 실패하면(종료 코드 2 이상, JSON이 아닌 출력) 해당 항목은 `na`가 아니라 `error`로 기록되고 보고서의 Errors 절에 원인이 남습니다. 네트워크 없이 끝까지 실행되는지는 CI의 `checkov-baseline` job이 [scripts/offline-checkov.sh](scripts/offline-checkov.sh)로 확인합니다(`docker run --network none`, 외부 연결 실패를 먼저 확인). 이 스크립트는 아직 CI에서 한 번도 돌지 않았습니다. 개발 환경에서는 macOS 네트워크 차단 샌드박스로 같은 실행을 확인했습니다. Checkov 검사 ID와 CIS 항목의 대응은 연구자가 만든 [specs/tool-maps/checkov.yaml](specs/tool-maps/checkov.yaml)입니다(정책보다 먼저 커밋).
 
-### 네트워크가 필요한 단계 (테스트와 분리)
+#### 네트워크가 필요한 단계 (테스트와 분리)
 
 | 명령 | 내려받는 것 | 검증 |
 |---|---|---|
@@ -114,7 +237,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 `abt fixtures plan`은 fixture를 고쳤을 때만 필요합니다. 생성된 `plan.json`은 커밋돼 있고, `abt fixtures verify`(오프라인)가 입력 해시와 맞는지 확인합니다. plan 단계는 가짜 자격 증명과 닫힌 루프백 포트(`127.0.0.1:9`) endpoint를 쓰므로 AWS에 닿지 않습니다.
 
-## v0.2에서 되는 것과 안 되는 것
+### v0.2까지의 연구 기능
 
 **되는 것 (v0.2 런타임, 실제 도구로 끝까지 실행해 확인)**
 - 백엔드 B: Moto 5.2.6. PyPI 패키지(`B-moto-pypi`, `uv.lock`)와 이미지(`B-moto-docker`, `emulators.lock.json`의 digest) 두 형태.
@@ -137,26 +260,9 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 **알려진 측정 결과**: ours-static이 정답과 다른 판정은 1건입니다. 생략된 EFS `encrypted`(3.3.1)는 AWS 문서에 기본값이 없어 정적으로 판정할 수 없으므로 `na`입니다. 이전 판에서 "정적 검사의 한계"로 보고한 나머지 4건은 정책이 판정하지 않았던 것이었습니다(정적으로 판정 가능). 지금은 설정에서 생략된 속성을 문서화된 AWS 기본값으로 판정하고, 데이터 소스로 만든 정책 문서는 그 설정식으로 판정합니다. 테스트는 불일치를 "정적 판정 불가"와 "정책 미구현"(strict xfail)으로 나눠 고정합니다.
 
-**안 되는 것(미구현이거나 실행하지 못함)**
-- 백엔드 A(LocalStack 4.14.0)와 그 소스 빌드 이미지, 재현 여부 기록(v0.2 DoD 항목). 그래서 S3에서 LocalStack native 구현과의 비교, 이미지 이용 조건 문의도 하지 않았습니다.
-- E_strict/E_lenient 판정으로 카탈로그 `E` 분류를 갱신하는 일. 독립 쌍 일치율은 냈지만 항목별 E 판정 규칙(§7.3)은 코드로 만들지 않았습니다.
-- 런타임 결과로 카탈로그 `E` 분류를 갱신하는 일. 분류는 여전히 1인 초안이고 RAC는 S-state만 셉니다.
-- 수동 CI job `runtime.yml`(Moto PyPI로 두 번 실행해 4개 파일을 `cmp`로 비교)은 GitHub에서 아직 한 번도 돌지 않았습니다. 같은 비교를 이 기기에서 한 결과는 아래 "실물 검증"에 있습니다.
-- 개발 기기에서 Docker 데몬이 다른 작업 부하로 약 30분 응답하지 않은 적이 있습니다. 지금은 기동·reset 실패를 fixture 단위로 `error`로 기록하고 그 작업자만 멈춥니다. 공유 Docker VM에서는 작업자 수를 줄이고 표본 실험을 쓰세요.
-- 세 백엔드 동시 실행과 그 결정성, Moto 대 Floci 독립 쌍 agreement를 지금 커밋에서 다시 내지 않았습니다(Docker 공유 규칙). Floci 전체 53개는 작업자 1개로 30분 상한을 넘습니다.
-- 컨테이너 쪽 외부 연결은 측정만 합니다. 막지는 않습니다.
-- LLM을 쓰는 방법은 이 프로젝트에 없습니다(판정에 LLM을 쓰지 않는 것이 설계 원칙, [DESIGN.md §3.2](DESIGN.md#32-비범위-out-of-scope)). 그래서 **실제 모델 결과는 없고**, API 키도 필요 없습니다.
-- Prowler(B3), Trivy(B2), Security Hub 비교, Claim Gap(v0.3), drift(v0.5), 실계정 보정 E6.
-- 변이 연산자로 변이체를 자동 생성하는 기능. v0.1 변이체는 손으로 썼고 연산자 이름만 기록합니다.
-- 엄격 모드 정책(`policies/strict/`), Conftest 실행 경로(v0.1은 `opa eval`을 직접 씁니다).
-- 사전 등록 서명 태그 `prereg-v0.1`. 초안만 [prereg/v0.1.md](prereg/v0.1.md)에 있고, 태그는 소유자가 서명해 만듭니다.
-- 분류와 Checkov 대응표의 2인 독립 작성·κ(v0.4), CIS PDF 원문 대조.
-- 모듈(`child_modules`) 안의 참조 해석, `count`/`for_each` 주소 정규화.
-- 픽스처 단위 McNemar 검정(설계상 참고용 보조). 정확도의 섹션·Level별 분해. 백엔드·계보별 분해는 백엔드별 표와 쌍별 일치까지만 있습니다.
-- fixture가 정책보다 먼저 작성됐다는 것의 증명. 커밋 순서만 있고, 공개 시점 분리는 다음 항목부터 적용합니다([DESIGN.md §5.5](DESIGN.md#55-정답-검증)).
-- 클라우드를 호출하는 기능이 없습니다(실계정 경로 E6는 미구현). 그래서 비밀값과 `.env`가 필요 없고 `.env_template`도 두지 않았습니다(`.env`는 `.gitignore`에 있음).
+연구 쪽에서 아직 안 되는 것은 위 "안 되는 것 (v0.3)"의 마지막 항목들과 [DESIGN.md §13](DESIGN.md#13-로드맵)에 있습니다.
 
-## 무엇을 측정하나
+### 무엇을 측정하나
 
 | 질문 | 지표 |
 |---|---|
@@ -173,7 +279,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 가설과 판정 기준은 v0.1 시작 시점에 사전 등록합니다. 관련 선행 연구와 이 프로젝트가 메우려는 공백은 [DESIGN.md §4.3](DESIGN.md#43-선행-연구와-관련-자료)에 정리했습니다.
 
-## 구성 요소 (설계 전체. 구현 범위는 위 절)
+### 구성 요소 (설계 전체. 구현 범위는 위 절)
 
 - **정적**: OpenTofu `plan` JSON을 Conftest(Rego) 정책으로 검사합니다.
 - **런타임**: 에뮬레이터에 apply한 뒤 pytest와 boto3로 상태를 조회합니다.
@@ -199,6 +305,9 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 | 명령 | 하는 일 |
 |---|---|
+| `abt scan iac PATH` | 내 Terraform/OpenTofu 디렉터리, plan JSON, state JSON 점검 (위 "내 데이터로 5분 안에 써 보기") |
+| `abt scan account [--profile P] [--region R ...]` | 내 AWS 계정 읽기 전용 점검, `--print-iam-policy` |
+| `abt scan list-checks` | 모드별 점검 항목 |
 | `abt catalog validate` | 카탈로그 스키마 검증 |
 | `abt fixtures verify` | 커밋된 plan JSON과 입력 해시 대조(오프라인) |
 | `abt run <experiment.yaml> [--with-checkov]` | 평가와 채점, `results/<run_id>/` 생성 |
@@ -206,12 +315,16 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 | `abt runtime run <experiment.yaml> [--backend ID] [--only PREFIX]` | 에뮬레이터 런타임 실행과 채점, `results/<run_id>/` 생성 |
 | `abt runtime adjudication-form results/<run_id>` | 편차·불일치에 대한 빈 사람 판정 양식 |
 | `abt runtime prepare [--with-docker]` | 네트워크 단계(위 표) |
+| `abt runtime run <experiment.yaml> --resume`, `--time-cap SECONDS` | 끊긴 실행 이어 가기, 시간 상한 변경(0은 없음) |
+| `abt verify account --backend ID` | 데모 계정을 에뮬레이터에 apply하고 계정 점검을 끝까지 실행해 기대 판정과 비교 |
 | `abt tools fetch [--with-tofu]`, `abt fixtures plan`, `abt catalog crosscheck` | 네트워크 단계(위 표) |
 
 ## 안전 원칙
 
-- 기본 실험은 **로컬 에뮬레이터에서만** 실행합니다.
-- 실제 AWS 경로는 다음 조건이 모두 있을 때만 동작하도록 설계합니다.
+- 연구 실험은 **로컬 에뮬레이터에서만** 실행합니다.
+- 사용자 기능 `abt scan account`는 사용자가 준 자격 증명으로 그 계정을 **읽기 전용**으로 읽습니다. 허용 목록 밖의 호출은 코드가 전송 전에 막습니다. 취약점 보고는 [SECURITY.md](SECURITY.md)를 따라 비공개로 해 주세요.
+- `abt scan iac <dir>`는 AWS에 요청하지 않습니다(가짜 자격 증명, 로컬 Moto, egress gate).
+- 연구용 실계정 보정 경로(E6, 미구현)는 다음 조건이 모두 있을 때만 동작하도록 설계합니다.
   - 본인 소유의 샌드박스 계정
   - 명시적 플래그
   - 계정 허용 목록
@@ -219,7 +332,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 - 실제 자격 증명, 계정 정보, 실데이터는 쓰지 않습니다.
 - 에뮬레이터 컨테이너는 루프백에만 바인딩합니다. Docker 소켓은 마운트하지 않습니다. 실행 후 컨테이너(이름 `abt-emu-*`)는 지웁니다.
 - 런타임 경로의 요청은 로컬 egress gate를 지나며, 에뮬레이터가 아닌 곳으로 가는 요청은 거부됩니다(위 "에뮬레이터 런타임").
-- `fixtures/mutants/`의 구성은 **일부러 안전하지 않게 만든 것입니다.** 실제 환경에 적용하지 마세요.
+- `fixtures/`의 변이체와 `examples/account-demo/`는 **일부러 안전하지 않게 만든 구성입니다.** 실제 계정에 적용하지 마세요.
 
 ## 라이선스
 
@@ -233,7 +346,7 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 
 ## 생성 AI 사용 공개
 
-이 저장소의 설계 문서와 v0.1·v0.2 코드, 정책, fixture는 LLM(Anthropic Claude)의 보조를 받아 작성했습니다. 커밋별 기록은 [docs/ai-use.md](docs/ai-use.md)에 있습니다. 사실 관계는 1차 출처로 확인했습니다. 판정에는 LLM을 쓰지 않습니다. 작성 규칙과 작성 보조 비용 추정은 [DESIGN.md §3.4](DESIGN.md#34-생성-ai-보조-작성-정책)에 있습니다.
+이 저장소의 설계 문서와 v0.1–v0.3 코드, 정책, fixture, 문서는 LLM(Anthropic Claude)의 보조를 받아 작성했습니다. 커밋별 기록은 [docs/ai-use.md](docs/ai-use.md)에 있습니다. 사실 관계는 1차 출처로 확인했습니다. 판정에는 LLM을 쓰지 않습니다. 작성 규칙과 작성 보조 비용 추정은 [DESIGN.md §3.4](DESIGN.md#34-생성-ai-보조-작성-정책)에 있습니다.
 
 ## 로드맵
 
@@ -241,8 +354,8 @@ Checkov는 API 키 없이 `--skip-download`로, 자격 증명을 격리한 환�
 |---|---|
 | v0.1 | 카탈로그, 정적 정책, 사전 등록 |
 | v0.2 | 에뮬레이터 런타임 (Moto, Floci. LocalStack 미구현) |
-| v0.3 | 비교 도구 |
-| v0.4 | 전 섹션과 정답 품질 |
+| v0.3 | 실사용 경로: `abt scan iac`, `abt scan account`, 보고서·SARIF, 도구 설치. 연구: Floci 전체, 독립 쌍, E_strict |
+| v0.4 | 비교 도구(Prowler, Trivy, Security Hub), 전 섹션과 정답 품질 |
 | v0.5 | drift |
 | v1.0 | 벤치마크 동결 |
 

@@ -104,6 +104,7 @@ v0.1 시작 시점에 아래 가설과 판정 기준을 서명된 태그 커밋(
 ### 3.2 비범위 (Out of scope)
 
 - 실제 AWS 계정 스캔을 기본 실험으로 하는 것. 실제 계정 보정 실험(§7.5 E6)은 **본인 소유의 격리된 샌드박스 계정에서, 사용자가 명시적으로 켤 때만** 한다. CI에서는 절대 실행하지 않는다.
+  - v0.3부터 **사용자 도구**로서의 계정 점검(`abt scan account`)은 범위 안이다. 사용자가 자기 자격 증명으로 자기 계정을 **읽기 전용**으로 점검하는 기능이며(§11-10), 연구 실험(측정)과는 분리한다. 이 프로젝트가 실제 계정으로 검증하지는 않는다.
 - 운영용 정책 라이브러리 제공. 이 저장소의 정책은 연구용 기준선이다.
 - CIS 외 프레임워크(AWS FSBP, NIST 800-53, PCI DSS, ISO 27001) 평가. 대응표 링크만 둔다(v1.0 이후 검토).
 - 다중 계정·AWS Organizations 구조 자체의 에뮬레이션. 해당 항목은 "실제 계정 전용"으로 분류만 한다.
@@ -614,6 +615,23 @@ score → report
 - **허용 필드 목록(whitelist)**: 위 필드만 남긴다. 도구 출력의 자유 텍스트 필드(설명, 근거, 교정 방법, 감사 절차 등)는 버린다. 이렇게 해서 CIS 본문이 결과물에 섞이지 않게 한다(§4.4-2). 디버깅에 필요한 원본 출력은 `.work/`에만 둔다.
 - 정책과 테스트는 항목 ID로 연결한다. Rego 패키지 이름과 pytest 마커에 `cis_7_0_<id>`를 쓴다.
 
+### 8.1a 사용자 점검 경로 (v0.3)
+
+```
+abt scan iac <dir|plan.json|state.json>
+  dir → iacplan.plan_directory: 임시 사본(로컬 모듈 포함) + override → tofu init(레지스트리)
+        → tofu plan(로컬 Moto + egress gate) → show -json
+  plan/state JSON → scan.load_plan_file(입력 검증, 크기 상한)
+  → scan.evaluate_plan(OPA, policies/) → sourcemap.locate(file:line) → ScanReport
+abt scan account [--profile] [--region ...]
+  readonly.ReadOnlySession(allow-list before-call 훅) → sts 신원 표시·확인
+  → account_checks.ACCOUNT_CHECKS(전역 1회, 리전별) → ScanReport
+ScanReport → scan_output: report.md, report.html, findings.json, findings.sarif, 종료 코드
+```
+
+- 항목별 제목, 근거(why), 고치는 법(fix), AWS 문서 링크, 점검 모드(`scan: {iac, account}`)는 카탈로그(§5.1)에 둔다. 연구용 `implemented`(벤치마크가 측정하는 항목)와 분리해서, v0.1·v0.2의 항목 집합과 골든 결과가 바뀌지 않는다.
+- 설치된 도구는 정책·카탈로그·잠금 파일을 패키지 안(`abt/_data/`)에서 읽고, 내려받은 도구와 작업 파일은 사용자 캐시(`~/.cache/abt`)에 둔다. fixture가 필요한 연구 명령은 clone에서만 돈다.
+
 ### 8.2 디렉터리 구조 (계획)
 
 v0.1 실제 구조와의 차이(plan JSON 위치, fixture 디렉터리, 정책 경로, `tools.lock.json`)는 §13 "v0.1 구현 현황"에 있다.
@@ -711,6 +729,7 @@ aws-baseline-tests/
 
 - CI는 무계정 백엔드 A·B(그리고 v0.2 이후 C)만 쓴다. 토큰이 필요한 백엔드 D는 CI 기본 경로에 넣지 않는다.
 - v0.2 구현: push마다 도는 `ci.yml`의 테스트에는 Moto(in-process 서버)를 쓰는 런타임 검사·가드 테스트가 들어간다(OpenTofu·Docker가 필요한 테스트는 건너뜀). 전체 런타임 실험은 무거워서 수동 실행 `runtime.yml`(`workflow_dispatch`)에만 두었다. 이 job은 `B-moto-pypi`로 같은 커밋을 두 번 실행하고 비교 대상 4개 파일을 `cmp`로 비교한다(구현 리뷰 m-08). 단계마다 30분 제한을 둔다. Docker 백엔드는 시간 때문에 넣지 않았다. 이 수동 job은 **GitHub에서 아직 한 번도 돌지 않았다.**
+- v0.3 구현: `ci.yml`에 `install-and-scan` job을 더했다. 체크아웃을 `uv tool install`로 설치하고 저장소 밖 디렉터리에서 커밋된 plan을 `abt scan iac`로 점검해 종료 코드(1), HTML·SARIF 생성, `--print-iam-policy`와 `docs/iam-policy.json`의 일치를 확인한다. 공개 모듈 예제 점검과 `abt verify account`는 provider·모듈을 내려받으므로 수동 `verify.yml`에만 두었다. 이 수동 job도 **GitHub에서 아직 돌지 않았다.** 모든 action은 커밋 SHA로 고정하고 테스트가 이를 확인한다.
 - 같은 커밋에서 두 번 실행해 판정 벡터가 같은지 검사한다(§6.5).
 - `releases/`로 승격하기 전에 CIS 문구 검사(§3.4-2)를 돌린다.
 
@@ -748,8 +767,8 @@ aws-baseline-tests/
 
 ## 11. 윤리와 안전
 
-1. **허가된 대상만**: 기본 실험은 로컬 에뮬레이터에서만 돈다. 실제 AWS를 대상으로 하는 경로(E6)는 사용자 소유 샌드박스 계정에서, 명시적 플래그와 계정 ID 허용 목록과 비용 상한이 모두 있을 때만 실행한다(§7.5). 제3자 계정, 공개 인터넷 자산, 남의 클라우드 리소스를 스캔하는 기능은 만들지 않는다.
-2. **실데이터 금지**: 실제 자격 증명, 실제 계정 ID, 실제 IaC 저장소, 실제 스캔 결과를 쓰지 않는다. 에뮬레이터용 자격 증명은 `test`/`test` 같은 더미 값으로 고정한다. 저장소에 실제 형식의 액세스 키 문자열을 넣지 않는다(secret 스캐너 오탐도 피한다).
+1. **허가된 대상만**: 기본 실험은 로컬 에뮬레이터에서만 돈다. 실제 AWS를 대상으로 하는 경로(E6)는 사용자 소유 샌드박스 계정에서, 명시적 플래그와 계정 ID 허용 목록과 비용 상한이 모두 있을 때만 실행한다(§7.5). 제3자 계정, 공개 인터넷 자산, 남의 클라우드 리소스를 스캔하는 기능은 만들지 않는다. v0.3의 `abt scan account`는 사용자가 자기 자격 증명으로 자기 계정을 읽기 전용으로 점검하는 도구 기능이다(§11-10). 이 프로젝트는 그 기능을 실제 계정으로 검증하지 않고 로컬 에뮬레이터로만 검증한다.
+2. **실데이터 금지**: 실제 자격 증명, 실제 계정 ID, 비공개 IaC 저장소, 실제 계정의 스캔 결과를 쓰지 않는다. v0.3 실사용 검증은 공개 오픈소스 Terraform 모듈 예제(버전 고정, 저장소에 복사하지 않음)만 쓴다. 에뮬레이터용 자격 증명은 `test`/`test` 같은 더미 값으로 고정한다. 저장소에 실제 형식의 액세스 키 문자열을 넣지 않는다(secret 스캐너 오탐도 피한다).
 3. **자격 증명 누출 방지**: 오케스트레이터는 실행 전에 환경 변수와 `~/.aws` 설정을 무시하도록 격리한다(`AWS_CONFIG_FILE=/dev/null`, `AWS_SHARED_CREDENTIALS_FILE=/dev/null`, 명시적 endpoint 강제). endpoint가 AWS 공용 도메인을 향하면 실행을 중단하는 가드를 둔다. **이 격리와 가드는 Prowler·Checkov 같은 하위 프로세스에도 똑같이 적용한다.** 하위 프로세스 환경 변수를 화이트리스트로 구성하고 `AWS_ENDPOINT_URL`을 에뮬레이터 주소로 강제한다. Prowler의 STS 외 클라이언트는 `endpoint_url`을 지정하지 않으므로 botocore가 이 변수를 적용한다 ✅(코드 판독). 하지만 실제 실행으로는 확인하지 않았다. 그래서 v0.3에서 Prowler 실행 중 외부 네트워크 접속을 차단한 상태(컨테이너 네트워크 격리 또는 방화벽)로 공용 endpoint 호출이 0건인지 검증한다.
 4. **위반 구성은 연구용 픽스처다**: 변이체는 일부러 안전하지 않게 만든 구성이다(공개 버킷, `0.0.0.0/0` 등). README와 픽스처 디렉터리에 "실제 환경에 적용 금지" 경고를 둔다. 실계정 경로에서는 위험 변이체 차단 목록을 적용한다.
 5. **아카이브된 이미지 위험**: 백엔드 A는 더 이상 보안 패치를 받지 않는다 ✅.
@@ -769,6 +788,10 @@ aws-baseline-tests/
    - **사고 기록(2026-11-30, 개발 중)**: 가드 테스트를 처음 작성할 때, 테스트가 이미 가드 훅을 통과한 요청의 URL을 `https://sts.amazonaws.com/`으로 바꾸도록 짰고, 그 클라이언트에는 프록시가 없었다. 그 결과 가짜 키(`testing`)로 서명한 STS `GetCallerIdentity` 요청 1건이 실제 AWS로 나갔고 `InvalidClientTokenId`로 거부됐다. 계정·자격 증명은 관련되지 않았다. 원인은 (1) 훅이 다른 핸들러보다 먼저 돌 수 있었고 (2) 프록시가 선택 사항이었던 것이다. 고친 점: 훅을 가장 덜 구체적인 이벤트에 `register_last`로 등록, gate를 필수 인자로 변경, 가드 테스트는 `.invalid` 호스트만 쓰고 훅을 일부러 끈 상태에서도 gate가 막는지 확인.
 8. **편차 보고의 책임**: 에뮬레이터 편차를 발견하면 해당 프로젝트에 공개 이슈로 알린다. 보안 취약점 성격이면 각 프로젝트의 SECURITY 정책을 따른다.
 9. **생성 AI 사용 공개**: §3.4.
+10. **v0.3 사용자 점검 기능의 안전장치(구현)**: 실제 계정과 사용자 코드에 쓰는 기능이라 다음을 코드로 강제하고 테스트한다(`tests/test_scan_account.py`, `tests/test_scan_iac.py`).
+   - `abt scan account`: boto3 클라이언트마다 `before-call` 훅이 (서비스, 연산) 쌍을 허용 목록(`src/abt/readonly.py`, 48개 연산, IAM 권한 47개)과 대조하고, 없으면 서명·전송 전에 `ReadOnlyViolation`으로 멈춘다. 목록은 이름이 Get/List/Describe/Head인 연산과 `iam:GenerateCredentialReport`(보고서 생성 요청. 계정 설정을 바꾸지 않음)뿐이며 테스트가 이를 확인한다. 최소 권한 IAM 정책(`docs/iam-policy.json`, `--print-iam-policy`)은 같은 목록에서 만들고, 테스트가 둘이 같은지 본다. 실행 전에 계정 ID·주체 ARN·리전을 보여 주고 확인을 받는다(`--yes` 없이 터미널이 아니면 시작하지 않음). 자격 증명은 boto3 기본 체인이 찾으며 abt는 저장하지 않는다. 에뮬레이터 모드(`--endpoint-url`)는 루프백만 허용하고, 가짜 자격 증명과 egress gate를 쓰며, 프로필과 함께 쓸 수 없다.
+   - `abt scan iac <dir>`: 사용자 디렉터리를 임시 사본으로 복사하고(로컬 모듈 포함, `.terraform`·state 제외) 원본에는 쓰지 않는다. 사본에 override 파일을 더해 모든 aws provider 블록(alias 포함)에 가짜 자격 증명과 `profile = null`을 넣고 백엔드를 local로 바꾼다. `tofu init`은 provider·모듈 레지스트리에만 접속하고, `tofu plan`은 로컬 Moto 서버를 endpoint로, egress gate를 프록시로 쓴다. 사용자 환경의 자격 증명·프로필·SSO 캐시는 하위 프로세스에 전달되지 않는다(`guard.isolated_env`). plan은 빈 계정 기준이므로 실제 계정 값에 의존하는 속성은 `unknown`이 되고 정책은 이를 미정으로 둔다.
+   - 보고서 HTML은 모든 값을 이스케이프하고 외부 자원을 불러오지 않는다.
 
 ## 12. 위험, 한계, 타당성 위협
 
@@ -893,13 +916,37 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 - 실행 시간 추정(§7.4): 350개 fixture면 직렬로 Moto 약 2.5시간, Floci 약 3.8시간. 작업자 4개면 Moto 약 0.6시간. §7.4의 9~18시간 추정보다 짧다. RDS apply가 fixture당 약 85초로 가장 느리다(provider 대기 시간).
 - v0.1의 EFS `encrypted` 생략 건은 Moto와 Floci 모두 암호화하지 않은 파일 시스템을 만든다. provider가 값을 보내지 않으므로 두 에뮬레이터의 기본값일 뿐 AWS 근거가 아니다.
 
-### v0.3: 비교 도구 확대
+### v0.3: 실사용 경로 (2026-12-02 소유자 지시로 변경)
+원래 v0.3(비교 도구 확대: Prowler B3, Trivy B2, Security Hub crosswalk B4, Claim Gap)은 v0.4로 미룬다. v0.3은 외부 사용자가 **자기 코드와 자기 계정**에 바로 쓰는 경로를 만든다.
+- `abt scan iac`: 디렉터리(임시 사본을 로컬 Moto 대상으로 plan), plan JSON, state JSON 입력. child module과 인스턴스 키를 따라가는 plan 라이브러리. 정책 12개 추가(4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 6.1.1, 6.2, 6.3, 6.4, 6.5, 6.7).
+- `abt scan account`: 읽기 전용 허용 목록을 코드로 강제(§11-10), 33개 항목.
+- 출력: Markdown, 단일 HTML, JSON, SARIF 2.1.0, 종료 코드 규약.
+- 설치: `uv tool install`로 설치한 도구가 저장소 밖에서 동작.
+- 검증: 실제 공개 Terraform 모듈 예제(버전 고정)를 iac 모드로, 데모 계정을 Moto·Floci에 apply해 계정 모드로 끝까지 실행. 실제 AWS 계정에서는 검증하지 않는다.
+- 연구 쪽: Floci 53개 전체와 Moto 대 Floci 독립 쌍 일치, E_strict/E_lenient 판정(§7.3), 중단 후 이어 가기.
+- **DoD**: 새 clone에서 README의 설치 명령과 "내 데이터로 써 보기"가 그대로 동작하고, 실사용 검증 결과(대상, 버전, 명령, 출력 일부)가 문서에 있다.
+
+#### v0.3 구현 현황 (2026-12-03)
+
+| 계획 항목 | 상태 | 실제 구현과 설계의 차이 |
+|---|---|---|
+| `abt scan iac` | 완료 | 디렉터리·plan JSON·state JSON. 정책 23개 항목(기존 11 + 12). plan 라이브러리가 child module 경로로 설정을 찾고, 같은 모듈 안 참조만 연결하며, 인스턴스 키가 없는 참조는 모든 인스턴스를 가리킨다고 본다. `local`·모듈 출력·변수를 거친 참조는 따라가지 않는다(값이 알려져 같을 때만 연결). 원본 디렉터리에는 쓰지 않는다 |
+| `abt scan account` | 완료 | 33개 항목. 허용 목록 48개 연산(§11-10). v0.2 런타임 검사 11개를 그대로 쓰고 22개를 더했다. 전역 항목은 첫 리전에서 한 번, 리전 항목은 리전마다 |
+| 출력·종료 코드 | 완료 | Markdown, 단일 HTML, JSON, SARIF 2.1.0. 0/1/2/3 |
+| 설치 | 완료 | wheel에 정책·카탈로그·잠금 파일 포함, 저장소 밖에서는 `~/.cache/abt`. 컨테이너 이미지는 만들지 않았다 |
+| 실사용 검증 | 완료(에뮬레이터·공개 데이터) | 공개 모듈 예제 14개, 데모 계정 apply 후 계정 점검(Moto·Floci), 처리량 실측. **실제 계정 검증 없음** |
+| Floci 전체, 독립 쌍, E 판정 | 완료 | `v0.3-runtime-pairs-18c6c9873b3d`(커밋 `63cffba`, 49분): Floci Deploy Success 0.98(52/53), Moto 대 Floci 독립 쌍 0.96(163/170), κ 0.91. E_strict 8개(2.8, 2.9, 2.13, 2.16, 3.1.1, 3.2.1, 3.2.2, 3.3.1), E_lenient만 3개(2.14, 3.1.4, 3.2.3; 모두 Floci 편차). 결과는 `releases/v0.3.0/`. 이 실행 전체의 두 번 실행 결정성은 확인하지 않았다 |
+| 중단 후 이어 가기 | 완료 | fixture 단위 checkpoint, `--resume`, `--time-cap` |
+| 백엔드 A(LocalStack) | **미구현** | 이미지 이용 조건(§4.4-3) 미확인과 문의 미발송 상태가 그대로라 쓰지 않았다 |
+| 비교 도구(Prowler 등) | v0.4로 이동 | 소유자 지시로 v0.3 범위가 바뀌었다 |
+
+### v0.4: 비교 도구 확대 (v0.3에서 이동)
 - Prowler(B3)를 에뮬레이터 대상으로 실행하는지 확인한다(리전 열거, 서비스별). 네트워크 격리 상태에서 공용 endpoint 호출이 0건인지 검증하고 어댑터를 작성한다.
 - Trivy(B2)와 Security Hub v5.0.0 crosswalk(B4) 추가.
 - Q_{v,b} 위에서 Prowler Claim Gap, Security Hub와의 주장 비교.
 - **DoD**: RQ4 비교표(신뢰구간 포함)가 나온다. 도구별로 "검증 불가" 항목 수가 따로 표시된다.
 
-### v0.4: 전 섹션 확대와 정답 품질
+### v0.4 (계속): 전 섹션 확대와 정답 품질
 - Logging·Monitoring·Networking 섹션의 정책과 픽스처, 동치 준수 변형 확충.
 - 분류와 Checkov 대응표의 2인 κ 공식 측정.
 - **DoD**: 전 항목에 분류가 있고, 가능한 항목에는 정책과 테스트가 있다. κ 수치가 공개된다.
@@ -1013,3 +1060,4 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 | 2026-11-29 | v0.1 구현 검토 반영 | 구현 검토(blocker 1, major 8, minor 11) 반영. run_id 입력 확대, 도구별 Q_v와 공통 비교표, 빠진 지표 구현, 생략 속성의 AWS 기본값 판정, 2.14 정책 연결 경로 전체, 작성 순서 통제 수준 정정(§5.5, §12), AI 사용 기록을 `docs/ai-use.md`로 이전(§3.4) |
 | 2026-11-30 | v0.2 구현 | 에뮬레이터 런타임 구현(백엔드 B Moto 두 형태, C Floci). 런타임 안전장치와 개발 중 사고 기록(§11-7), Moto·Floci digest(§9.1), 수동 CI job(§9.4), §13 "v0.2 구현 현황". 백엔드 A와 소스 빌드, E_strict 판정은 미구현 |
 | 2026-11-30 | v0.2 구현 검토 반영 | 구현 검토(major 4, minor 12) 반영. 런타임 3.1.1 주체 조건, Q_{v,b}와 배포 조건부 정확도(§6.2), 응답 기반 Attribute Support, fixture 단위 실패 기록과 미완 실행(§13), 컨테이너 소켓 표본(§11-7), 플랫폼 digest를 run_id에, 수동 CI 두 번 실행 비교(§9.4). 대표 수치를 HEAD 실행으로 교체하고 결과 파일을 `releases/v0.2.0/`에 보존(§13) |
+| 2026-12-03 | v0.3 구현 | 소유자 지시로 v0.3을 실사용 경로로 바꾸고 비교 도구는 v0.4로 이동(§13). `abt scan iac`·`abt scan account`(§8.1a), 읽기 전용 허용 목록과 디렉터리 plan 격리(§11-10), §3.2 범위 조정, CI `install-and-scan`과 수동 `verify.yml`(§9.4), E_strict/E_lenient 판정과 이어 가기, Floci 전체·독립 쌍 결과(`releases/v0.3.0/`) |

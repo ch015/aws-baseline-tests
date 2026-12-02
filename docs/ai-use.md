@@ -23,6 +23,7 @@ to `03aa0e6` did. History is not rewritten; this table records all of them.
 | `b6f0a30` … `36c22ed` | 2026-11-30 | v0.2 emulator runtime: guard and egress gate, backends, deploy, runtime checks, scoring, report, adjudication form, tests, CI, docs. Model: Claude Opus 5.5 (`claude-opus-5-5`) in Claude Code |
 | `28ac82b` … `d041efd` | 2026-11-30 | Fixes for the v0.2 implementation review (IMPL-REVIEW-v0.2): runtime checks, Q_v,b scoring, failure handling, cleanup records, run identity, container socket samples, CI job, catalog notes, tests. Same model and tool |
 | The commit that adds this row | 2026-11-30 | README, DESIGN and this file updated for that review, with the rerun results kept under `releases/v0.2.0/` |
+| `ac27837` … this release | 2026-12-02 – 12-03 | v0.3: scan commands, read-only allow list, directory planning, new policies and catalog text, outputs, install layout, verify command, E judgments and resume, scripts, CI, SECURITY.md, CHANGELOG.md, README, DESIGN, docs/verification.md. Model: Claude Opus 5.5 (`claude-opus-5-5`) in Claude Code. Verification runs (public modules, emulators) were executed, not generated |
 
 ## Not used for
 
