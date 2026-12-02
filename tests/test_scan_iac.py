@@ -87,13 +87,13 @@ def test_cli_scan_iac_plan_file_exit_codes(opa_path, tmp_path):
     assert p.returncode == 1, p.stderr
     p = cli("scan", "iac", str(good), "--only", "2.8,2.9", "--stdout", "json", "--out", str(tmp_path))
     assert p.returncode == 0, p.stderr
-    assert json.loads(p.stdout)["summary"] == {"fail": 0, "error": 0, "pass": 2, "na": 0}
+    assert json.loads(p.stdout)["summary"] == {"fail": 0, "error": 0, "undetermined": 0, "pass": 2, "na": 0}
     sarif = json.loads((tmp_path / "findings.sarif").read_text())
     assert sarif["version"] == "2.1.0" and sarif["runs"][0]["results"] == []
     p = cli("scan", "iac", str(tmp_path / "missing.json"))
     assert p.returncode == 2 and "abt scan iac:" in p.stderr
     p = cli("scan", "iac", str(good), "--only", "9.9")
-    assert p.returncode != 0 and "not a iac check" in p.stderr
+    assert p.returncode == 2 and "not a iac check" in p.stderr
 
 
 @pytest.mark.opa

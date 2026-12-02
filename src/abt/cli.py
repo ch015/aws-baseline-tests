@@ -8,6 +8,10 @@ import sys
 from . import __version__
 
 
+class UsageError(RuntimeError):
+    """A command line value abt cannot use; main() prints it and exits 2."""
+
+
 def _cmd_tools_fetch(args: argparse.Namespace) -> int:
     from .tools import fetch
 
@@ -200,8 +204,7 @@ def _items(value: str | None, mode: str) -> list[str] | None:
     items = [q.strip() for q in value.split(",") if q.strip()]
     bad = [q for q in items if q not in known]
     if bad:
-        raise SystemExit(f"abt scan {mode}: --only {', '.join(bad)}: not a {mode} check; "
-                         f"see `abt scan list-checks`")
+        raise UsageError(f"--only {', '.join(bad)}: not a {mode} check; see `abt scan list-checks`")
     return items
 
 
@@ -217,8 +220,10 @@ def _emit(report, args) -> int:
         sys.stdout.write(WRITERS[args.stdout][1](report))
     code = report.exit_code()
     s = report.summary()
-    print(f"abt scan {report.mode}: {s['fail']} fail, {s['error']} error, {s['pass']} pass, {s['na']} n/a "
-          f"-> exit {code}", file=sys.stderr)
+    if getattr(args, "fail_on_empty", False) and report.stats.get("resources_in_plan") == 0:
+        code = 2
+    print(f"abt scan {report.mode}: {s['fail']} fail, {s['error']} error, {s['undetermined']} undetermined, "
+          f"{s['pass']} pass, {s['na']} n/a -> exit {code}", file=sys.stderr)
     return code
 
 
@@ -266,6 +271,12 @@ def _cmd_scan_iac(args: argparse.Namespace) -> int:
         return 2
     report = scan_plan(plan, target={"kind": kind, "path": str(path)}, items=items, source_dir=source_dir,
                        notes=notes)
+    if report.stats.get("resources_in_plan") == 0:
+        msg = ("the plan has no resources, so nothing was checked (an empty configuration, or the plan "
+               "was made from the wrong directory)")
+        report.notes.append(msg[0].upper() + msg[1:] + ".")
+        print(f"abt scan iac: warning: {msg}" + ("; --fail-on-empty: exit 2" if args.fail_on_empty else ""),
+              file=sys.stderr)
     return _emit(report, args)
 
 
@@ -371,9 +382,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("scan", help="check your own Terraform/OpenTofu code or AWS account (v0.3)",
-                          description="Exit codes: 0 nothing failed; 1 at least one check failed; "
-                                      "2 abt could not run (input, credentials, missing tool); "
-                                      "3 nothing failed but some checks ended in error (not decided).")
+                          description="Exit codes: 0 nothing failed and every item was decided; "
+                                      "1 at least one item failed; "
+                                      "2 abt could not run (input, credentials, missing tool, crash); "
+                                      "3 nothing failed but some items were not decided (error, or "
+                                      "undetermined: a value known only after apply).")
     scan_sub = scan.add_subparsers(dest="scan_command", required=True)
     siac = scan_sub.add_parser(
         "iac", help="static check of a Terraform/OpenTofu directory, plan JSON or state JSON",
@@ -386,6 +399,8 @@ def build_parser() -> argparse.ArgumentParser:
     siac.add_argument("--tofu", help="OpenTofu or Terraform binary (default: the one `abt tools fetch --with-tofu` got)")
     siac.add_argument("--max-input-mb", type=int, default=1024, help="refuse JSON files larger than this (default 1024)")
     siac.add_argument("--keep-work", action="store_true", help="keep the throwaway copy and plan for debugging")
+    siac.add_argument("--fail-on-empty", action="store_true",
+                      help="exit 2 when the plan has no resources at all (catches an empty plan step in CI)")
     _add_output_args(siac)
     siac.set_defaults(func=_cmd_scan_iac)
     sacc = scan_sub.add_parser(
@@ -478,9 +493,37 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _label(args: argparse.Namespace) -> str:
+    sub = getattr(args, f"{args.command}_command", None)
+    return " ".join(["abt", args.command] + ([sub] if sub else []))
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Every failure to run ends in exit 2 with one line on stderr, never in a traceback and
+    exit 1: 1 means "findings" to a CI step (README, GitHub Actions example)."""
+    import os
+
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        print(f"{_label(args)}: interrupted", file=sys.stderr)
+        return 130
+    except Exception as exc:  # noqa: BLE001 - see docstring
+        from .readonly import ReadOnlyViolation
+
+        if os.environ.get("ABT_DEBUG"):
+            import traceback
+
+            traceback.print_exc()
+        kind = "" if isinstance(exc, (UsageError, ReadOnlyViolation)) else f"{exc.__class__.__name__}: "
+        text = str(exc) or exc.__class__.__name__
+        if isinstance(exc, OSError) and exc.filename:
+            text = f"{exc.filename}: {exc.strerror or text}"
+        print(f"{_label(args)}: {kind}{text}" + ("" if os.environ.get("ABT_DEBUG") else
+                                                  " (set ABT_DEBUG=1 for a traceback)"
+                                                  if not isinstance(exc, UsageError) else ""), file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

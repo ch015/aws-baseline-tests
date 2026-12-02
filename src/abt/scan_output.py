@@ -11,7 +11,7 @@ from .scan import ScanReport
 
 INFO_URI = "https://github.com/ch015/aws-baseline-tests"
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
-_ICON = {"fail": "FAIL", "error": "ERROR", "pass": "pass", "na": "n/a"}
+_ICON = {"fail": "FAIL", "error": "ERROR", "undetermined": "undetermined", "pass": "pass", "na": "n/a"}
 
 
 def _target_line(r: ScanReport) -> str:
@@ -23,7 +23,7 @@ def _target_line(r: ScanReport) -> str:
 
 
 def _ordered(r: ScanReport):
-    rank = {"fail": 0, "error": 1, "na": 2, "pass": 3}
+    rank = {"fail": 0, "error": 1, "undetermined": 2, "na": 3, "pass": 4}
     return sorted(r.results, key=lambda x: (rank[x.status], tuple(int(p) for p in x.cis_id.split(".")),
                                             x.region or ""))
 
@@ -34,7 +34,8 @@ def to_markdown(r: ScanReport, *, max_resources: int = 20) -> str:
              f"- target: {_target_line(r)}",
              f"- CIS AWS Foundations Benchmark {r.cis_version} (own-words summaries; not the benchmark text)",
              f"- abt {r.version}, {r.generated_at}",
-             f"- result: **{s['fail']} fail**, {s['error']} error, {s['pass']} pass, {s['na']} not applicable",
+             f"- result: **{s['fail']} fail**, {s['error']} error, {s['undetermined']} undetermined, "
+             f"{s['pass']} pass, {s['na']} not applicable",
              ""]
     lines += [f"> {n}" for n in r.notes]
     if r.notes:
@@ -43,25 +44,28 @@ def to_markdown(r: ScanReport, *, max_resources: int = 20) -> str:
     for x in _ordered(r):
         lines.append(f"| {_ICON[x.status]} | {x.cis_id} | {x.level.replace('Level ', 'L')} | {x.title} | "
                      f"{x.region or '-'} | {x.reason.replace('|', '/')} |")
-    failing = [x for x in _ordered(r) if x.status in ("fail", "error")]
-    if failing:
-        lines += ["", "## What to fix", ""]
-    for x in failing:
-        where = f" ({x.region})" if x.region else ""
-        lines += [f"### {x.cis_id} {x.title}{where}: {x.status}", "", x.reason, ""]
-        for res in x.resources[:max_resources]:
-            loc = f" ({x.locations[res]})" if res in x.locations else ""
-            lines.append(f"- `{res}`{loc}")
-        if len(x.resources) > max_resources:
-            lines.append(f"- ... and {len(x.resources) - max_resources} more (see the JSON output)")
-        if x.resources:
-            lines.append("")
-        if x.why:
-            lines += [f"Why: {x.why}", ""]
-        if x.fix:
-            lines += [f"Fix: {x.fix}", ""]
-        if x.docs:
-            lines += ["AWS documentation: " + ", ".join(x.docs), ""]
+    sections = (("What to fix", ("fail",)),
+                ("Check by hand", ("error", "undetermined")))  # not decided: abt could not tell
+    for heading, wanted in sections:
+        chosen = [x for x in _ordered(r) if x.status in wanted]
+        if chosen:
+            lines += ["", f"## {heading}", ""]
+        for x in chosen:
+            where = f" ({x.region})" if x.region else ""
+            lines += [f"### {x.cis_id} {x.title}{where}: {x.status}", "", x.reason, ""]
+            for res in x.resources[:max_resources]:
+                loc = f" ({x.locations[res]})" if res in x.locations else ""
+                lines.append(f"- `{res}`{loc}")
+            if len(x.resources) > max_resources:
+                lines.append(f"- ... and {len(x.resources) - max_resources} more (see the JSON output)")
+            if x.resources:
+                lines.append("")
+            if x.why:
+                lines += [f"Why: {x.why}", ""]
+            if x.fix:
+                lines += [f"Fix: {x.fix}", ""]
+            if x.docs:
+                lines += ["AWS documentation: " + ", ".join(x.docs), ""]
     if r.stats:
         lines += ["", "## Run", "", "```", json.dumps(r.stats, indent=1, sort_keys=True)[:4000], "```"]
     return "\n".join(lines).rstrip() + "\n"
@@ -69,10 +73,10 @@ def to_markdown(r: ScanReport, *, max_resources: int = 20) -> str:
 
 _CSS = """body{font:14px/1.45 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #d0d7de;padding:.35rem .5rem;text-align:left;vertical-align:top}
-.fail{color:#b42318;font-weight:600}.error{color:#9a6700;font-weight:600}.pass{color:#1a7f37}.na{color:#57606a}
+.fail{color:#b42318;font-weight:600}.error,.undetermined{color:#9a6700;font-weight:600}.pass{color:#1a7f37}.na{color:#57606a}
 code{background:#f6f8fa;padding:0 .2rem}details{margin:.6rem 0;border:1px solid #d0d7de;border-radius:6px;padding:.4rem .7rem}
 summary{cursor:pointer}@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}code{background:#161b22}
-td,th{border-color:#30363d}details{border-color:#30363d}.fail{color:#ff7b72}.error{color:#d29922}.pass{color:#3fb950}.na{color:#8b949e}}"""
+td,th{border-color:#30363d}details{border-color:#30363d}.fail{color:#ff7b72}.error,.undetermined{color:#d29922}.pass{color:#3fb950}.na{color:#8b949e}}"""
 
 
 def to_html(r: ScanReport, *, max_resources: int = 200) -> str:
@@ -83,7 +87,7 @@ def to_html(r: ScanReport, *, max_resources: int = 200) -> str:
         f"<td>{e(x.title)}</td><td>{e(x.region or '-')}</td><td>{e(x.reason)}</td></tr>" for x in _ordered(r))
     details = []
     for x in _ordered(r):
-        if x.status not in ("fail", "error"):
+        if x.status not in ("fail", "error", "undetermined"):
             continue
         res = "".join(f"<li><code>{e(v)}</code>{(' ' + e(x.locations[v])) if v in x.locations else ''}</li>"
                       for v in x.resources[:max_resources])
@@ -101,10 +105,11 @@ def to_html(r: ScanReport, *, max_resources: int = 200) -> str:
             f"<h1>abt scan {e(r.mode)}</h1><p>{e(_target_line(r))}<br>CIS AWS Foundations Benchmark "
             f"{e(r.cis_version)} (own-words summaries) · abt {e(r.version)} · {e(r.generated_at)}</p>"
             f"<p><span class='fail'>{s['fail']} fail</span> · <span class='error'>{s['error']} error</span> · "
+            f"<span class='undetermined'>{s['undetermined']} undetermined</span> · "
             f"<span class='pass'>{s['pass']} pass</span> · <span class='na'>{s['na']} not applicable</span></p>"
             f"{notes}<table><thead><tr><th>status</th><th>CIS</th><th>level</th><th>check</th><th>region</th>"
-            f"<th>detail</th></tr></thead><tbody>{rows}</tbody></table><h2>What to fix</h2>"
-            f"{''.join(details) or '<p>Nothing failed.</p>'}</body></html>\n")
+            f"<th>detail</th></tr></thead><tbody>{rows}</tbody></table><h2>What to fix and check by hand</h2>"
+            f"{''.join(details) or '<p>Nothing failed and every item was decided.</p>'}</body></html>\n")
 
 
 def to_json(r: ScanReport) -> str:
@@ -132,9 +137,9 @@ def to_sarif(r: ScanReport) -> str:
         })
     results = []
     for x in r.results:
-        if x.status not in ("fail", "error"):
+        if x.status not in ("fail", "error", "undetermined"):
             continue
-        level = "note" if x.status == "error" else ("error" if x.level == "Level 1" else "warning")
+        level = "note" if x.status != "fail" else ("error" if x.level == "Level 1" else "warning")
         targets = x.resources or [x.region or "account"]
         for res in targets:
             loc: dict = {"logicalLocations": [{"fullyQualifiedName": res,
@@ -144,8 +149,8 @@ def to_sarif(r: ScanReport) -> str:
                 loc["physicalLocation"] = {"artifactLocation": {"uri": path},
                                            "region": {"startLine": int(line)}}
             msg = f"{x.title}: {res}" + (f" ({x.region})" if x.region else "")
-            if x.status == "error":
-                msg = f"Not decided ({x.reason}): {x.title}"
+            if x.status != "fail":
+                msg = f"Not decided ({x.reason}): {x.title}: {res}"
             results.append({"ruleId": _rule_id(x.cis_id), "level": level, "message": {"text": msg},
                             "locations": [loc],
                             "partialFingerprints": {"abt/v1": f"{x.cis_id}|{x.region or ''}|{res}"}})

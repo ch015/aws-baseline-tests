@@ -21,7 +21,8 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
   any other call before it is sent. `--print-iam-policy` prints the least-privilege
   policy (also docs/iam-policy.json).
 - Outputs for both: Markdown, single-file HTML, JSON and SARIF 2.1.0; exit codes 0
-  (nothing failed), 1 (a check failed), 2 (could not run), 3 (some checks undecided).
+  (nothing failed, every item decided), 1 (an item failed), 2 (could not run),
+  3 (nothing failed but some items not decided: `error` or `undetermined`).
 - Each scanned item has an English title, why it matters, how to fix it and AWS
   documentation links in the catalog.
 - Twelve new Rego policies (4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 6.1.1, 6.2, 6.3, 6.4, 6.5,
@@ -40,6 +41,17 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
   policies, catalog and lock files ship in the package; fetched tools and work files go
   to `~/.cache/abt` outside a clone.
 - boto3 and the Moto server are core dependencies; the `runtime` extra stays, empty.
+
+### Fixed before release (independent implementation review)
+- Exit codes keep their contract: every failure to run (unknown `--only` id, unwritable
+  `--out`, unexpected exception) exits 2 with one line on stderr instead of a traceback
+  and exit 1. A plan JSON without `root_module`, or with resources that are not a list
+  of objects, is an input error (2). A plan with no resources warns; `--fail-on-empty`
+  makes it exit 2. One account item whose response cannot be parsed ends in `error`
+  instead of stopping the scan.
+- IaC items that depend on values known only after apply get their own status,
+  `undetermined` (exit 3, listed under "Check by hand"), instead of `n/a`, which now
+  means only "nothing to judge".
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

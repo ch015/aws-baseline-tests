@@ -28,7 +28,7 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
 - plan JSON: 실제 계정 상태를 반영한 plan을 보고 싶으면 직접 만든 plan을 주세요. `terraform plan -out tf.plan && terraform show -json tf.plan > plan.json`, 그다음 `abt scan iac plan.json`. 바이너리 plan 파일을 주면 변환 명령을 알려 줍니다.
 - state JSON(`terraform show -json`, plan 없이): 이미 만든 리소스를 값으로 점검합니다(설정 참조 정보는 없음).
 
-디렉터리 점검의 plan은 **빈 계정을 가정**합니다. 실제 계정에서만 정해지는 값(기존 리소스 ID, 원격 state)은 "apply 후에야 아는 값"이 되고, 그런 값에 판정이 걸리면 `n/a`(미정)로 둡니다. 데이터 소스가 Moto에 없는 API를 부르면 plan이 실패하고 종료 코드 2로 끝납니다(예: `terraform-aws-vpc` complete 예제의 `aws_vpc_endpoint_service`). 그럴 때는 plan JSON을 직접 만들어 주세요.
+디렉터리 점검의 plan은 **빈 계정을 가정**합니다. 실제 계정에서만 정해지는 값(기존 리소스 ID, 원격 state)은 "apply 후에야 아는 값"이 되고, 그런 값에 판정이 걸리면 `undetermined`(미정)로 둡니다. 미정 항목은 보고서의 "Check by hand"에 리소스와 함께 모이고 종료 코드 3이 됩니다. `n/a`는 판정할 리소스가 없다는 뜻입니다. 데이터 소스가 Moto에 없는 API를 부르면 plan이 실패하고 종료 코드 2로 끝납니다(예: `terraform-aws-vpc` complete 예제의 `aws_vpc_endpoint_service`). 그럴 때는 plan JSON을 직접 만들어 주세요.
 
 **`abt scan account`의 안전장치**: 모든 boto3 클라이언트가 호출 직전에 (서비스, 연산)을 읽기 전용 허용 목록([src/abt/readonly.py](src/abt/readonly.py))과 대조하고, 목록에 없으면 서명·전송 전에 멈춥니다. 목록에는 Get/List/Describe/Head 연산과 `iam:GenerateCredentialReport`(자격 증명 보고서 생성 요청. 설정을 바꾸지 않음)만 있습니다. 최소 권한 정책 [docs/iam-policy.json](docs/iam-policy.json)은 같은 목록에서 만들어집니다. 시작 전에 계정 ID, 주체 ARN, 리전을 보여 주고 묻습니다. CI에서는 `--yes`를 붙입니다. 리전은 `--region`을 여러 번 주거나 `--all-regions`로 정합니다. 자격 증명은 boto3 기본 체인(프로필, 환경 변수, SSO)이 찾고 abt는 저장하지 않습니다.
 
@@ -36,10 +36,12 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
 
 | 코드 | 뜻 |
 |---|---|
-| 0 | 실패한 항목 없음, 모든 항목이 판정됨 |
+| 0 | 실패한 항목 없음, 모든 항목이 판정됨(`pass` 또는 판정 대상 없음 `n/a`) |
 | 1 | 실패한 항목이 하나 이상 |
-| 2 | abt가 실행되지 못함(입력 오류, 자격 증명, 도구 없음, plan 실패) |
-| 3 | 실패는 없지만 일부 항목이 오류로 판정되지 않음(예: 권한 부족 `AccessDenied`) |
+| 2 | abt가 실행되지 못함(입력 오류, 자격 증명, 도구 없음, plan 실패, 예상 밖 오류). 한 줄 오류만 내고 traceback은 `ABT_DEBUG=1`일 때만 보입니다 |
+| 3 | 실패는 없지만 판정하지 못한 항목이 있음: `error`(예: 권한 부족 `AccessDenied`) 또는 `undetermined`(apply 후에야 아는 값) |
+
+리소스가 하나도 없는 plan은 경고를 내고 모든 항목이 `n/a`가 됩니다. CI에서 빈 plan을 통과로 보지 않으려면 `--fail-on-empty`(종료 코드 2)를 붙이세요.
 
 **GitHub Actions에서 쓰기** (SARIF를 code scanning에 올리는 예. action은 커밋 SHA로 고정하세요)
 
@@ -47,7 +49,7 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
 - run: |
     uv tool install git+https://github.com/ch015/aws-baseline-tests
     abt tools fetch --with-tofu
-    abt scan iac infra --out abt-report --stdout none || test $? -eq 1
+    abt scan iac infra --out abt-report --stdout none --fail-on-empty || test $? -eq 1   # 1(실패 있음)만 다음 단계로
 - uses: github/codeql-action/upload-sarif@<commit-sha>
   with:
     sarif_file: abt-report/findings.sarif

@@ -1,8 +1,16 @@
 """`abt scan iac` and `abt scan account`: check the user's own code or account.
 
-Both modes produce one ScanReport: per CIS item a status (pass, fail, na, error), the
+Both modes produce one ScanReport: per CIS item a status, the
 failing resources, the reason, and from the catalog the title, why it matters and how to
 fix it. abt.scan_output renders it as Markdown, HTML, JSON and SARIF.
+
+Statuses:
+- fail: at least one resource fails the item.
+- pass: every judged resource passes.
+- na: nothing for this item to judge (no such resource in the plan or account).
+- undetermined (iac only): no failure, but at least one resource depends on a value that is
+  known only after apply, so the item is not decided.
+- error: an API call or the policy failed, so the item is not decided.
 """
 
 from __future__ import annotations
@@ -16,7 +24,8 @@ from pathlib import Path
 from . import __version__, CIS_VERSION
 from .catalog import load_catalog
 
-STATUSES = ("fail", "error", "pass", "na")
+STATUSES = ("fail", "error", "undetermined", "pass", "na")
+NOT_DECIDED = ("error", "undetermined")
 MAX_INPUT_BYTES_DEFAULT = 1024 * 1024 * 1024
 
 
@@ -58,12 +67,13 @@ class ScanReport:
         return out
 
     def exit_code(self) -> int:
-        """0: nothing failed and every check decided; 1: at least one fail;
-        3: nothing failed but at least one check ended in error (not decided)."""
+        """0: nothing failed and every item decided; 1: at least one fail;
+        3: nothing failed but at least one item is not decided (error or undetermined).
+        2 (abt could not run) is the CLI's, never a report's."""
         s = self.summary()
         if s["fail"]:
             return 1
-        if s["error"]:
+        if any(s[k] for k in NOT_DECIDED):
             return 3
         return 0
 
@@ -117,14 +127,36 @@ def load_plan_file(path: Path, *, max_bytes: int = MAX_INPUT_BYTES_DEFAULT) -> t
         raise ScanInputError(f"{path}: not Terraform/OpenTofu JSON output (no format_version). "
                              "Make it with: terraform show -json <planfile> > plan.json")
     if "planned_values" in doc:
+        check_shape(doc["planned_values"], f"{path}: planned_values")
         return doc, "plan"
     if "values" in doc and isinstance(doc.get("values"), dict) and "root_module" in doc["values"]:
         # State JSON: the resources as they exist. No configuration, so no references.
+        check_shape(doc["values"], f"{path}: values")
         return {"format_version": doc["format_version"], "planned_values": doc["values"],
                 "configuration": {"root_module": {}}, "resource_changes": []}, "state"
     if "values" in doc or "terraform_version" in doc:
         raise ScanInputError(f"{path}: Terraform JSON without resources (an empty state). Nothing to check.")
     raise ScanInputError(f"{path}: JSON without planned_values. Make it with: terraform show -json <planfile>")
+
+
+def check_shape(values, where: str) -> None:
+    """planned_values (or state values) must hold a root_module whose resources are a list of
+    objects with an address and a type, and whose child_modules are a list of such modules.
+    A truncated or hand-edited file would otherwise read as "nothing to check"."""
+    if not isinstance(values, dict) or not isinstance(values.get("root_module"), dict):
+        raise ScanInputError(f"{where} has no root_module object; this is not complete "
+                             "`terraform show -json` output")
+    stack = [("root_module", values["root_module"])]
+    while stack:
+        name, mod = stack.pop()
+        res = mod.get("resources", [])
+        if not isinstance(res, list) or not all(isinstance(r, dict) and isinstance(r.get("address"), str)
+                                                and isinstance(r.get("type"), str) for r in res):
+            raise ScanInputError(f"{where}.{name}.resources must be a list of objects with address and type")
+        children = mod.get("child_modules", [])
+        if not isinstance(children, list) or not all(isinstance(c, dict) for c in children):
+            raise ScanInputError(f"{where}.{name}.child_modules must be a list of module objects")
+        stack += [(c.get("address", "child_module"), c) for c in children]
 
 
 def evaluate_plan(plan: dict, items: list[str], *, opa: Path | None = None) -> dict[str, dict]:
@@ -166,7 +198,7 @@ def _reason(q: str, pkg: dict) -> str:
         return "no resource in the plan that this item judges"
     if verdict == "na":
         return (f"{len(res['undetermined'])} of {len(targets)} resource(s) depend on values known only after "
-                "apply; not decided")
+                "apply; not decided, check by hand")
     if verdict == "fail":
         return f"{len(res['failing'])} of {len(targets)} resource(s) fail"
     return f"{len(targets)} resource(s) pass"
@@ -189,10 +221,13 @@ def scan_plan(plan: dict, *, target: dict, items: list[str] | None = None, sourc
                                   why=meta["why"], fix=meta["fix"], docs=meta["docs"]))
             continue
         res = pkg["result"]
-        shown = res["failing"] if res["verdict"] == "fail" else (
-            res["undetermined"] if res["verdict"] == "na" else res["targets"])
+        # The policies' "na" covers both "nothing to judge" and "not decided" (DESIGN §6.2); the
+        # report keeps them apart, since only the second needs a person to look.
+        status = "undetermined" if res["verdict"] == "na" and res["targets"] else res["verdict"]
+        shown = res["failing"] if status == "fail" else (
+            res["undetermined"] if status == "undetermined" else res["targets"])
         locs = locate(plan, shown, source_dir) if source_dir else {}
-        results.append(Result(q, meta["title"], meta["level"], res["verdict"], _reason(q, pkg),
+        results.append(Result(q, meta["title"], meta["level"], status, _reason(q, pkg),
                               sorted(shown), why=meta["why"], fix=meta["fix"], docs=meta["docs"], locations=locs))
     resources = sum(1 for _ in _iter_resources(plan.get("planned_values", {}).get("root_module", {})))
     stats = {"resources_in_plan": resources, "opa_eval_s": round(eval_s, 3)}
@@ -209,7 +244,7 @@ def _iter_resources(module: dict):
 
 def scan_account(session, regions: list[str], *, items: list[str] | None = None, log=print,
                  now: datetime | None = None) -> ScanReport:
-    from botocore.exceptions import BotoCoreError, ClientError
+    from botocore.exceptions import ClientError
 
     from .account_checks import ACCOUNT_CHECKS, GLOBAL
     from .readonly import ReadOnlyViolation
@@ -244,7 +279,9 @@ def scan_account(session, regions: list[str], *, items: list[str] | None = None,
                 hint = " (the scanning identity lacks this permission; see `abt scan account --print-iam-policy`)" \
                     if code in ("AccessDenied", "AccessDeniedException", "UnauthorizedOperation") else ""
                 status, reason, resources = "error", f"{op}: {code}{hint}", []
-            except (BotoCoreError, TimeoutError, KeyError, ValueError, TypeError) as exc:
+            except Exception as exc:  # noqa: BLE001 - one item's failure must not lose the others
+                # BotoCoreError, botocore's ResponseParserError (not a BotoCoreError: a proxy or
+                # captive portal answering HTML), timeouts, unexpected shapes.
                 status, reason, resources = "error", f"{exc.__class__.__name__}: {' '.join(str(exc).split())[:200]}", []
             timings[f"{q}@{region}" if scope != GLOBAL else q] = round(time.monotonic() - t0, 3)
             results.append(Result(q, meta["title"], meta["level"], status, reason, sorted(resources),
