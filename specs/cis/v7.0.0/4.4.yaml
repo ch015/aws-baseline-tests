@@ -14,3 +14,18 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+apis:
+- service: cloudtrail
+  api: DescribeTrails
+  attribute: trailList[].S3BucketName
+- service: s3
+  api: GetBucketLogging
+  attribute: LoggingEnabled
+title: The CloudTrail bucket has access logging
+why: Access logs on the trail bucket show who read or deleted the audit logs themselves.
+fix: 'Enable server access logging on the trail''s S3 bucket to a separate log bucket (Terraform: aws_s3_bucket_logging).'
+docs:
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html
+scan:
+  iac: false
+  account: true

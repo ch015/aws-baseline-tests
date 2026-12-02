@@ -15,3 +15,15 @@ implemented:
   static: false
   runtime: false
 notes: AWSSupportAccess 연결 역할 존재 여부. 계정 수준 존재 조건이라 plan만으로는 선언 의도만 봄
+apis:
+- service: iam
+  api: ListEntitiesForPolicy
+  attribute: PolicyRoles
+title: A role exists for AWS Support access
+why: Without a role that carries AWSSupportAccess, people open support cases with broader credentials than they need.
+fix: 'Create a role that trusted users can assume and attach arn:aws:iam::aws:policy/AWSSupportAccess (Terraform: aws_iam_role plus aws_iam_role_policy_attachment).'
+docs:
+- https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSSupportAccess.html
+scan:
+  iac: false
+  account: true

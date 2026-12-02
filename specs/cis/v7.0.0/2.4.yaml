@@ -13,3 +13,16 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+apis:
+- service: iam
+  api: GetCredentialReport
+  attribute: access_key_1_active,access_key_2_active
+title: Root user has no access keys
+why: Access keys for the root user give unrestricted, long-lived programmatic access to the whole account; a leaked key cannot be limited by any IAM policy.
+fix: Sign in as the root user, open Security credentials and delete every access key. Use IAM roles or IAM Identity Center for programmatic access instead.
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html
+scan:
+  iac: false
+  account: true

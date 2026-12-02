@@ -14,3 +14,22 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 대칭(SYMMETRIC_DEFAULT, 기본값) ENCRYPT_DECRYPT(기본값) 고객 관리형 키의 enable_key_rotation이 true. 생략하면 기본값 false로 fail. 값이 apply 후에만 정해지면 na. 계정 모드는 Enabled 상태이고 키 원천이 AWS_KMS인 고객 관리형 대칭 키만 본다.
+iac_watch:
+- type: aws_kms_key
+  attr: enable_key_rotation
+apis:
+- service: kms
+  api: DescribeKey
+  attribute: KeyMetadata.KeyManager
+- service: kms
+  api: GetKeyRotationStatus
+  attribute: KeyRotationEnabled
+title: Customer managed KMS keys rotate
+why: Rotation limits how much data one key version protects and how long a leaked key version stays useful.
+fix: 'Set enable_key_rotation = true on symmetric customer managed keys (CLI: aws kms enable-key-rotation --key-id <id>).'
+docs:
+- https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
+scan:
+  iac: true
+  account: true

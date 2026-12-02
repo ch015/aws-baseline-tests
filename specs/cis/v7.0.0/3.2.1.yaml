@@ -38,3 +38,11 @@ rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazo
 implemented:
   static: true
   runtime: true
+title: RDS storage is encrypted
+why: Unencrypted database storage, snapshots and replicas expose data to anyone who obtains a copy.
+fix: 'Encryption is set at creation: storage_encrypted = true. For an existing database, copy a snapshot with encryption and restore from it.'
+docs:
+- https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html
+scan:
+  iac: true
+  account: true

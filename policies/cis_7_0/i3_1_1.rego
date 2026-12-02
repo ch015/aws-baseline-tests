@@ -74,7 +74,7 @@ data_denies_insecure(address) if {
 resolved_by_data(p) if {
 	plan.unknown(p.address, "policy")
 	some ref in plan.refs(p.address, "policy")
-	data_denies_insecure(plan.data_address(ref))
+	data_denies_insecure(plan.in_module_of(p.address, plan.data_address(ref)))
 }
 
 compliant(b) if {

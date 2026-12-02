@@ -31,3 +31,11 @@ rationale_for_class: 새로 만드는 인스턴스의 리소스 속성 → S-sta
 implemented:
   static: true
   runtime: true
+title: EC2 instances use an instance profile
+why: Instances without a role tend to get static access keys on disk, which leak with images, backups and logs.
+fix: 'Create an instance profile with the permissions the workload needs and attach it (Terraform: iam_instance_profile on aws_instance; CLI: aws ec2 associate-iam-instance-profile).'
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html
+scan:
+  iac: true
+  account: true

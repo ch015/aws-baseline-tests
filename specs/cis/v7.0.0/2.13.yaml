@@ -43,3 +43,12 @@ rationale_for_class: IaC 밖에서 사용자 정책을 붙일 수 있어 plan은
 implemented:
   static: true
   runtime: true
+title: IAM users get permissions only through groups
+why: Policies attached to individual users are hard to review and tend to drift; groups (or roles) keep permissions in a few reviewable places.
+fix: 'Move user policies to groups: create a group with the policy, add the user, then detach the user policy (Terraform: aws_iam_group_policy_attachment and aws_iam_user_group_membership instead of aws_iam_user_policy*).'
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+scan:
+  iac: true
+  account: true

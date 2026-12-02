@@ -14,3 +14,21 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 인스턴스·시작 템플릿의 metadata_options.http_tokens가 required이거나 http_endpoint가 disabled. http_tokens를 생략했고 plan의 aws_ec2_instance_metadata_defaults가 required면 pass. optional이면 fail. 생략·미정이면 AMI와 계정 기본값에 따라 달라지므로 na.
+iac_watch:
+- type: aws_instance
+  attr: metadata_options
+- type: aws_launch_template
+  attr: metadata_options
+apis:
+- service: ec2
+  api: DescribeInstances
+  attribute: Reservations[].Instances[].MetadataOptions.HttpTokens
+title: EC2 instances require IMDSv2
+why: IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials.
+fix: 'Set metadata_options { http_tokens = "required" } on instances and launch templates, or require it account-wide with aws_ec2_instance_metadata_defaults (CLI: aws ec2 modify-instance-metadata-options --http-tokens required).'
+docs:
+- https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+scan:
+  iac: true
+  account: true

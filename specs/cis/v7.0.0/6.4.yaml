@@ -16,3 +16,21 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 6.3과 같은 규칙을 ::/0에 대해 본다.
+iac_watch:
+- type: aws_security_group
+  attr: ingress
+- type: aws_vpc_security_group_ingress_rule
+  attr: cidr_ipv6
+apis:
+- service: ec2
+  api: DescribeSecurityGroups
+  attribute: SecurityGroups[].IpPermissions[].Ipv6Ranges
+title: No security group allows SSH or RDP from ::/0
+why: 'The IPv6 equivalent of 6.3: ::/0 is the whole IPv6 internet.'
+fix: Restrict the IPv6 source to known ranges or remove the rule.
+docs:
+- https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+scan:
+  iac: true
+  account: true

@@ -16,3 +16,21 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 보안 그룹 인바운드 규칙(인라인 ingress, aws_security_group_rule, aws_vpc_security_group_ingress_rule) 중 0.0.0.0/0에서 TCP 22나 3389를 포함하는 범위(또는 프로토콜 -1)를 허용하는 것이 없다. CIDR가 apply 후에만 정해지는 규칙은 판정하지 않는다.
+iac_watch:
+- type: aws_security_group
+  attr: ingress
+- type: aws_vpc_security_group_ingress_rule
+  attr: cidr_ipv4
+apis:
+- service: ec2
+  api: DescribeSecurityGroups
+  attribute: SecurityGroups[].IpPermissions[].IpRanges
+title: No security group allows SSH or RDP from 0.0.0.0/0
+why: Port 22 and 3389 open to the internet are scanned within minutes of exposure and attacked with password guessing and exploits.
+fix: Restrict the source to known ranges or remove the rule; use Session Manager or EC2 Instance Connect Endpoint for administration.
+docs:
+- https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+scan:
+  iac: true
+  account: true

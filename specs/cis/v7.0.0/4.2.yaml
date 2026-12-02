@@ -14,3 +14,19 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 모든 트레일의 enable_log_file_validation이 true. 생략하면 기본값 false로 fail. 트레일이 없으면 na.
+iac_watch:
+- type: aws_cloudtrail
+  attr: enable_log_file_validation
+apis:
+- service: cloudtrail
+  api: DescribeTrails
+  attribute: trailList[].LogFileValidationEnabled
+title: CloudTrail log file validation is on
+why: Validation digests let you prove that log files were not changed or deleted after delivery.
+fix: 'Set enable_log_file_validation = true on every trail (CLI: aws cloudtrail update-trail --enable-log-file-validation).'
+docs:
+- https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html
+scan:
+  iac: true
+  account: true

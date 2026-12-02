@@ -15,3 +15,16 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+apis:
+- service: iam
+  api: GetCredentialReport
+  attribute: password_last_used,access_key_N_last_used_date
+title: No credentials unused for 45 days
+why: Credentials nobody uses still work for an attacker who finds them, and nobody notices when they are used.
+fix: Deactivate or delete the listed access keys (aws iam update-access-key --status Inactive) and remove unused console passwords (aws iam delete-login-profile).
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_finding-unused.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html
+scan:
+  iac: false
+  account: true

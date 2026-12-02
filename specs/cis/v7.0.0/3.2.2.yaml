@@ -35,3 +35,11 @@ rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazo
 implemented:
   static: true
   runtime: true
+title: RDS minor version upgrades are automatic
+why: Minor versions carry security fixes; without automatic upgrades they wait for someone to remember.
+fix: 'Set auto_minor_version_upgrade = true (CLI: aws rds modify-db-instance --auto-minor-version-upgrade).'
+docs:
+- https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html
+scan:
+  iac: true
+  account: true

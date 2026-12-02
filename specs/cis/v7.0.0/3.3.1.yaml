@@ -31,3 +31,11 @@ rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazo
 implemented:
   static: true
   runtime: true
+title: EFS file systems are encrypted
+why: Unencrypted file systems expose data at rest and in backups.
+fix: 'Encryption is set at creation: encrypted = true on aws_efs_file_system. Migrate data to a new encrypted file system.'
+docs:
+- https://docs.aws.amazon.com/efs/latest/ug/encryption.html
+scan:
+  iac: true
+  account: true

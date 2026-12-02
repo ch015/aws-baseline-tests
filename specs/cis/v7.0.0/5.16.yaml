@@ -15,3 +15,15 @@ implemented:
   static: false
   runtime: false
 notes: Moto 지원 범위 ⚠️, Floci 부분 지원(§7.3)
+apis:
+- service: securityhub
+  api: DescribeHub
+  attribute: HubArn
+title: Security Hub is enabled in each region
+why: Security Hub collects findings from AWS services and runs its own control checks; without it findings stay scattered.
+fix: Enable Security Hub in every region in use (aws securityhub enable-security-hub, Terraform aws_securityhub_account).
+docs:
+- https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html
+scan:
+  iac: false
+  account: true

@@ -14,3 +14,15 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+apis:
+- service: iam
+  api: GetCredentialReport
+  attribute: access_key_N_last_rotated
+title: Access keys rotated within 90 days
+why: Long-lived keys accumulate in scripts, laptops and CI logs; the older a key, the more places it may have leaked to.
+fix: Create a second key, switch the workload to it, then deactivate and delete the old key. Prefer roles with temporary credentials over user access keys.
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+scan:
+  iac: false
+  account: true

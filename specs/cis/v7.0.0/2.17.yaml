@@ -14,3 +14,15 @@ implemented:
   static: false
   runtime: false
 notes: 만료일이 지난 인증서를 픽스처로 업로드해 판정 가능(시계 조작 불필요)
+apis:
+- service: iam
+  api: ListServerCertificates
+  attribute: ServerCertificateMetadataList[].Expiration
+title: No expired server certificates in IAM
+why: An expired certificate that is still deployed breaks clients, and a forgotten one invites someone to redeploy it by mistake.
+fix: 'Delete expired certificates: aws iam delete-server-certificate --server-certificate-name <name>. Use ACM for new certificates.'
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_server-certs.html
+scan:
+  iac: false
+  account: true

@@ -15,3 +15,24 @@ implemented:
   static: false
   runtime: false
 notes: 단일 리전 에뮬레이터에서는 partial
+condition: 레코더가 모든 지원 리소스 유형을 기록하고(recording_group 생략 또는 all_supported가 false가 아님) 그 레코더를 가리키는 recorder_status의 is_enabled가 true. 계정 모드는 스캔한 리전마다 레코더가 있고 recording=true인지 본다.
+iac_watch:
+- type: aws_config_configuration_recorder
+  attr: recording_group
+- type: aws_config_configuration_recorder_status
+  attr: is_enabled
+apis:
+- service: config
+  api: DescribeConfigurationRecorders
+  attribute: ConfigurationRecorders[].recordingGroup
+- service: config
+  api: DescribeConfigurationRecorderStatus
+  attribute: ConfigurationRecordersStatus[].recording
+title: AWS Config records all resource types in each region
+why: Without a recorder, configuration history and change timelines are missing when you investigate an incident.
+fix: 'In each region create a configuration recorder that records all supported resource types, a delivery channel, and start it (Terraform: aws_config_configuration_recorder, aws_config_delivery_channel, aws_config_configuration_recorder_status with is_enabled = true).'
+docs:
+- https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html
+scan:
+  iac: true
+  account: true

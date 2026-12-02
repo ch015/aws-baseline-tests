@@ -15,3 +15,15 @@ implemented:
   static: false
   runtime: false
 notes: 무계정 백엔드에 finding API가 없음(§7.3)
+apis:
+- service: accessanalyzer
+  api: ListAnalyzers
+  attribute: analyzers[].status
+title: IAM Access Analyzer is enabled in each region
+why: Access Analyzer reports resources shared outside the account or organisation; without it such sharing goes unnoticed.
+fix: 'Create an account (or organization) analyzer in every region in use: aws accessanalyzer create-analyzer --analyzer-name default --type ACCOUNT (Terraform: aws_accessanalyzer_analyzer).'
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html
+scan:
+  iac: false
+  account: true

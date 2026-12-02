@@ -14,3 +14,22 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: '모든 aws_vpc를 vpc_id로 가리키는 aws_flow_log가 있다(값 또는 참조). flow log의 vpc_id가 apply 후에만 정해지고 연결을 확인할 수 없으면(예: local 값 경유) 연결되지 않은 VPC는 na. VPC가 없으면 na.'
+iac_watch:
+- type: aws_flow_log
+  attr: vpc_id
+apis:
+- service: ec2
+  api: DescribeVpcs
+  attribute: Vpcs[].VpcId
+- service: ec2
+  api: DescribeFlowLogs
+  attribute: FlowLogs[].ResourceId
+title: Every VPC has a flow log
+why: Flow logs are the record of which addresses talked to what; without them network investigation has nothing to work with.
+fix: 'Create a flow log for each VPC (Terraform: aws_flow_log with vpc_id; terraform-aws-modules/vpc: enable_flow_log = true).'
+docs:
+- https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
+scan:
+  iac: true
+  account: true

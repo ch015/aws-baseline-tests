@@ -13,3 +13,16 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+apis:
+- service: iam
+  api: GetAccountSummary
+  attribute: SummaryMap.AccountMFAEnabled
+title: Root user has MFA
+why: Without MFA the root user is protected by a password alone, and the root user can do anything in the account, including closing it.
+fix: Sign in as the root user and register an MFA device (a FIDO2 security key is preferred) under Security credentials.
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html
+scan:
+  iac: false
+  account: true

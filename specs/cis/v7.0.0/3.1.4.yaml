@@ -59,3 +59,11 @@ implemented:
   static: true
   runtime: true
 notes: 버킷 수준은 S-state, 계정 수준은 S-decl
+title: S3 Block Public Access is on (bucket or account)
+why: Block Public Access stops ACLs and bucket policies from making data public by mistake.
+fix: Turn on all four settings for the account (aws s3control put-public-access-block, Terraform aws_s3_account_public_access_block) or for each bucket (aws_s3_bucket_public_access_block).
+docs:
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
+scan:
+  iac: true
+  account: true

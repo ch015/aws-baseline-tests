@@ -16,3 +16,21 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 네트워크 ACL의 인바운드 allow 규칙 중 0.0.0.0/0 또는 ::/0에서 TCP 22나 3389(또는 모든 프로토콜·포트)를 허용하는 것이 없다. plan이 관리하는 ACL만 본다(관리하지 않는 기본 ACL은 판정 밖). 계정 모드는 DescribeNetworkAcls의 모든 ACL.
+iac_watch:
+- type: aws_network_acl
+  attr: ingress
+- type: aws_network_acl_rule
+  attr: cidr_block
+apis:
+- service: ec2
+  api: DescribeNetworkAcls
+  attribute: NetworkAcls[].Entries
+title: No network ACL allows SSH or RDP from anywhere
+why: A network ACL that admits 0.0.0.0/0 or ::/0 to port 22 or 3389 removes one layer between the internet and remote administration.
+fix: Remove or narrow the ingress allow rule to known source ranges; reach instances through Session Manager or a bastion instead.
+docs:
+- https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+scan:
+  iac: true
+  account: true

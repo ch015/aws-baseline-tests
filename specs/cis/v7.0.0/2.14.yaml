@@ -66,3 +66,12 @@ rationale_for_class: IaC 밖 연결 가능 → S-decl. https://docs.aws.amazon.c
 implemented:
   static: true
   runtime: true
+title: No attached policy allows "*" on "*"
+why: A policy that allows every action on every resource makes its holder an administrator; one compromised principal then controls the account.
+fix: Replace the statement with the actions and resources the principal needs. IAM Access Analyzer can generate a policy from CloudTrail activity.
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html
+scan:
+  iac: true
+  account: true

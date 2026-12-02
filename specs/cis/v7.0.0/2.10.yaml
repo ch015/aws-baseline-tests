@@ -14,3 +14,16 @@ implemented:
   static: false
   runtime: false
 notes: MFA 장치 연결은 IaC로 완결되지 않음
+apis:
+- service: iam
+  api: GetCredentialReport
+  attribute: password_enabled,mfa_active
+title: Console users have MFA
+why: A console password without MFA is the most common way into an IAM user; phishing or password reuse is enough.
+fix: Have each listed user register an MFA device, or remove the console password (aws iam delete-login-profile) if the user does not need the console. A policy that denies actions without aws:MultiFactorAuthPresent enforces it.
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html
+scan:
+  iac: false
+  account: true

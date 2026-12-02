@@ -14,3 +14,19 @@ prowler_checks:
 implemented:
   static: false
   runtime: false
+condition: 모든 트레일의 kms_key_id가 비어 있지 않거나, apply 후에만 알 수 있지만 설정식이 있다. 생략하면 fail. 트레일이 없으면 na.
+iac_watch:
+- type: aws_cloudtrail
+  attr: kms_key_id
+apis:
+- service: cloudtrail
+  api: DescribeTrails
+  attribute: trailList[].KmsKeyId
+title: CloudTrail logs are encrypted with KMS
+why: SSE-KMS adds a key policy check to every log read, so S3 read access alone does not expose the audit trail.
+fix: Create a customer managed KMS key whose policy allows CloudTrail to use it and set kms_key_id on the trail.
+docs:
+- https://docs.aws.amazon.com/awscloudtrail/latest/userguide/encrypting-cloudtrail-log-files-with-aws-kms.html
+scan:
+  iac: true
+  account: true

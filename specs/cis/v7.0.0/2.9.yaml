@@ -29,3 +29,11 @@ rationale_for_class: 2.8과 같음. https://docs.aws.amazon.com/IAM/latest/APIRe
 implemented:
   static: true
   runtime: true
+title: Password policy prevents reuse of the last 24 passwords
+why: Without reuse prevention a user can cycle back to an old, possibly exposed password right after a forced change.
+fix: 'Terraform: aws_iam_account_password_policy with password_reuse_prevention = 24. CLI: aws iam update-account-password-policy --password-reuse-prevention 24 (the call replaces the whole policy).'
+docs:
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html
+scan:
+  iac: true
+  account: true

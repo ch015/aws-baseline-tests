@@ -42,3 +42,11 @@ rationale_for_class: 리소스 수준 속성 → S-state. https://docs.aws.amazo
 implemented:
   static: true
   runtime: true
+title: RDS instances are not publicly accessible
+why: A publicly accessible instance gets a public DNS name; only security groups then stand between it and the internet.
+fix: 'Set publicly_accessible = false and place the instance in private subnets (CLI: aws rds modify-db-instance --no-publicly-accessible).'
+docs:
+- https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html
+scan:
+  iac: true
+  account: true

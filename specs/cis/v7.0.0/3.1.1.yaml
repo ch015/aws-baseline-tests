@@ -34,3 +34,11 @@ rationale_for_class: 버킷 정책은 리소스 수준 속성 → S-state. https
 implemented:
   static: true
   runtime: true
+title: Bucket policies deny requests without TLS
+why: Without a deny on aws:SecureTransport=false, clients can read and write objects over plain HTTP.
+fix: 'Add a bucket policy statement: Effect Deny, Principal "*", Action s3:*, Resource the bucket and bucket/*, Condition Bool aws:SecureTransport false (terraform-aws-modules/s3-bucket: attach_deny_insecure_transport_policy = true).'
+docs:
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html
+scan:
+  iac: true
+  account: true

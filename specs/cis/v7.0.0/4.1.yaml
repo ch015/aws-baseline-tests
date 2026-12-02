@@ -15,3 +15,22 @@ implemented:
   static: false
   runtime: false
 notes: 단일 리전 에뮬레이터에서는 partial
+condition: '다중 리전 트레일(is_multi_region_trail=true)이 하나 이상 있고, 기록이 켜져 있고(enable_logging 생략 시 true), event_selector가 관리 이벤트를 모두(ReadWriteType All) 기록한다. 계정 조건이라 하나라도 만족하면 pass. plan에 트레일이 없으면 na. 계정 모드: DescribeTrails(shadow 포함), GetTrailStatus.IsLogging, GetEventSelectors(선택자가 하나도 없으면 트레일 기본값인 관리 이벤트 전체 기록으로 본다).'
+iac_watch:
+- type: aws_cloudtrail
+  attr: is_multi_region_trail
+apis:
+- service: cloudtrail
+  api: DescribeTrails
+  attribute: trailList[].IsMultiRegionTrail
+- service: cloudtrail
+  api: GetTrailStatus
+  attribute: IsLogging
+title: A multi-region CloudTrail trail is logging
+why: Without a multi-region trail, API activity in regions nobody watches is not recorded, which is where attackers often go.
+fix: 'Create one trail with is_multi_region_trail = true that records all management events, and keep logging on (Terraform: aws_cloudtrail).'
+docs:
+- https://docs.aws.amazon.com/awscloudtrail/latest/userguide/receive-cloudtrail-log-files-from-multiple-regions.html
+scan:
+  iac: true
+  account: true
