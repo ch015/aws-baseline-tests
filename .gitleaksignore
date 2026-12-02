@@ -2,3 +2,9 @@
 # Moto server in a test (commit a1c596d). The test now builds a low-entropy dummy instead;
 # history is not rewritten, so the old line stays listed here by its exact fingerprint.
 a1c596d53a70da5fe8b789818390d33de607b4a9:tests/test_scan_account.py:generic-api-key:121
+# Reviewed false positives: emulator KMS key ids (random UUIDs from Moto/Floci) in SARIF
+# messages of the demo-account re-run (commit 7a6e0a5). The files were removed from the
+# release again in the next commit; history is not rewritten.
+7a6e0a57fcd80c8b71d70feb2c017af11fa77052:releases/v0.3.0/account-verify/B-moto-pypi/findings.sarif:generic-api-key:278
+7a6e0a57fcd80c8b71d70feb2c017af11fa77052:releases/v0.3.0/account-verify/B-moto-docker/findings.sarif:generic-api-key:278
+7a6e0a57fcd80c8b71d70feb2c017af11fa77052:releases/v0.3.0/account-verify/C-floci-docker/findings.sarif:generic-api-key:278
