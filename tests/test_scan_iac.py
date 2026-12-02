@@ -194,7 +194,7 @@ def test_sourcemap_follows_local_modules_and_stops_at_registry_modules(tmp_path)
     got = locate(plan, ["aws_s3_bucket.logs", "module.net.aws_security_group.this", "module.remote.aws_vpc.this[0]"],
                  prod)
     assert got["aws_s3_bucket.logs"] == "main.tf:14"
-    assert got["module.net.aws_security_group.this"].endswith("modules/net/main.tf:1")
+    assert got["module.net.aws_security_group.this"] == "../../modules/net/main.tf:1"
     assert got["module.remote.aws_vpc.this[0]"] == "main.tf:11"
 
 

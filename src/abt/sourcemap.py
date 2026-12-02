@@ -8,6 +8,7 @@ user's own code, which is the line a user would change.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -39,10 +40,9 @@ def _find(directory: Path, pattern: re.Pattern) -> tuple[Path, int] | None:
 
 
 def _rel(path: Path, base: Path) -> str:
-    try:
-        return str(path.resolve().relative_to(base.resolve()))
-    except ValueError:
-        return str(path)
+    """Relative to the scanned directory, with ../ for local modules outside it, so
+    reports and SARIF carry no absolute home-directory paths."""
+    return os.path.relpath(path.resolve(), base.resolve())
 
 
 def locate(plan: dict, addresses: list[str], source_dir: Path) -> dict[str, str]:
