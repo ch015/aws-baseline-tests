@@ -52,6 +52,10 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - IaC items that depend on values known only after apply get their own status,
   `undetermined` (exit 3, listed under "Check by hand"), instead of `n/a`, which now
   means only "nothing to judge".
+- IaC 6.2, 6.3 and 6.4 no longer pass a rule whose CIDR is known only after apply (for
+  example built from a resource the same plan creates): such resources are
+  `undetermined`, as the catalog condition says. The same holds for an unknown port or
+  protocol on a rule open to the world.
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

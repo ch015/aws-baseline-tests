@@ -260,3 +260,82 @@ test_address_helpers if {
 	plan.module_path("aws_s3_bucket.b") == ""
 	plan.in_module_of("module.m[0].aws_s3_bucket_policy.p", "data.x.y") == "module.m[0].data.x.y"
 }
+
+# ---------------------------------------------------------------- unknown CIDR (review v0.3 M-02)
+# Shapes as `tofu show -json` writes them (checked on a real plan): the unknown value is
+# missing from values and marked true in after_unknown, per ingress element.
+change(address, after, unknown) := {"address": address, "change": {"after": after, "after_unknown": unknown}}
+
+test_6_3_unknown_inline_cidr_is_undetermined if {
+	el := {"from_port": 22, "to_port": 22, "protocol": "tcp", "ipv6_cidr_blocks": []}
+	sg := h.res("aws_security_group", "s", {"ingress": [el]})
+	rc := change(sg.address, {"ingress": [el]}, {"ingress": [{"cidr_blocks": true, "ipv6_cidr_blocks": []}]})
+	inp := h.plan_with([sg], [], [rc])
+	i6_3.result.verdict == "na" with input as inp
+	i6_3.result.undetermined == ["aws_security_group.s"] with input as inp
+}
+
+test_6_3_unknown_cidr_list_element_is_undetermined if {
+	r := h.res("aws_security_group_rule", "r", {"type": "ingress", "from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["10.0.0.0/8"]})
+	rc := change(r.address, r.values, {"cidr_blocks": [false, true]})
+	i6_3.result.undetermined == ["aws_security_group_rule.r"] with input as h.plan_with([r], [], [rc])
+}
+
+test_6_3_unknown_cidr_on_standalone_rules_is_undetermined if {
+	r := h.res("aws_security_group_rule", "r", {"type": "ingress", "from_port": 3389, "to_port": 3389, "protocol": "tcp"})
+	v := h.res("aws_vpc_security_group_ingress_rule", "v", {"from_port": 22, "to_port": 22, "ip_protocol": "tcp"})
+	inp := h.plan_with([r, v], [], [
+		change(r.address, r.values, {"cidr_blocks": true}),
+		change(v.address, v.values, {"cidr_ipv4": true}),
+	])
+	i6_3.result.undetermined == ["aws_security_group_rule.r", "aws_vpc_security_group_ingress_rule.v"] with input as inp
+}
+
+test_6_3_unknown_source_group_is_still_decided if {
+	# A rule that names another security group (unknown id) opens nothing to 0.0.0.0/0.
+	el := {"from_port": 443, "to_port": 443, "protocol": "tcp", "cidr_blocks": [], "ipv6_cidr_blocks": []}
+	sg := h.res("aws_security_group", "s", {"ingress": [el]})
+	rc := change(sg.address, {"ingress": [el]}, {"ingress": [{"cidr_blocks": [], "security_groups": true}]})
+	i6_3.result.verdict == "pass" with input as h.plan_with([sg], [], [rc])
+}
+
+test_6_3_unknown_port_on_world_rule_is_undetermined if {
+	el := {"protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"], "ipv6_cidr_blocks": []}
+	sg := h.res("aws_security_group", "s", {"ingress": [el]})
+	rc := change(sg.address, {"ingress": [el]}, {"ingress": [{"from_port": true, "to_port": true}]})
+	i6_3.result.verdict == "na" with input as h.plan_with([sg], [], [rc])
+}
+
+test_6_3_unknown_ipv6_does_not_block_6_3_but_blocks_6_4 if {
+	el := {"from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["10.0.0.0/8"]}
+	sg := h.res("aws_security_group", "s", {"ingress": [el]})
+	inp := h.plan_with([sg], [], [change(sg.address, {"ingress": [el]}, {"ingress": [{"ipv6_cidr_blocks": true}]})])
+	i6_3.result.verdict == "pass" with input as inp
+	i6_4.result.verdict == "na" with input as inp
+	i6_4.result.undetermined == ["aws_security_group.s"] with input as inp
+}
+
+test_6_3_failure_wins_over_unknown if {
+	world := {"from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"]}
+	other := {"from_port": 3389, "to_port": 3389, "protocol": "tcp"}
+	sg := h.res("aws_security_group", "s", {"ingress": [world, other]})
+	rc := change(sg.address, sg.values, {"ingress": [{}, {"cidr_blocks": true}]})
+	i6_3.result.verdict == "fail" with input as h.plan_with([sg], [], [rc])
+}
+
+test_6_3_whole_ingress_unknown_is_undetermined if {
+	sg := h.res("aws_security_group", "s", {})
+	i6_3.result.verdict == "na" with input as h.plan_with([sg], [], [change(sg.address, {}, {"ingress": true})])
+}
+
+test_6_2_unknown_nacl_cidr_is_undetermined if {
+	el := {"rule_no": 100, "action": "allow", "protocol": "tcp", "from_port": 22, "to_port": 22, "ipv6_cidr_block": ""}
+	n := h.res("aws_network_acl", "n", {"ingress": [el]})
+	r := h.res("aws_network_acl_rule", "r", {"egress": false, "rule_action": "allow", "protocol": "-1", "rule_number": 10})
+	inp := h.plan_with([n, r], [], [
+		change(n.address, n.values, {"ingress": [{"cidr_block": true}]}),
+		change(r.address, r.values, {"cidr_block": true}),
+	])
+	i6_2.result.verdict == "na" with input as inp
+	i6_2.result.undetermined == ["aws_network_acl.n", "aws_network_acl_rule.r"] with input as inp
+}

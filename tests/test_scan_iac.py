@@ -232,3 +232,23 @@ def test_plan_directory_end_to_end_without_aws(tofu_ready, tmp_path):
     r = report.results[0]
     assert r.status == "fail" and r.locations["aws_security_group_rule.ssh"].startswith("main.tf:")
     assert not (prod / ".terraform").exists()  # the user's tree was not written to
+
+
+@pytest.mark.tofu
+def test_cidr_known_only_after_apply_is_undetermined_not_pass(tofu_ready, tmp_path):
+    """Review v0.3 M-02: CIDRs that come from a resource created in the same plan are unknown
+    in the plan JSON. 6.2 and 6.3 must not pass such rules (tests/data/unknown-cidr)."""
+    from abt.iacplan import plan_directory
+    from abt.paths import WORK_DIR
+
+    src = ROOT / "tests" / "data" / "unknown-cidr"
+    run = plan_directory(src, tofu_ready, work_root=tmp_path / "work", log=lambda *_: None,
+                         plugin_cache=WORK_DIR / "plugin-cache")
+    report = scan_plan(run.plan, target={"kind": "directory", "path": "unknown-cidr"}, items=["6.2", "6.3", "6.4"],
+                       source_dir=src)
+    by = {r.cis_id: r for r in report.results}
+    assert by["6.3"].status == "undetermined"
+    assert by["6.3"].resources == ["aws_security_group.unknown_cidr", "aws_security_group_rule.r"]
+    assert by["6.2"].status == "undetermined" and by["6.2"].resources == ["aws_network_acl.n"]
+    assert by["6.4"].status == "pass"  # the IPv6 lists are known (empty)
+    assert report.exit_code() == 3

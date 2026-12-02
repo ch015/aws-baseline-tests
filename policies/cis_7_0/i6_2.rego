@@ -12,4 +12,6 @@ targets := plan.of_types({"aws_network_acl", "aws_default_network_acl", "aws_net
 
 failing := net.exposed(net.nacl_rules, "0.0.0.0/0") | net.exposed(net.nacl_rules, "::/0")
 
-result := plan.result(targets, failing, set())
+undetermined := net.nacl_undetermined - failing
+
+result := plan.result(targets, failing, undetermined)
