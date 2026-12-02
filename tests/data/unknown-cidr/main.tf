@@ -42,3 +42,22 @@ resource "aws_network_acl" "n" {
     cidr_block = "${aws_eip.jump.public_ip}/32"
   }
 }
+
+# No inline rules: the provider plans the ingress list as computed. Not undetermined.
+resource "aws_security_group" "no_inline_rules" {
+  vpc_id = aws_vpc.v.id
+}
+
+# A dynamic block over a collection whose length is known only after apply: undetermined.
+resource "aws_security_group" "dynamic_unknown_length" {
+  vpc_id = aws_vpc.v.id
+  dynamic "ingress" {
+    for_each = aws_eip.jump.public_ip == "" ? [] : [1]
+    content {
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+}

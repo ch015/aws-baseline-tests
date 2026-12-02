@@ -162,12 +162,12 @@ flagged(x) if {
 	y == true
 }
 
-# The whole block list is unknown (e.g. a dynamic block over an unknown collection).
-whole_block_unknown(address, block) if change_of(address).after_unknown[block] == true
+# A block list that is unknown as a whole ("ingress": true, after null) is not counted: in
+# real plans that is a resource with no inline rules, whose provider computes the list from
+# separate rule resources (judged on their own). A dynamic block over a collection of
+# unknown length still yields elements with unknown fields, which the rules below catch.
 
 # One element of the block has an unknown CIDR of the family.
-block_unknown(address, block, cidr_keys) if whole_block_unknown(address, block)
-
 block_unknown(address, block, cidr_keys) if {
 	some el in change_of(address).after_unknown[block]
 	some k in cidr_keys

@@ -323,9 +323,18 @@ test_6_3_failure_wins_over_unknown if {
 	i6_3.result.verdict == "fail" with input as h.plan_with([sg], [], [rc])
 }
 
-test_6_3_whole_ingress_unknown_is_undetermined if {
+test_6_3_unset_computed_ingress_is_decided if {
+	# No inline rules: the provider marks the whole list computed (seen in real plans of
+	# terraform-aws-vpc and terraform-aws-security-group). Separate rules are judged themselves.
 	sg := h.res("aws_security_group", "s", {})
-	i6_3.result.verdict == "na" with input as h.plan_with([sg], [], [change(sg.address, {}, {"ingress": true})])
+	i6_3.result.verdict == "pass" with input as h.plan_with([sg], [], [change(sg.address, {"ingress": null}, {"ingress": true})])
+}
+
+test_6_3_dynamic_block_of_unknown_length_is_undetermined if {
+	el := {"description": "", "ipv6_cidr_blocks": [], "self": false}
+	sg := h.res("aws_security_group", "s", {"ingress": [el]})
+	unk := {"ingress": [{"cidr_blocks": true, "from_port": true, "protocol": true, "to_port": true}]}
+	i6_3.result.verdict == "na" with input as h.plan_with([sg], [], [change(sg.address, {"ingress": [el]}, unk)])
 }
 
 test_6_2_unknown_nacl_cidr_is_undetermined if {

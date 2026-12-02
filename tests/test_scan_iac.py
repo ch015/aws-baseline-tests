@@ -248,7 +248,8 @@ def test_cidr_known_only_after_apply_is_undetermined_not_pass(tofu_ready, tmp_pa
                        source_dir=src)
     by = {r.cis_id: r for r in report.results}
     assert by["6.3"].status == "undetermined"
-    assert by["6.3"].resources == ["aws_security_group.unknown_cidr", "aws_security_group_rule.r"]
+    assert by["6.3"].resources == ["aws_security_group.dynamic_unknown_length", "aws_security_group.unknown_cidr",
+                                   "aws_security_group_rule.r"]  # not no_inline_rules (computed list)
     assert by["6.2"].status == "undetermined" and by["6.2"].resources == ["aws_network_acl.n"]
     assert by["6.4"].status == "pass"  # the IPv6 lists are known (empty)
     assert report.exit_code() == 3
