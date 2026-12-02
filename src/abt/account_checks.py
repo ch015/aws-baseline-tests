@@ -409,30 +409,45 @@ def check_4_3(ctx: Ctx) -> CheckResult:
 
 
 def check_4_6(ctx: Ctx) -> CheckResult:
-    """Every enabled, symmetric, customer managed KMS key with AWS key material rotates."""
+    """Every enabled, symmetric, customer managed KMS key with AWS key material rotates.
+
+    A key policy can refuse the scanning principal even when its IAM policy allows the
+    call. Such keys are named as not read; the other keys are still judged (fail wins,
+    otherwise the item is an error rather than a pass)."""
     o_d = _obs("kms", "DescribeKey", "KeyMetadata.KeyManager")
     o_r = _obs("kms", "GetKeyRotationStatus", "KeyRotationEnabled")
     kms = ctx("kms")
     keys = _paginate(kms, "list_keys", "Keys")
     o_d.responded = True
-    judged, bad = [], []
+    judged, bad, unread = [], [], []
     for k in keys:
-        meta = kms.describe_key(KeyId=k["KeyId"])["KeyMetadata"]
+        try:
+            meta = kms.describe_key(KeyId=k["KeyId"])["KeyMetadata"]
+        except ClientError as exc:
+            unread.append(f"{k['KeyId']} (DescribeKey: {_code(exc)})")
+            continue
         o_d.value_present = o_d.value_present or "KeyManager" in meta
         if (meta.get("KeyManager") != "CUSTOMER" or meta.get("KeyState") != "Enabled"
                 or meta.get("KeySpec", meta.get("CustomerMasterKeySpec")) != "SYMMETRIC_DEFAULT"
                 or meta.get("Origin", "AWS_KMS") != "AWS_KMS"):
             continue
+        try:
+            status = kms.get_key_rotation_status(KeyId=k["KeyId"])
+        except ClientError as exc:
+            unread.append(f"{k['KeyId']} (GetKeyRotationStatus: {_code(exc)})")
+            continue
         judged.append(k["KeyId"])
-        status = kms.get_key_rotation_status(KeyId=k["KeyId"])
         o_r.responded = True
         o_r.value_present = o_r.value_present or "KeyRotationEnabled" in status
         if not status.get("KeyRotationEnabled"):
             bad.append(k["KeyId"])
+    note = f"; not read: {', '.join(sorted(unread))}" if unread else ""
+    if bad:
+        return CheckResult("fail", f"rotation off: {', '.join(sorted(bad))}{note}", [o_d, o_r], sorted(bad))
+    if unread:
+        return CheckResult("error", f"{len(judged)} key(s) rotate{note}", [o_d, o_r], sorted(judged))
     if not judged:
         return CheckResult("na", f"no enabled symmetric customer managed key in {ctx.region}", [o_d, o_r])
-    if bad:
-        return CheckResult("fail", f"rotation off: {', '.join(sorted(bad))}", [o_d, o_r], sorted(bad))
     return CheckResult("pass", f"{len(judged)} key(s) rotate", [o_d, o_r], sorted(judged))
 
 
@@ -611,6 +626,48 @@ def check_4_7(ctx: Ctx) -> CheckResult:
     return CheckResult("pass", f"{len(vpcs)} VPC(s) with flow logs", [o_v, o_f], vpcs)
 
 
+# --------------------------------------------------------------------- S3 (account variant)
+
+def check_3_1_1(ctx: Ctx) -> CheckResult:
+    """Every bucket's policy denies requests without TLS. Same judgment as the v0.2 runtime
+    check, but a bucket whose policy the scanning principal may not read is named as not
+    read instead of turning the whole item into an error. The runtime check (research) is
+    unchanged."""
+    from .runtime_checks import _buckets, _denies_insecure_transport, _doc, _statements
+
+    obs = Observation("s3", "GetBucketPolicy", "Policy", False, False)
+    buckets = _buckets(ctx)
+    if not buckets:
+        return CheckResult("na", "no buckets", [obs])
+    failing, ok, unread = [], [], []
+    for b in buckets:
+        try:
+            resp = ctx("s3").get_bucket_policy(Bucket=b)
+        except ClientError as exc:
+            if _code(exc) == "NoSuchBucketPolicy":
+                obs.responded = True
+                failing.append(b)
+            else:
+                unread.append(f"{b} ({_code(exc)})")
+            continue
+        obs.responded = True
+        if "Policy" not in resp:
+            unread.append(f"{b} (answer without Policy)")
+            continue
+        obs.value_present = True
+        if any(_denies_insecure_transport(st) for st in _statements(_doc(resp["Policy"]))):
+            ok.append(b)
+        else:
+            failing.append(b)
+    obs.exercised = obs.value_present
+    note = f"; not read: {', '.join(unread)}" if unread else ""
+    if failing:
+        return CheckResult("fail", f"no TLS-only deny on {', '.join(failing)}{note}", [obs], failing)
+    if unread:
+        return CheckResult("error", f"{len(ok)} bucket(s) deny insecure transport{note}", [obs], ok)
+    return CheckResult("pass", f"{len(buckets)} bucket(s) deny insecure transport", [obs], buckets)
+
+
 # --------------------------------------------------------------------- registry
 
 GLOBAL, REGIONAL = "global", "regional"
@@ -629,7 +686,7 @@ ACCOUNT_CHECKS: dict[str, tuple[Callable[[Ctx], CheckResult], str]] = {
     "2.10": (check_2_10, GLOBAL), "2.11": (check_2_11, GLOBAL), "2.12": (check_2_12, GLOBAL),
     "2.13": (_rt("2.13"), GLOBAL), "2.14": (_rt("2.14"), GLOBAL), "2.15": (check_2_15, GLOBAL),
     "2.16": (_rt("2.16"), REGIONAL), "2.17": (check_2_17, GLOBAL), "2.18": (check_2_18, REGIONAL),
-    "3.1.1": (_rt("3.1.1"), GLOBAL), "3.1.4": (_rt("3.1.4"), GLOBAL),
+    "3.1.1": (check_3_1_1, GLOBAL), "3.1.4": (_rt("3.1.4"), GLOBAL),
     "3.2.1": (_rt("3.2.1"), REGIONAL), "3.2.2": (_rt("3.2.2"), REGIONAL), "3.2.3": (_rt("3.2.3"), REGIONAL),
     "3.3.1": (_rt("3.3.1"), REGIONAL),
     "4.1": (check_4_1, GLOBAL), "4.2": (check_4_2, GLOBAL), "4.3": (check_4_3, REGIONAL),

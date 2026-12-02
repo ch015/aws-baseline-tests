@@ -63,6 +63,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
   merge them by ARN. A single-region trail outside the first `--region` was reported as
   "no CloudTrail trail" (4.1) or not applicable (4.2, 4.4, 4.5). Reasons now name the
   regions that were asked.
+- Account 4.6 and 3.1.1 judge the keys and buckets they can read when one key policy
+  or bucket refuses the scanning principal; the refused ones are named in the reason
+  (a failure elsewhere still fails the item, otherwise it is an error, not a pass).
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

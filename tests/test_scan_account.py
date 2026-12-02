@@ -199,6 +199,73 @@ def test_kms_rotation(endpoint, aws):
     assert st == "fail" and r.resources == [off]
 
 
+class _Denying:
+    """A read-only scan client whose `op` answers AccessDenied for the calls `match` picks:
+    what a KMS key policy or a bucket policy that excludes the scanning principal does."""
+
+    def __init__(self, client, op, match):
+        self._c, self._op, self._match = client, op, match
+
+    def __getattr__(self, name):
+        attr = getattr(self._c, name)
+        if name != self._op:
+            return attr
+
+        def call(**kw):
+            if self._match(kw):
+                from botocore.exceptions import ClientError
+
+                raise ClientError({"Error": {"Code": "AccessDeniedException", "Message": "denied"}}, name)
+            return attr(**kw)
+
+        return call
+
+
+def _ctx(endpoint, service, op, match):
+    from abt.runtime_checks import Ctx
+
+    session = ReadOnlySession(endpoint_url=endpoint)
+
+    def factory(svc):
+        c = session.client(svc, "us-east-1")
+        return _Denying(c, op, match) if svc == service else c
+
+    return Ctx(factory, region="us-east-1")
+
+
+def test_kms_key_denied_does_not_hide_the_other_keys(endpoint, aws):
+    """Review v0.3 m-03: one key that refuses DescribeKey / GetKeyRotationStatus must not turn
+    4.6 into an error for the whole region."""
+    import abt.account_checks as ac
+
+    kms = aws("kms")
+    off = kms.create_key()["KeyMetadata"]["KeyId"]
+    hidden = kms.create_key()["KeyMetadata"]["KeyId"]
+    r = ac.check_4_6(_ctx(endpoint, "kms", "describe_key", lambda kw: kw["KeyId"] == hidden))
+    assert r.verdict == "fail" and r.resources == [off]
+    assert hidden in r.reason  # named as not read
+    kms.enable_key_rotation(KeyId=off)
+    r = ac.check_4_6(_ctx(endpoint, "kms", "get_key_rotation_status", lambda kw: kw["KeyId"] == hidden))
+    assert r.verdict == "error" and hidden in r.reason and "AccessDenied" in r.reason
+
+
+def test_bucket_policy_denied_does_not_hide_the_other_buckets(endpoint, aws):
+    import abt.account_checks as ac
+
+    s3 = aws("s3")
+    s3.create_bucket(Bucket="abt-open")
+    s3.create_bucket(Bucket="abt-locked")
+    r = ac.ACCOUNT_CHECKS["3.1.1"][0](_ctx(endpoint, "s3", "get_bucket_policy",
+                                           lambda kw: kw["Bucket"] == "abt-locked"))
+    assert r.verdict == "fail" and r.resources == ["abt-open"] and "abt-locked" in r.reason
+    s3.put_bucket_policy(Bucket="abt-open", Policy=json.dumps({"Version": "2012-10-17", "Statement": [{
+        "Effect": "Deny", "Principal": "*", "Action": "s3:*", "Resource": ["arn:aws:s3:::abt-open/*"],
+        "Condition": {"Bool": {"aws:SecureTransport": "false"}}}]}))
+    r = ac.ACCOUNT_CHECKS["3.1.1"][0](_ctx(endpoint, "s3", "get_bucket_policy",
+                                           lambda kw: kw["Bucket"] == "abt-locked"))
+    assert r.verdict == "error" and "abt-locked" in r.reason
+
+
 def test_flow_logs(endpoint, aws):
     ec2 = aws("ec2")
     aws("s3").create_bucket(Bucket="abt-flow")  # Moto checks that the destination exists
