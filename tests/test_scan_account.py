@@ -326,3 +326,22 @@ def test_demo_account_expectations_cover_every_account_item():
     assert all(isinstance(k, str) for k in raw)
     assert set(raw) == set(scan_items("account"))
     assert set(raw.values()) <= {"pass", "fail", "na"}
+
+
+def test_real_account_session_refuses_writes_too(monkeypatch, tmp_path):
+    """The `aws` session kind (user credentials) carries the same hook. The test never
+    reaches AWS: fake credentials, no config files, and every endpoint is a closed
+    loopback port, so even a broken hook could not send anything out."""
+    for k in ("AWS_PROFILE", "AWS_SESSION_TOKEN", "AWS_DEFAULT_PROFILE"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "ABTTESTNOTAKEY000000")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "abt-test-not-a-secret")
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "none"))
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "http://127.0.0.1:9")
+    s = ReadOnlySession(default_region="us-east-1")
+    assert s.kind == "aws"
+    with pytest.raises(ReadOnlyViolation):
+        s.client("iam").delete_account_password_policy()
+    with pytest.raises(ReadOnlyViolation):
+        s.client("ec2").modify_instance_metadata_options(InstanceId="i-1", HttpTokens="optional")

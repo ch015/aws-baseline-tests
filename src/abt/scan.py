@@ -102,7 +102,8 @@ def load_plan_file(path: Path, *, max_bytes: int = MAX_INPUT_BYTES_DEFAULT) -> t
     if size > max_bytes:
         raise ScanInputError(f"{path}: {size / 2**20:.0f} MiB is larger than --max-input-mb "
                              f"({max_bytes // 2**20} MiB); raise the limit if this is expected")
-    head = path.open("rb").read(16)
+    with path.open("rb") as fh:
+        head = fh.read(16)
     if head.startswith(b"PK"):
         raise ScanInputError(f"{path}: this is a binary plan file. Convert it first: "
                              f"terraform show -json {path.name} > plan.json")
