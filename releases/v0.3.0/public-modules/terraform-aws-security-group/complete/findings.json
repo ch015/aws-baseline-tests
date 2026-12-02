@@ -1,0 +1,548 @@
+{
+ "cis_version": "7.0.0",
+ "exit_code": 1,
+ "generated_at": "2026-12-02T15:47:31Z",
+ "mode": "iac",
+ "notes": [
+  "Planned with tofu 1.13.10 against a throwaway local Moto server in 18s; values that only the real account knows are unknown here."
+ ],
+ "results": [
+  {
+   "cis_id": "2.8",
+   "docs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html"
+   ],
+   "fix": "Terraform: aws_iam_account_password_policy with minimum_password_length = 14 or more. CLI: aws iam update-account-password-policy --minimum-password-length 14 (keep your other settings; the call replaces the whole policy).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "Password policy requires at least 14 characters",
+   "why": "Short console passwords are easier to guess or crack; the account default allows 8 characters."
+  },
+  {
+   "cis_id": "2.9",
+   "docs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html"
+   ],
+   "fix": "Terraform: aws_iam_account_password_policy with password_reuse_prevention = 24. CLI: aws iam update-account-password-policy --password-reuse-prevention 24 (the call replaces the whole policy).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "Password policy prevents reuse of the last 24 passwords",
+   "why": "Without reuse prevention a user can cycle back to an old, possibly exposed password right after a forced change."
+  },
+  {
+   "cis_id": "2.13",
+   "docs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+   ],
+   "fix": "Move user policies to groups: create a group with the policy, add the user, then detach the user policy (Terraform: aws_iam_group_policy_attachment and aws_iam_user_group_membership instead of aws_iam_user_policy*).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "IAM users get permissions only through groups",
+   "why": "Policies attached to individual users are hard to review and tend to drift; groups (or roles) keep permissions in a few reviewable places."
+  },
+  {
+   "cis_id": "2.14",
+   "docs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
+   ],
+   "fix": "Replace the statement with the actions and resources the principal needs. IAM Access Analyzer can generate a policy from CloudTrail activity.",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "No attached policy allows \"*\" on \"*\"",
+   "why": "A policy that allows every action on every resource makes its holder an administrator; one compromised principal then controls the account."
+  },
+  {
+   "cis_id": "2.16",
+   "docs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html"
+   ],
+   "fix": "Create an instance profile with the permissions the workload needs and attach it (Terraform: iam_instance_profile on aws_instance; CLI: aws ec2 associate-iam-instance-profile).",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "EC2 instances use an instance profile",
+   "why": "Instances without a role tend to get static access keys on disk, which leak with images, backups and logs."
+  },
+  {
+   "cis_id": "3.1.1",
+   "docs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+   ],
+   "fix": "Add a bucket policy statement: Effect Deny, Principal \"*\", Action s3:*, Resource the bucket and bucket/*, Condition Bool aws:SecureTransport false (terraform-aws-modules/s3-bucket: attach_deny_insecure_transport_policy = true).",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "Bucket policies deny requests without TLS",
+   "why": "Without a deny on aws:SecureTransport=false, clients can read and write objects over plain HTTP."
+  },
+  {
+   "cis_id": "3.1.4",
+   "docs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+   ],
+   "fix": "Turn on all four settings for the account (aws s3control put-public-access-block, Terraform aws_s3_account_public_access_block) or for each bucket (aws_s3_bucket_public_access_block).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "S3 Block Public Access is on (bucket or account)",
+   "why": "Block Public Access stops ACLs and bucket policies from making data public by mistake."
+  },
+  {
+   "cis_id": "3.2.1",
+   "docs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+   ],
+   "fix": "Encryption is set at creation: storage_encrypted = true. For an existing database, copy a snapshot with encryption and restore from it.",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "RDS storage is encrypted",
+   "why": "Unencrypted database storage, snapshots and replicas expose data to anyone who obtains a copy."
+  },
+  {
+   "cis_id": "3.2.2",
+   "docs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html"
+   ],
+   "fix": "Set auto_minor_version_upgrade = true (CLI: aws rds modify-db-instance --auto-minor-version-upgrade).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "RDS minor version upgrades are automatic",
+   "why": "Minor versions carry security fixes; without automatic upgrades they wait for someone to remember."
+  },
+  {
+   "cis_id": "3.2.3",
+   "docs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html"
+   ],
+   "fix": "Set publicly_accessible = false and place the instance in private subnets (CLI: aws rds modify-db-instance --no-publicly-accessible).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "RDS instances are not publicly accessible",
+   "why": "A publicly accessible instance gets a public DNS name; only security groups then stand between it and the internet."
+  },
+  {
+   "cis_id": "3.3.1",
+   "docs": [
+    "https://docs.aws.amazon.com/efs/latest/ug/encryption.html"
+   ],
+   "fix": "Encryption is set at creation: encrypted = true on aws_efs_file_system. Migrate data to a new encrypted file system.",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "EFS file systems are encrypted",
+   "why": "Unencrypted file systems expose data at rest and in backups."
+  },
+  {
+   "cis_id": "4.1",
+   "docs": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/receive-cloudtrail-log-files-from-multiple-regions.html"
+   ],
+   "fix": "Create one trail with is_multi_region_trail = true that records all management events, and keep logging on (Terraform: aws_cloudtrail).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "A multi-region CloudTrail trail is logging",
+   "why": "Without a multi-region trail, API activity in regions nobody watches is not recorded, which is where attackers often go."
+  },
+  {
+   "cis_id": "4.2",
+   "docs": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+   ],
+   "fix": "Set enable_log_file_validation = true on every trail (CLI: aws cloudtrail update-trail --enable-log-file-validation).",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "CloudTrail log file validation is on",
+   "why": "Validation digests let you prove that log files were not changed or deleted after delivery."
+  },
+  {
+   "cis_id": "4.3",
+   "docs": [
+    "https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html"
+   ],
+   "fix": "In each region create a configuration recorder that records all supported resource types, a delivery channel, and start it (Terraform: aws_config_configuration_recorder, aws_config_delivery_channel, aws_config_configuration_recorder_status with is_enabled = true).",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "AWS Config records all resource types in each region",
+   "why": "Without a recorder, configuration history and change timelines are missing when you investigate an incident."
+  },
+  {
+   "cis_id": "4.5",
+   "docs": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/encrypting-cloudtrail-log-files-with-aws-kms.html"
+   ],
+   "fix": "Create a customer managed KMS key whose policy allows CloudTrail to use it and set kms_key_id on the trail.",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "CloudTrail logs are encrypted with KMS",
+   "why": "SSE-KMS adds a key policy check to every log read, so S3 read access alone does not expose the audit trail."
+  },
+  {
+   "cis_id": "4.6",
+   "docs": [
+    "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+   ],
+   "fix": "Set enable_key_rotation = true on symmetric customer managed keys (CLI: aws kms enable-key-rotation --key-id <id>).",
+   "level": "Level 2",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "Customer managed KMS keys rotate",
+   "why": "Rotation limits how much data one key version protects and how long a leaked key version stays useful."
+  },
+  {
+   "cis_id": "4.7",
+   "docs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+   ],
+   "fix": "Create a flow log for each VPC (Terraform: aws_flow_log with vpc_id; terraform-aws-modules/vpc: enable_flow_log = true).",
+   "level": "Level 2",
+   "locations": {
+    "module.vpc.aws_vpc.this[0]": "main.tf:188",
+    "module.vpc_secondary.aws_vpc.this[0]": "main.tf:201"
+   },
+   "reason": "2 of 2 resource(s) fail",
+   "region": null,
+   "resources": [
+    "module.vpc.aws_vpc.this[0]",
+    "module.vpc_secondary.aws_vpc.this[0]"
+   ],
+   "status": "fail",
+   "title": "Every VPC has a flow log",
+   "why": "Flow logs are the record of which addresses talked to what; without them network investigation has nothing to work with."
+  },
+  {
+   "cis_id": "6.1.1",
+   "docs": [
+    "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+   ],
+   "fix": "Turn it on in every region: aws ec2 enable-ebs-encryption-by-default (Terraform: aws_ebs_encryption_by_default with enabled = true).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "EBS encryption by default is on",
+   "why": "With the default off, any new volume or snapshot copy is unencrypted unless every launch remembers to ask for encryption."
+  },
+  {
+   "cis_id": "6.2",
+   "docs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+   ],
+   "fix": "Remove or narrow the ingress allow rule to known source ranges; reach instances through Session Manager or a bastion instead.",
+   "level": "Level 1",
+   "locations": {
+    "module.vpc.aws_default_network_acl.this[0]": "main.tf:188",
+    "module.vpc_secondary.aws_default_network_acl.this[0]": "main.tf:201"
+   },
+   "reason": "2 of 2 resource(s) fail",
+   "region": null,
+   "resources": [
+    "module.vpc.aws_default_network_acl.this[0]",
+    "module.vpc_secondary.aws_default_network_acl.this[0]"
+   ],
+   "status": "fail",
+   "title": "No network ACL allows SSH or RDP from anywhere",
+   "why": "A network ACL that admits 0.0.0.0/0 or ::/0 to port 22 or 3389 removes one layer between the internet and remote administration."
+  },
+  {
+   "cis_id": "6.3",
+   "docs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+   ],
+   "fix": "Restrict the source to known ranges or remove the rule; use Session Manager or EC2 Instance Connect Endpoint for administration.",
+   "level": "Level 1",
+   "locations": {
+    "aws_security_group.app": "main.tf:214",
+    "module.consul.module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/primary\"]": "../../main.tf:40",
+    "module.postgresql.module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/peer\"]": "../../main.tf:40",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/primary\"]": "../../main.tf:40",
+    "module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"all-from-self\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"dns-from-prefix-list\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"ephemeral-from-vpc\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"http-from-ipv6\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"https-from-vpc\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"mysql-from-app\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"single-port-coalesce\"]": "../../main.tf:40",
+    "module.vpc.aws_default_security_group.this[0]": "main.tf:188",
+    "module.vpc_secondary.aws_default_security_group.this[0]": "main.tf:201"
+   },
+   "reason": "37 resource(s) pass",
+   "region": null,
+   "resources": [
+    "aws_security_group.app",
+    "module.consul.module.security_group.aws_security_group.this[0]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/primary\"]",
+    "module.postgresql.module.security_group.aws_security_group.this[0]",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/peer\"]",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/primary\"]",
+    "module.security_group.aws_security_group.this[0]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"all-from-self\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"dns-from-prefix-list\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"ephemeral-from-vpc\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"http-from-ipv6\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"https-from-vpc\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"mysql-from-app\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"single-port-coalesce\"]",
+    "module.vpc.aws_default_security_group.this[0]",
+    "module.vpc_secondary.aws_default_security_group.this[0]"
+   ],
+   "status": "pass",
+   "title": "No security group allows SSH or RDP from 0.0.0.0/0",
+   "why": "Port 22 and 3389 open to the internet are scanned within minutes of exposure and attacked with password guessing and exploits."
+  },
+  {
+   "cis_id": "6.4",
+   "docs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+   ],
+   "fix": "Restrict the IPv6 source to known ranges or remove the rule.",
+   "level": "Level 1",
+   "locations": {
+    "aws_security_group.app": "main.tf:214",
+    "module.consul.module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/primary\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/app\"]": "../../main.tf:40",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/primary\"]": "../../main.tf:40",
+    "module.postgresql.module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/peer\"]": "../../main.tf:40",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/primary\"]": "../../main.tf:40",
+    "module.security_group.aws_security_group.this[0]": "../../main.tf:9",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"all-from-self\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"dns-from-prefix-list\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"ephemeral-from-vpc\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"http-from-ipv6\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"https-from-vpc\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"mysql-from-app\"]": "../../main.tf:40",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"single-port-coalesce\"]": "../../main.tf:40",
+    "module.vpc.aws_default_security_group.this[0]": "main.tf:188",
+    "module.vpc_secondary.aws_default_security_group.this[0]": "main.tf:201"
+   },
+   "reason": "37 resource(s) pass",
+   "region": null,
+   "resources": [
+    "aws_security_group.app",
+    "module.consul.module.security_group.aws_security_group.this[0]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-dns-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc-tls/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-grpc/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-lan-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-tcp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-serf-wan-udp/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-server/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-http/primary\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/app\"]",
+    "module.consul.module.security_group.aws_vpc_security_group_ingress_rule.this[\"consul-webui-https/primary\"]",
+    "module.postgresql.module.security_group.aws_security_group.this[0]",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/peer\"]",
+    "module.postgresql.module.security_group.aws_vpc_security_group_ingress_rule.this[\"postgresql/primary\"]",
+    "module.security_group.aws_security_group.this[0]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"all-from-self\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"dns-from-prefix-list\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"ephemeral-from-vpc\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"http-from-ipv6\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"https-from-vpc\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"mysql-from-app\"]",
+    "module.security_group.aws_vpc_security_group_ingress_rule.this[\"single-port-coalesce\"]",
+    "module.vpc.aws_default_security_group.this[0]",
+    "module.vpc_secondary.aws_default_security_group.this[0]"
+   ],
+   "status": "pass",
+   "title": "No security group allows SSH or RDP from ::/0",
+   "why": "The IPv6 equivalent of 6.3: ::/0 is the whole IPv6 internet."
+  },
+  {
+   "cis_id": "6.5",
+   "docs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html"
+   ],
+   "fix": "Manage the default group and remove all rules (Terraform: aws_default_security_group with no ingress or egress blocks; terraform-aws-modules/vpc: manage_default_security_group = true).",
+   "level": "Level 2",
+   "locations": {
+    "module.vpc.aws_default_security_group.this[0]": "main.tf:188",
+    "module.vpc.aws_vpc.this[0]": "main.tf:188",
+    "module.vpc_secondary.aws_default_security_group.this[0]": "main.tf:201",
+    "module.vpc_secondary.aws_vpc.this[0]": "main.tf:201"
+   },
+   "reason": "4 resource(s) pass",
+   "region": null,
+   "resources": [
+    "module.vpc.aws_default_security_group.this[0]",
+    "module.vpc.aws_vpc.this[0]",
+    "module.vpc_secondary.aws_default_security_group.this[0]",
+    "module.vpc_secondary.aws_vpc.this[0]"
+   ],
+   "status": "pass",
+   "title": "Default security groups have no rules",
+   "why": "Resources land in the default group when nobody picks one; with its default rules they can talk to each other and to the internet unintentionally."
+  },
+  {
+   "cis_id": "6.7",
+   "docs": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
+   ],
+   "fix": "Set metadata_options { http_tokens = \"required\" } on instances and launch templates, or require it account-wide with aws_ec2_instance_metadata_defaults (CLI: aws ec2 modify-instance-metadata-options --http-tokens required).",
+   "level": "Level 1",
+   "locations": {},
+   "reason": "no resource in the plan that this item judges",
+   "region": null,
+   "resources": [],
+   "status": "na",
+   "title": "EC2 instances require IMDSv2",
+   "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
+  }
+ ],
+ "stats": {
+  "opa_eval_s": 0.128,
+  "resources_in_plan": 68
+ },
+ "summary": {
+  "error": 0,
+  "fail": 2,
+  "na": 18,
+  "pass": 3
+ },
+ "target": {
+  "kind": "directory",
+  "path": "complete"
+ },
+ "tool": "abt",
+ "version": "0.3.0"
+}

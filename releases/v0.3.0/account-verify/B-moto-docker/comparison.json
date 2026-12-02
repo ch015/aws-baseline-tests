@@ -1,0 +1,343 @@
+{
+ "rows": [
+  {
+   "cis_id": "2.4",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "root user has no access key (GetAccountSummary; the credential report had no root row)",
+   "region": null
+  },
+  {
+   "cis_id": "2.5",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "root user has no MFA device",
+   "region": null
+  },
+  {
+   "cis_id": "2.8",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "MinimumPasswordLength=8",
+   "region": null
+  },
+  {
+   "cis_id": "2.9",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "PasswordReusePrevention=5",
+   "region": null
+  },
+  {
+   "cis_id": "2.10",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "console users without MFA: abt-demo-console",
+   "region": null
+  },
+  {
+   "cis_id": "2.11",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "1 user(s), every credential used in the last 45 days",
+   "region": null
+  },
+  {
+   "cis_id": "2.12",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no active access keys",
+   "region": null
+  },
+  {
+   "cis_id": "2.13",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "direct policies on abt-demo-console",
+   "region": null
+  },
+  {
+   "cis_id": "2.14",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "full admin via arn:aws:iam::aws:policy/AdministratorAccess",
+   "region": null
+  },
+  {
+   "cis_id": "2.15",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "AWSSupportAccess on role(s) abt-demo-support",
+   "region": null
+  },
+  {
+   "cis_id": "2.16",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no instance profile on i-283c96c6139c05de5",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "2.17",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no server certificates in IAM",
+   "region": null
+  },
+  {
+   "cis_id": "2.18",
+   "expected": "fail",
+   "match": false,
+   "observed": "error",
+   "reason": "ListAnalyzers: 500",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.1.1",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no TLS-only deny on abt-demo-logs, abt-demo-trail",
+   "region": null
+  },
+  {
+   "cis_id": "3.1.4",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "account-level public access block on",
+   "region": null
+  },
+  {
+   "cis_id": "3.2.1",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances or clusters",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.2.2",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.2.3",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.3.1",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "unencrypted: fs-c2157ede",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.1",
+   "expected": "pass",
+   "match": false,
+   "observed": "fail",
+   "reason": "no CloudTrail trail",
+   "region": null
+  },
+  {
+   "cis_id": "4.2",
+   "expected": "pass",
+   "match": false,
+   "observed": "na",
+   "reason": "no CloudTrail trail",
+   "region": null
+  },
+  {
+   "cis_id": "4.3",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "recording all types: default",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.4",
+   "expected": "pass",
+   "match": false,
+   "observed": "na",
+   "reason": "no trail delivers to S3",
+   "region": null
+  },
+  {
+   "cis_id": "4.5",
+   "expected": "pass",
+   "match": false,
+   "observed": "na",
+   "reason": "no CloudTrail trail",
+   "region": null
+  },
+  {
+   "cis_id": "4.6",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "rotation off: 69073411-f0e2-40e4-adf6-2622060010b5",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.7",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no flow log: vpc-75a2d1067f692d159, vpc-7d966f59c1c6edc8d",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "5.16",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "Security Hub not enabled in us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.1.1",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "on in us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.2",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "admin ports open to the internet: acl-243c621bafda60ee8, acl-38ff86aee3592656c, acl-51c9e8efca4811858",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.3",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "22/3389 open to 0.0.0.0/0: sg-e4966f232f15cb6dd",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.4",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "22/3389 open to ::/0: sg-5c38067d8d107bc7f",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.5",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "default security group with rules: sg-05828e9ede7e4c83f, sg-3cf0ed87a0bddf3ca",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.7",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "IMDSv1 allowed on i-283c96c6139c05de5",
+   "region": "us-east-1"
+  }
+ ],
+ "summary": {
+  "apply": {
+   "errors": [
+    "Error: creating CloudTrail Trail (abt-demo-trail): operation error CloudTrail: CreateTrail, https response error StatusCode: 404, RequestID: , api error UnknownError: UnknownError"
+   ],
+   "ok": false,
+   "seconds": 21.1
+  },
+  "backend": "B-moto-docker",
+  "container_peers": {
+   "errors": [],
+   "external": [],
+   "private": []
+  },
+  "egress_refused_during_apply": [],
+  "info": {
+   "docker_server_version": "29.9.2",
+   "env": {
+    "MOTO_IAM_LOAD_MANAGED_POLICIES": "true"
+   },
+   "id": "B-moto-docker",
+   "image": "docker.io/motoserver/moto@sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513",
+   "image_id": "sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513",
+   "kind": "docker",
+   "lineage": "moto",
+   "platform": "linux/arm64",
+   "platform_digest": "sha256:c97d760c5d1485f56ad5790ecb8940dc06dea153327747dde7ab43ae02f130ea",
+   "version": "5.2.6"
+  },
+  "items": 33,
+  "match": 28,
+  "mismatch": [
+   {
+    "cis_id": "2.18",
+    "expected": "fail",
+    "match": false,
+    "observed": "error",
+    "reason": "ListAnalyzers: 500",
+    "region": "us-east-1"
+   },
+   {
+    "cis_id": "4.1",
+    "expected": "pass",
+    "match": false,
+    "observed": "fail",
+    "reason": "no CloudTrail trail",
+    "region": null
+   },
+   {
+    "cis_id": "4.2",
+    "expected": "pass",
+    "match": false,
+    "observed": "na",
+    "reason": "no CloudTrail trail",
+    "region": null
+   },
+   {
+    "cis_id": "4.4",
+    "expected": "pass",
+    "match": false,
+    "observed": "na",
+    "reason": "no trail delivers to S3",
+    "region": null
+   },
+   {
+    "cis_id": "4.5",
+    "expected": "pass",
+    "match": false,
+    "observed": "na",
+    "reason": "no CloudTrail trail",
+    "region": null
+   }
+  ],
+  "scan_seconds": 13.9
+ }
+}

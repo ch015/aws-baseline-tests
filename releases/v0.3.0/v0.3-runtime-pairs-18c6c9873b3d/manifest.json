@@ -1,0 +1,104 @@
+{
+ "abt": "0.3.0",
+ "container_peer_samples": {
+  "B-moto-pypi": {
+   "external_peers": [],
+   "private_peers": [],
+   "sample_errors": [],
+   "samples": 0
+  },
+  "C-floci-docker": {
+   "external_peers": [],
+   "private_peers": [
+    "tcp6 172.17.0.1:33338",
+    "tcp6 172.17.0.1:35036",
+    "tcp6 172.17.0.1:36044",
+    "tcp6 172.17.0.1:36716",
+    "tcp6 172.17.0.1:37254",
+    "tcp6 172.17.0.1:37438",
+    "tcp6 172.17.0.1:37492",
+    "tcp6 172.17.0.1:38962",
+    "tcp6 172.17.0.1:39444",
+    "tcp6 172.17.0.1:41954",
+    "tcp6 172.17.0.1:42946",
+    "tcp6 172.17.0.1:43422",
+    "tcp6 172.17.0.1:43854",
+    "tcp6 172.17.0.1:44354",
+    "tcp6 172.17.0.1:45290",
+    "tcp6 172.17.0.1:45436",
+    "tcp6 172.17.0.1:47380",
+    "tcp6 172.17.0.1:51128",
+    "tcp6 172.17.0.1:53410",
+    "tcp6 172.17.0.1:56206",
+    "tcp6 172.17.0.1:56600",
+    "tcp6 172.17.0.1:58426",
+    "tcp6 172.17.0.1:58750",
+    "tcp6 172.17.0.1:58844",
+    "tcp6 172.17.0.1:59430",
+    "tcp6 172.17.0.1:59722",
+    "tcp6 172.17.0.1:60142"
+   ],
+   "sample_errors": [],
+   "samples": 53
+  }
+ },
+ "containers_not_removed": {},
+ "egress_forwarded_by_gate": {
+  "B-moto-pypi": 967,
+  "C-floci-docker": 166645
+ },
+ "experiment_path": "experiments/v0.3-runtime-pairs.yaml",
+ "finished_unix": 1796227595.744,
+ "git_commit": "63cffba5653709c1c0d7fc4114e21f7efe474ec3",
+ "git_dirty": false,
+ "host": {
+  "machine": "arm64",
+  "python": "3.12.13",
+  "system": "Darwin"
+ },
+ "inputs": {
+  "abt": "0.3.0",
+  "backends": [
+   {
+    "env": {
+     "MOTO_IAM_LOAD_MANAGED_POLICIES": "true"
+    },
+    "id": "B-moto-pypi",
+    "kind": "pypi",
+    "lineage": "moto",
+    "pinned_version": "5.2.6",
+    "version": "5.2.6"
+   },
+   {
+    "docker_server_version": "29.9.2",
+    "id": "C-floci-docker",
+    "image": "docker.io/floci/floci@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+    "image_id": "sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+    "kind": "docker",
+    "lineage": "floci",
+    "platform": "linux/arm64",
+    "platform_digest": "sha256:6239c04b56a0f7f8032e0ffd7d070c73394269212b9b340467e539e9f4d61788",
+    "version": "2.5.0"
+   }
+  ],
+  "catalog": "cf9d546121b27ed24a3dd4463859fad0ef57223e3b362be07a1cec8a581d965d",
+  "code": "5411eff47dece2a2e2a6293143c18d8ba1ac87d51d203846de75b99db49ffbca",
+  "emulators_lock": "dd9bf98f495bab8410b86ca0978ecaaaafdca76f88b1c8086ea33b4ce817576e",
+  "expected": "33cdf082814aa9b366e60cd0ee70d30235f467e40f0352117629a0cc1c23b301",
+  "experiment": "55cbcee4d7f83a772f7b82ef24f48124c81da5d9b1fd311e06778a1539a2808a",
+  "fixture_ids": "70a2e794dfcfbec4ac92ac7c6b004b24d00380b357bfcf0f217b0ea2d5ff8873",
+  "opa_sha256": "d20ed65d9aefffa419eb59a270f95f00104d98177649c292eb2761eaa1e03651",
+  "opa_version": "Version: 1.23.0",
+  "plans_lock": "1d27d0b65489eebf54a86fbf1d3ab45a629299c4bd7d6be7d2453cdb6a0778fb",
+  "policies": "7de9b8b166d45d0d7fc7671f4db4c06816677c4c0088026bdc19cc3a51f8a61a",
+  "provider_lock": "3f63f64a735f90128bd2aeb8cb371e72a2a5e1b84b279684a9e7ccc4b65d9175",
+  "python": "3.12.13",
+  "schemas": "506d5c018f66ac5f9d4fb067dd756949d8e7a3389cf232352a120298264d2575",
+  "tofu_sha256": "48abeec2ddcb6f6b618599c169fc759ed0949d995ffa1c1053b5786d94d07c73",
+  "tool_maps": "249fc082079db9ee5e2a5d28ac5a2417737acac7e9320b8acb0000da8fdaa151",
+  "tools": "ours-static,ours-runtime@B-moto-pypi,ours-runtime@C-floci-docker",
+  "uv_lock": "92563479cc52470cb387738e6a1bce4fc07719417887f6f235172fdf22d1ed2a"
+ },
+ "run_id": "v0.3-runtime-pairs-18c6c9873b3d",
+ "started_unix": 1796224627.764
+}

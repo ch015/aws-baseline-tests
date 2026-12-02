@@ -1,0 +1,80 @@
+{
+ "B-moto-pypi": {
+  "containers_not_removed": [],
+  "estimate_planned_total_s": 11233.8,
+  "estimate_planned_wall_s": 2809.0,
+  "fixtures": 53,
+  "max_apply_s": 91.02,
+  "mean_apply_s": 29.67,
+  "mean_check_s": 1.49,
+  "mean_per_fixture_s": 32.09,
+  "mean_reset_s": 0.93,
+  "measured_total_s": 1701.7,
+  "planned_fixture_count": 350,
+  "slowest": [
+   {
+    "apply_s": 91.015,
+    "check_s": 1.214,
+    "deploy_ok": true,
+    "fixture_id": "rds/baseline",
+    "reset_s": 1.118
+   },
+   {
+    "apply_s": 90.781,
+    "check_s": 0.536,
+    "deploy_ok": true,
+    "fixture_id": "rds/m-enc-false",
+    "reset_s": 0.561
+   },
+   {
+    "apply_s": 89.654,
+    "check_s": 0.0,
+    "deploy_ok": false,
+    "fixture_id": "rds/m-public-cluster-instance",
+    "reset_s": 0.649
+   }
+  ],
+  "startup_s": 0.69,
+  "wall_s": 453.8,
+  "workers": 4
+ },
+ "C-floci-docker": {
+  "containers_not_removed": [],
+  "estimate_planned_total_s": 19570.0,
+  "estimate_planned_wall_s": 19570.0,
+  "fixtures": 53,
+  "max_apply_s": 147.12,
+  "mean_apply_s": 29.33,
+  "mean_check_s": 25.65,
+  "mean_per_fixture_s": 55.91,
+  "mean_reset_s": 0.93,
+  "measured_total_s": 2964.0,
+  "planned_fixture_count": 350,
+  "slowest": [
+   {
+    "apply_s": 147.12,
+    "check_s": 0.319,
+    "deploy_ok": false,
+    "fixture_id": "ec2_instance/equiv-profile-name",
+    "reset_s": 0.765
+   },
+   {
+    "apply_s": 89.129,
+    "check_s": 37.147,
+    "deploy_ok": true,
+    "fixture_id": "rds/baseline",
+    "reset_s": 1.23
+   },
+   {
+    "apply_s": 88.451,
+    "check_s": 22.152,
+    "deploy_ok": true,
+    "fixture_id": "rds/m-enc-cluster",
+    "reset_s": 1.237
+   }
+  ],
+  "startup_s": 0.658,
+  "wall_s": 2964.8,
+  "workers": 1
+ }
+}

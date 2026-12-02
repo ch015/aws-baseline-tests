@@ -1,0 +1,297 @@
+{
+ "rows": [
+  {
+   "cis_id": "2.4",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "root user has no active access key",
+   "region": null
+  },
+  {
+   "cis_id": "2.5",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "root user has no MFA device",
+   "region": null
+  },
+  {
+   "cis_id": "2.8",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "MinimumPasswordLength=8",
+   "region": null
+  },
+  {
+   "cis_id": "2.9",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "PasswordReusePrevention=5",
+   "region": null
+  },
+  {
+   "cis_id": "2.10",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "console users without MFA: abt-demo-console",
+   "region": null
+  },
+  {
+   "cis_id": "2.11",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "1 user(s), every credential used in the last 45 days",
+   "region": null
+  },
+  {
+   "cis_id": "2.12",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no active access keys",
+   "region": null
+  },
+  {
+   "cis_id": "2.13",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "direct policies on abt-demo-console",
+   "region": null
+  },
+  {
+   "cis_id": "2.14",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "full admin via arn:aws:iam::aws:policy/AWSMcpServiceActionsFullAccess, arn:aws:iam::aws:policy/AdministratorAccess",
+   "region": null
+  },
+  {
+   "cis_id": "2.15",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "AWSSupportAccess on role(s) abt-demo-support",
+   "region": null
+  },
+  {
+   "cis_id": "2.16",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no instance profile on i-706dc32d3e7807d67",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "2.17",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no server certificates in IAM",
+   "region": null
+  },
+  {
+   "cis_id": "2.18",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no active analyzer in us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.1.1",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no TLS-only deny on abt-demo-logs, abt-demo-trail",
+   "region": null
+  },
+  {
+   "cis_id": "3.1.4",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "account-level public access block on",
+   "region": null
+  },
+  {
+   "cis_id": "3.2.1",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances or clusters",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.2.2",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.2.3",
+   "expected": "na",
+   "match": true,
+   "observed": "na",
+   "reason": "no DB instances",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "3.3.1",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "unencrypted: fs-abfaa503df394a29a",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.1",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "multi-region trail(s) logging: abt-demo-trail",
+   "region": null
+  },
+  {
+   "cis_id": "4.2",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "1 trail(s) ok",
+   "region": null
+  },
+  {
+   "cis_id": "4.3",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "recording all types: default",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.4",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "access logging on abt-demo-trail",
+   "region": null
+  },
+  {
+   "cis_id": "4.5",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "1 trail(s) ok",
+   "region": null
+  },
+  {
+   "cis_id": "4.6",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "rotation off: 5aca2144-1f37-403a-b521-26944ffcd2b9",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "4.7",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "no flow log: vpc-ace9fabf, vpc-default-us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "5.16",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "Security Hub not enabled in us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.1.1",
+   "expected": "pass",
+   "match": true,
+   "observed": "pass",
+   "reason": "on in us-east-1",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.2",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "admin ports open to the internet: acl-11ab55eecc9741661, acl-abd4106c9a18acd23, acl-default",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.3",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "22/3389 open to 0.0.0.0/0: sg-f121e1a85441630cd",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.4",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "22/3389 open to ::/0: sg-fcf66e7c98c1a1223",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.5",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "default security group with rules: sg-default-us-east-1, sg-ee22a6b56ecc2e5f3",
+   "region": "us-east-1"
+  },
+  {
+   "cis_id": "6.7",
+   "expected": "fail",
+   "match": true,
+   "observed": "fail",
+   "reason": "IMDSv1 allowed on i-706dc32d3e7807d67",
+   "region": "us-east-1"
+  }
+ ],
+ "summary": {
+  "apply": {
+   "ok": true,
+   "resources": 36,
+   "seconds": 22.0
+  },
+  "backend": "C-floci-docker",
+  "container_peers": {
+   "errors": [],
+   "external": [],
+   "private": []
+  },
+  "egress_refused_during_apply": [],
+  "info": {
+   "docker_server_version": "29.9.2",
+   "id": "C-floci-docker",
+   "image": "docker.io/floci/floci@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+   "image_id": "sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19",
+   "kind": "docker",
+   "lineage": "floci",
+   "platform": "linux/arm64",
+   "platform_digest": "sha256:6239c04b56a0f7f8032e0ffd7d070c73394269212b9b340467e539e9f4d61788",
+   "version": "2.5.0"
+  },
+  "items": 33,
+  "match": 33,
+  "mismatch": [],
+  "scan_seconds": 40.3
+ }
+}

@@ -1,0 +1,668 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "runs": [
+  {
+   "properties": {
+    "mode": "iac",
+    "summary": {
+     "error": 0,
+     "fail": 1,
+     "na": 20,
+     "pass": 2
+    },
+    "target": {
+     "kind": "directory",
+     "path": "complete"
+    }
+   },
+   "results": [
+    {
+     "level": "warning",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.s3_bucket.aws_s3_bucket.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "../../main.tf"
+        },
+        "region": {
+         "startLine": 77
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Bucket policies deny requests without TLS: module.s3_bucket.aws_s3_bucket.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "3.1.1||module.s3_bucket.aws_s3_bucket.this[0]"
+     },
+     "ruleId": "CIS-AWS-3.1.1"
+    },
+    {
+     "level": "warning",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.simple_account_regional_bucket.aws_s3_bucket.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "../../main.tf"
+        },
+        "region": {
+         "startLine": 77
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Bucket policies deny requests without TLS: module.simple_account_regional_bucket.aws_s3_bucket.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "3.1.1||module.simple_account_regional_bucket.aws_s3_bucket.this[0]"
+     },
+     "ruleId": "CIS-AWS-3.1.1"
+    },
+    {
+     "level": "warning",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.simple_bucket.aws_s3_bucket.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "../../main.tf"
+        },
+        "region": {
+         "startLine": 77
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Bucket policies deny requests without TLS: module.simple_bucket.aws_s3_bucket.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "3.1.1||module.simple_bucket.aws_s3_bucket.this[0]"
+     },
+     "ruleId": "CIS-AWS-3.1.1"
+    }
+   ],
+   "tool": {
+    "driver": {
+     "informationUri": "https://github.com/ch015/aws-baseline-tests",
+     "name": "abt",
+     "rules": [
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Short console passwords are easier to guess or crack; the account default allows 8 characters."
+       },
+       "help": {
+        "text": "Terraform: aws_iam_account_password_policy with minimum_password_length = 14 or more. CLI: aws iam update-account-password-policy --minimum-password-length 14 (keep your other settings; the call replaces the whole policy)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html",
+       "id": "CIS-AWS-2.8",
+       "name": "CIS 2.8",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "Password policy requires at least 14 characters"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Without reuse prevention a user can cycle back to an old, possibly exposed password right after a forced change."
+       },
+       "help": {
+        "text": "Terraform: aws_iam_account_password_policy with password_reuse_prevention = 24. CLI: aws iam update-account-password-policy --password-reuse-prevention 24 (the call replaces the whole policy)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html",
+       "id": "CIS-AWS-2.9",
+       "name": "CIS 2.9",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "Password policy prevents reuse of the last 24 passwords"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Policies attached to individual users are hard to review and tend to drift; groups (or roles) keep permissions in a few reviewable places."
+       },
+       "help": {
+        "text": "Move user policies to groups: create a group with the policy, add the user, then detach the user policy (Terraform: aws_iam_group_policy_attachment and aws_iam_user_group_membership instead of aws_iam_user_policy*)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html",
+       "id": "CIS-AWS-2.13",
+       "name": "CIS 2.13",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "IAM users get permissions only through groups"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A policy that allows every action on every resource makes its holder an administrator; one compromised principal then controls the account."
+       },
+       "help": {
+        "text": "Replace the statement with the actions and resources the principal needs. IAM Access Analyzer can generate a policy from CloudTrail activity."
+       },
+       "helpUri": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+       "id": "CIS-AWS-2.14",
+       "name": "CIS 2.14",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "No attached policy allows \"*\" on \"*\""
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Instances without a role tend to get static access keys on disk, which leak with images, backups and logs."
+       },
+       "help": {
+        "text": "Create an instance profile with the permissions the workload needs and attach it (Terraform: iam_instance_profile on aws_instance; CLI: aws ec2 associate-iam-instance-profile)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html",
+       "id": "CIS-AWS-2.16",
+       "name": "CIS 2.16",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "EC2 instances use an instance profile"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Without a deny on aws:SecureTransport=false, clients can read and write objects over plain HTTP."
+       },
+       "help": {
+        "text": "Add a bucket policy statement: Effect Deny, Principal \"*\", Action s3:*, Resource the bucket and bucket/*, Condition Bool aws:SecureTransport false (terraform-aws-modules/s3-bucket: attach_deny_insecure_transport_policy = true)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+       "id": "CIS-AWS-3.1.1",
+       "name": "CIS 3.1.1",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "Bucket policies deny requests without TLS"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Block Public Access stops ACLs and bucket policies from making data public by mistake."
+       },
+       "help": {
+        "text": "Turn on all four settings for the account (aws s3control put-public-access-block, Terraform aws_s3_account_public_access_block) or for each bucket (aws_s3_bucket_public_access_block)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+       "id": "CIS-AWS-3.1.4",
+       "name": "CIS 3.1.4",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "S3 Block Public Access is on (bucket or account)"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Unencrypted database storage, snapshots and replicas expose data to anyone who obtains a copy."
+       },
+       "help": {
+        "text": "Encryption is set at creation: storage_encrypted = true. For an existing database, copy a snapshot with encryption and restore from it."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html",
+       "id": "CIS-AWS-3.2.1",
+       "name": "CIS 3.2.1",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "RDS storage is encrypted"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Minor versions carry security fixes; without automatic upgrades they wait for someone to remember."
+       },
+       "help": {
+        "text": "Set auto_minor_version_upgrade = true (CLI: aws rds modify-db-instance --auto-minor-version-upgrade)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html",
+       "id": "CIS-AWS-3.2.2",
+       "name": "CIS 3.2.2",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "RDS minor version upgrades are automatic"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A publicly accessible instance gets a public DNS name; only security groups then stand between it and the internet."
+       },
+       "help": {
+        "text": "Set publicly_accessible = false and place the instance in private subnets (CLI: aws rds modify-db-instance --no-publicly-accessible)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html",
+       "id": "CIS-AWS-3.2.3",
+       "name": "CIS 3.2.3",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "RDS instances are not publicly accessible"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Unencrypted file systems expose data at rest and in backups."
+       },
+       "help": {
+        "text": "Encryption is set at creation: encrypted = true on aws_efs_file_system. Migrate data to a new encrypted file system."
+       },
+       "helpUri": "https://docs.aws.amazon.com/efs/latest/ug/encryption.html",
+       "id": "CIS-AWS-3.3.1",
+       "name": "CIS 3.3.1",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "EFS file systems are encrypted"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Without a multi-region trail, API activity in regions nobody watches is not recorded, which is where attackers often go."
+       },
+       "help": {
+        "text": "Create one trail with is_multi_region_trail = true that records all management events, and keep logging on (Terraform: aws_cloudtrail)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/receive-cloudtrail-log-files-from-multiple-regions.html",
+       "id": "CIS-AWS-4.1",
+       "name": "CIS 4.1",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "A multi-region CloudTrail trail is logging"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Validation digests let you prove that log files were not changed or deleted after delivery."
+       },
+       "help": {
+        "text": "Set enable_log_file_validation = true on every trail (CLI: aws cloudtrail update-trail --enable-log-file-validation)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
+       "id": "CIS-AWS-4.2",
+       "name": "CIS 4.2",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "CloudTrail log file validation is on"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Without a recorder, configuration history and change timelines are missing when you investigate an incident."
+       },
+       "help": {
+        "text": "In each region create a configuration recorder that records all supported resource types, a delivery channel, and start it (Terraform: aws_config_configuration_recorder, aws_config_delivery_channel, aws_config_configuration_recorder_status with is_enabled = true)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html",
+       "id": "CIS-AWS-4.3",
+       "name": "CIS 4.3",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "AWS Config records all resource types in each region"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "SSE-KMS adds a key policy check to every log read, so S3 read access alone does not expose the audit trail."
+       },
+       "help": {
+        "text": "Create a customer managed KMS key whose policy allows CloudTrail to use it and set kms_key_id on the trail."
+       },
+       "helpUri": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/encrypting-cloudtrail-log-files-with-aws-kms.html",
+       "id": "CIS-AWS-4.5",
+       "name": "CIS 4.5",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "CloudTrail logs are encrypted with KMS"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Rotation limits how much data one key version protects and how long a leaked key version stays useful."
+       },
+       "help": {
+        "text": "Set enable_key_rotation = true on symmetric customer managed keys (CLI: aws kms enable-key-rotation --key-id <id>)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+       "id": "CIS-AWS-4.6",
+       "name": "CIS 4.6",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "Customer managed KMS keys rotate"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Flow logs are the record of which addresses talked to what; without them network investigation has nothing to work with."
+       },
+       "help": {
+        "text": "Create a flow log for each VPC (Terraform: aws_flow_log with vpc_id; terraform-aws-modules/vpc: enable_flow_log = true)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+       "id": "CIS-AWS-4.7",
+       "name": "CIS 4.7",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "Every VPC has a flow log"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "With the default off, any new volume or snapshot copy is unencrypted unless every launch remembers to ask for encryption."
+       },
+       "help": {
+        "text": "Turn it on in every region: aws ec2 enable-ebs-encryption-by-default (Terraform: aws_ebs_encryption_by_default with enabled = true)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html",
+       "id": "CIS-AWS-6.1.1",
+       "name": "CIS 6.1.1",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "EBS encryption by default is on"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A network ACL that admits 0.0.0.0/0 or ::/0 to port 22 or 3389 removes one layer between the internet and remote administration."
+       },
+       "help": {
+        "text": "Remove or narrow the ingress allow rule to known source ranges; reach instances through Session Manager or a bastion instead."
+       },
+       "helpUri": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+       "id": "CIS-AWS-6.2",
+       "name": "CIS 6.2",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "No network ACL allows SSH or RDP from anywhere"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Port 22 and 3389 open to the internet are scanned within minutes of exposure and attacked with password guessing and exploits."
+       },
+       "help": {
+        "text": "Restrict the source to known ranges or remove the rule; use Session Manager or EC2 Instance Connect Endpoint for administration."
+       },
+       "helpUri": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+       "id": "CIS-AWS-6.3",
+       "name": "CIS 6.3",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "No security group allows SSH or RDP from 0.0.0.0/0"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "The IPv6 equivalent of 6.3: ::/0 is the whole IPv6 internet."
+       },
+       "help": {
+        "text": "Restrict the IPv6 source to known ranges or remove the rule."
+       },
+       "helpUri": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+       "id": "CIS-AWS-6.4",
+       "name": "CIS 6.4",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "No security group allows SSH or RDP from ::/0"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Resources land in the default group when nobody picks one; with its default rules they can talk to each other and to the internet unintentionally."
+       },
+       "help": {
+        "text": "Manage the default group and remove all rules (Terraform: aws_default_security_group with no ingress or egress blocks; terraform-aws-modules/vpc: manage_default_security_group = true)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html",
+       "id": "CIS-AWS-6.5",
+       "name": "CIS 6.5",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 2"
+        ]
+       },
+       "shortDescription": {
+        "text": "Default security groups have no rules"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
+       },
+       "help": {
+        "text": "Set metadata_options { http_tokens = \"required\" } on instances and launch templates, or require it account-wide with aws_ec2_instance_metadata_defaults (CLI: aws ec2 modify-instance-metadata-options --http-tokens required)."
+       },
+       "helpUri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+       "id": "CIS-AWS-6.7",
+       "name": "CIS 6.7",
+       "properties": {
+        "tags": [
+         "security",
+         "cis-aws",
+         "Level 1"
+        ]
+       },
+       "shortDescription": {
+        "text": "EC2 instances require IMDSv2"
+       }
+      }
+     ],
+     "version": "0.3.0"
+    }
+   }
+  }
+ ],
+ "version": "2.1.0"
+}
