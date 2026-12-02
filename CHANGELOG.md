@@ -30,6 +30,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - `abt verify account`: applies a demo account to Moto or Floci and checks the account
   scan end to end against expected verdicts.
 - `abt scan list-checks`.
+- `abt cache info` and `abt cache clean [--tools]`: the size of the scan work directory
+  and its provider cache (about 0.75 GB per AWS provider version), and a way to remove
+  it. The README lists the disk use.
 - Research: E_strict / E_lenient item judgments; `abt runtime run --resume` and
   `--time-cap`; experiment `v0.3-runtime-pairs` (all fixtures on Moto and Floci).
 - `scripts/scan-public-modules.py` with pinned terraform-aws-modules examples, and

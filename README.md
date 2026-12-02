@@ -6,7 +6,7 @@
 
 ## 내 데이터로 5분 안에 써 보기
 
-요구 사항: macOS 또는 Linux(amd64·arm64), Python 3.12 또는 3.13, [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기).
+요구 사항: macOS 또는 Linux(amd64·arm64), Python 3.12 또는 3.13, [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기). 디스크: OPA·OpenTofu 약 170 MB, 디렉터리 점검을 한 번 하면 AWS provider 캐시가 약 0.75 GB 생깁니다(provider 버전·플랫폼마다 늘어남, `~/.cache/abt/work/scan`). `abt cache info`로 크기를 보고 `abt cache clean`으로 지웁니다(`--tools`를 붙이면 OPA·OpenTofu도).
 
 ```sh
 # 1. 설치 (pipx: pipx install --python python3.12 git+https://github.com/ch015/aws-baseline-tests)

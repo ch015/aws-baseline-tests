@@ -22,6 +22,49 @@ def _cmd_tools_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _size(path) -> int:
+    import os
+
+    total = 0
+    for dirpath, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(dirpath, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def _mb(n: int) -> str:
+    return f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.1f} MB"
+
+
+def _cmd_cache_info(args: argparse.Namespace) -> int:
+    from . import paths
+
+    scan, tools = paths.WORK_DIR / "scan", paths.TOOLS_DIR
+    print(f"scan work and provider cache: {scan} ({_mb(_size(scan))}); remove with `abt cache clean`")
+    print(f"fetched tools (OPA, OpenTofu): {tools} ({_mb(_size(tools))}); `abt cache clean --tools` also removes "
+          "them (`abt tools fetch` gets them again)")
+    return 0
+
+
+def _cmd_cache_clean(args: argparse.Namespace) -> int:
+    import shutil
+
+    from . import paths
+
+    targets = [paths.WORK_DIR / "scan"] + ([paths.TOOLS_DIR] if args.tools else [])
+    for t in targets:
+        if t.exists():
+            n = _size(t)
+            shutil.rmtree(t)
+            print(f"removed {t} ({_mb(n)})")
+        else:
+            print(f"nothing at {t}")
+    return 0
+
+
 def _cmd_catalog_validate(args: argparse.Namespace) -> int:
     from .catalog import load_catalog
 
@@ -460,6 +503,15 @@ def build_parser() -> argparse.ArgumentParser:
     vacc.add_argument("--backend", action="append", required=True,
                       help="B-moto-pypi, B-moto-docker or C-floci-docker (repeatable)")
     vacc.set_defaults(func=_cmd_verify_account)
+
+    cache = sub.add_parser("cache", help="show or remove abt's scan work files and provider cache")
+    cache_sub = cache.add_subparsers(dest="cache_command", required=True)
+    cache_sub.add_parser("info", help="where the caches are and how big").set_defaults(func=_cmd_cache_info)
+    clean = cache_sub.add_parser(
+        "clean", help="remove the scan work directory and its provider cache (about 0.7 GB per AWS provider "
+                      "version); research state such as runtime checkpoints is kept")
+    clean.add_argument("--tools", action="store_true", help="also remove the fetched OPA and OpenTofu binaries")
+    clean.set_defaults(func=_cmd_cache_clean)
 
     tools = sub.add_parser("tools", help="manage pinned external binaries")
     tools_sub = tools.add_subparsers(dest="tools_command", required=True)
