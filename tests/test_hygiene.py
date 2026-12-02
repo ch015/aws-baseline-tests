@@ -43,3 +43,20 @@ def test_prowler_reference_download_is_checksum_verified(tmp_path):
     assert not dest.exists()
     assert ngram.fetch_prowler_reference(dest, url=src.as_uri(), sha256=good) == dest
     assert dest.read_text() == src.read_text()
+
+
+def test_no_development_machine_paths_in_tracked_files():
+    """Review v0.3 m-08: published files name no directory of the machine they were made on
+    (home directories, per-user temporary directories)."""
+    root = ROOT
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout.split(b"\0")
+    pattern = re.compile(rb"/Users/[A-Za-z0-9_.-]+|/home/[a-z][a-z0-9_-]*/|/private/tmp/|/private/var/folders/"
+                         rb"|claude-\d{3}")
+    hits = []
+    for name in filter(None, files):
+        path = root / name.decode()
+        if path.name == "test_hygiene.py" or not path.is_file():
+            continue
+        for m in pattern.finditer(path.read_bytes()):
+            hits.append(f"{name.decode()}: {m.group().decode(errors='replace')}")
+    assert hits == []

@@ -125,7 +125,7 @@ uv run abt verify account --backend C-floci-docker --backend B-moto-docker
 
 ## 4. 새 clone 실물 검증 (README 명령 그대로)
 
-2026-12-03, 커밋 `f9d8652`를 `/private/tmp/claude-501/` 아래 새 디렉터리에 clone해서 실행했습니다. 도구 설치 위치는 다른 작업과 섞이지 않게 `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`, `ABT_HOME`, `PIPX_HOME`, `PIPX_BIN_DIR`만 임시 디렉터리로 바꿨습니다. 저장소가 아직 비공개라 `git+https://...` 대신 clone 경로로 설치했습니다.
+2026-12-03, 커밋 `f9d8652`를 임시 디렉터리에 새로 clone해서 실행했습니다. 도구 설치 위치는 다른 작업과 섞이지 않게 `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`, `ABT_HOME`, `PIPX_HOME`, `PIPX_BIN_DIR`만 임시 디렉터리로 바꿨습니다. 저장소가 아직 비공개라 `git+https://...` 대신 clone 경로로 설치했습니다.
 
 | 단계 | 명령 | 결과 |
 |---|---|---|
