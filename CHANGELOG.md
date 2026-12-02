@@ -59,6 +59,10 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - 6.2 (IaC and account) reads network ACL entries in rule-number order, as AWS does:
   the first entry for 0.0.0.0/0 (or ::/0) that covers port 22 or 3389 decides. A lower
   numbered deny now closes the port instead of the ACL failing on any allow rule.
+- The CloudTrail items (4.1, 4.2, 4.4, 4.5) read the trails of every scanned region and
+  merge them by ARN. A single-region trail outside the first `--region` was reported as
+  "no CloudTrail trail" (4.1) or not applicable (4.2, 4.4, 4.5). Reasons now name the
+  regions that were asked.
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

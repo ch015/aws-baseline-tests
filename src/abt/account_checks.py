@@ -240,11 +240,31 @@ def check_2_18(ctx: Ctx) -> CheckResult:
 
 # --------------------------------------------------------------------- CloudTrail
 
+def _scanned_regions(ctx: Ctx) -> list[str]:
+    return list(ctx.memo.get("regions") or [ctx.region])
+
+
 def _trails(ctx: Ctx) -> list[dict]:
-    key = ("trails", ctx.region)
-    if key not in ctx.memo:
-        ctx.memo[key] = ctx("cloudtrail").describe_trails(includeShadowTrails=True).get("trailList", [])
-    return ctx.memo[key]
+    """Every trail visible from the scanned regions, once each (by ARN).
+
+    DescribeTrails in one region returns that region's trails and the multi-region trails
+    of other home regions (shadow trails), but not single-region trails of other regions.
+    The CloudTrail items are account-wide, so they ask every scanned region and merge.
+    Single-region trails in regions that were not scanned stay invisible; reasons name the
+    regions that were asked."""
+    if "trails" not in ctx.memo:
+        factory = ctx.memo.get("region_ctx")
+        seen: dict[str, dict] = {}
+        for region in _scanned_regions(ctx):
+            c = factory(region) if factory else ctx
+            for t in c("cloudtrail").describe_trails(includeShadowTrails=True).get("trailList", []):
+                seen.setdefault(t["TrailARN"], t)
+        ctx.memo["trails"] = [seen[k] for k in sorted(seen)]
+    return ctx.memo["trails"]
+
+
+def _no_trail(ctx: Ctx) -> str:
+    return f"no CloudTrail trail visible from {', '.join(_scanned_regions(ctx))}"
 
 
 def _home_ctx(ctx: Ctx, trail: dict) -> Ctx:
@@ -279,7 +299,7 @@ def check_4_1(ctx: Ctx) -> CheckResult:
     trails = _trails(ctx)
     o_t.responded = True
     if not trails:
-        return CheckResult("fail", "no CloudTrail trail", [o_t, o_s], ["account"])
+        return CheckResult("fail", _no_trail(ctx), [o_t, o_s], ["account"])
     o_t.value_present = all("IsMultiRegionTrail" in t for t in trails)
     good, notes = [], []
     for t in trails:
@@ -308,7 +328,7 @@ def _per_trail(ctx: Ctx, attr: str, ok: Callable[[dict], bool], label: str) -> C
     trails = {t["TrailARN"]: t for t in _trails(ctx)}.values()
     obs.responded = True
     if not trails:
-        return CheckResult("na", "no CloudTrail trail", [obs])
+        return CheckResult("na", _no_trail(ctx), [obs])
     obs.value_present = any(attr in t for t in trails)
     bad = sorted(t["Name"] for t in trails if not ok(t))
     names = sorted(t["Name"] for t in trails)
@@ -336,7 +356,8 @@ def check_4_4(ctx: Ctx) -> CheckResult:
     o_t.responded = True
     buckets = sorted({t["S3BucketName"] for t in trails if t.get("S3BucketName")})
     if not buckets:
-        return CheckResult("na", "no trail delivers to S3", [o_t, o_l])
+        return CheckResult("na", f"no trail visible from {', '.join(_scanned_regions(ctx))} delivers to S3",
+                           [o_t, o_l])
     o_t.value_present = True
     bad, errors = [], []
     for b in buckets:
@@ -600,7 +621,8 @@ def _rt(q: str) -> Callable[[Ctx], CheckResult]:
 
 
 # CIS id -> (check, scope). Global checks run once (in the first region); regional checks
-# run in every scanned region.
+# run in every scanned region. The CloudTrail items (4.1, 4.2, 4.4, 4.5) are global but read
+# the trails of every scanned region (_trails).
 ACCOUNT_CHECKS: dict[str, tuple[Callable[[Ctx], CheckResult], str]] = {
     "2.4": (check_2_4, GLOBAL), "2.5": (check_2_5, GLOBAL),
     "2.8": (_rt("2.8"), GLOBAL), "2.9": (_rt("2.9"), GLOBAL),

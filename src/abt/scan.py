@@ -260,6 +260,7 @@ def scan_account(session, regions: list[str], *, items: list[str] | None = None,
         return ctxs[region]
 
     memo["region_ctx"] = ctx_for
+    memo["regions"] = list(regions)
     ident = session.identity()
     results, calls_started = [], time.monotonic()
     timings: dict[str, float] = {}

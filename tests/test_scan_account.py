@@ -237,6 +237,34 @@ def test_cloudtrail_items(endpoint, aws):
     assert got[("4.4", None)].status == "pass"
 
 
+def test_cloudtrail_items_see_trails_of_every_scanned_region(endpoint, aws):
+    """Review v0.3 M-03: a single-region trail in the second scanned region is not
+    visible from the first one. It must be judged, not reported as "no trail"."""
+    aws("s3", "eu-west-1").create_bucket(Bucket="abt-eu-trail",
+                                         CreateBucketConfiguration={"LocationConstraint": "eu-west-1"})
+    ct = aws("cloudtrail", "eu-west-1")
+    ct.create_trail(Name="eu-only", S3BucketName="abt-eu-trail")
+    ct.start_logging(Name="eu-only")
+    got, _ = scan(endpoint, ["4.1", "4.2", "4.4", "4.5"], regions=("us-east-1", "eu-west-1"))
+    assert got[("4.1", None)].status == "fail" and "eu-only: single region" in got[("4.1", None)].reason
+    assert got[("4.2", None)].status == "fail" and got[("4.2", None)].resources == ["eu-only"]
+    assert got[("4.5", None)].status == "fail" and got[("4.5", None)].resources == ["eu-only"]
+    assert got[("4.4", None)].status == "fail" and got[("4.4", None)].resources == ["abt-eu-trail"]
+    # Scanning only us-east-1 cannot see it; the reason says where abt looked.
+    got, _ = scan(endpoint, ["4.1", "4.2"], regions=("us-east-1",))
+    assert "us-east-1" in got[("4.1", None)].reason and "us-east-1" in got[("4.2", None)].reason
+
+
+def test_multi_region_trail_seen_from_several_regions_counts_once(endpoint, aws):
+    aws("s3").create_bucket(Bucket="abt-org-trail")
+    ct = aws("cloudtrail")
+    ct.create_trail(Name="org", S3BucketName="abt-org-trail", IsMultiRegionTrail=True)
+    ct.start_logging(Name="org")
+    got, _ = scan(endpoint, ["4.1", "4.2"], regions=("us-east-1", "eu-west-1", "ap-northeast-2"))
+    assert got[("4.1", None)].status == "pass" and got[("4.1", None)].resources == ["org"]
+    assert got[("4.2", None)].resources == ["org"]
+
+
 def test_config_recorder(endpoint, aws):
     assert status(endpoint, "4.3")[0] == "fail"
     cfg = aws("config")
