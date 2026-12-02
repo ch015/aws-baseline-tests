@@ -1,0 +1,4 @@
+# Reviewed false positive: a dummy console password used only against an in-process
+# Moto server in a test (commit a1c596d). The test now builds a low-entropy dummy instead;
+# history is not rewritten, so the old line stays listed here by its exact fingerprint.
+a1c596d53a70da5fe8b789818390d33de607b4a9:tests/test_scan_account.py:generic-api-key:121

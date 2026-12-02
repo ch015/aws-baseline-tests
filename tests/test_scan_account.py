@@ -118,7 +118,7 @@ def test_password_policy_and_console_mfa(endpoint, aws):
     iam = aws("iam")
     iam.update_account_password_policy(MinimumPasswordLength=14, PasswordReusePrevention=24)
     iam.create_user(UserName="alice")
-    iam.create_login_profile(UserName="alice", Password="Xx-123456789012")
+    iam.create_login_profile(UserName="alice", Password="abt-test-" + "a" * 8)  # dummy, emulator only
     got, _ = scan(endpoint, ["2.8", "2.9", "2.10"])
     assert got[("2.8", None)].status == "pass" and got[("2.9", None)].status == "pass"
     assert got[("2.10", None)].status == "fail" and got[("2.10", None)].resources == ["alice"]
