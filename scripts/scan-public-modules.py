@@ -40,7 +40,7 @@ def main() -> int:
     ap.add_argument("--src", default=str(ROOT / ".work" / "public-modules"))
     args = ap.parse_args()
     exp = yaml.safe_load(Path(args.experiment).read_text())
-    out, src = Path(args.out), Path(args.src)
+    out, src = Path(args.out).resolve(), Path(args.src).resolve()
     out.mkdir(parents=True, exist_ok=True)
     src.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -53,8 +53,11 @@ def main() -> int:
             meta_path = odir / "run.json"
             if not (odir / "findings.json").exists():
                 t0 = time.monotonic()
-                proc = subprocess.run([sys.executable, "-m", "abt.cli", "scan", "iac", str(target), "--out", str(odir),
-                                       "--stdout", "none"], capture_output=True, text=True, timeout=3600)
+                # Run from the examples directory with a relative path, so reports name the
+                # example (`complete`), not this machine's directories.
+                proc = subprocess.run([sys.executable, "-m", "abt.cli", "scan", "iac", ex, "--out", str(odir.resolve()),
+                                       "--stdout", "none"], capture_output=True, text=True, timeout=3600,
+                                      cwd=target.parent)
                 odir.mkdir(parents=True, exist_ok=True)
                 (odir / "stderr.txt").write_text(proc.stderr)
                 meta_path.write_text(json.dumps({"exit": proc.returncode, "seconds": round(time.monotonic() - t0, 1)}))
