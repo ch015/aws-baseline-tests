@@ -619,7 +619,8 @@ score → report
 
 ```
 abt scan iac <dir|plan.json|state.json>
-  dir → iacplan.plan_directory: 임시 사본(로컬 모듈 포함) + override → tofu init(레지스트리)
+  dir → iacplan.plan_directory: preflight(external·저장소 모듈 출처) → 임시 사본(로컬 모듈 포함, terraform.d 제외)
+        + override → tofu init(코드가 지정한 출처) → 잠금 파일 provider 검사
         → tofu plan(로컬 Moto + egress gate) → show -json
   plan/state JSON → scan.load_plan_file(입력 검증, 크기 상한)
   → scan.evaluate_plan(OPA, policies/) → sourcemap.locate(file:line) → ScanReport
@@ -930,7 +931,7 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 
 | 계획 항목 | 상태 | 실제 구현과 설계의 차이 |
 |---|---|---|
-| `abt scan iac` | 완료 | 디렉터리·plan JSON·state JSON. 정책 23개 항목(기존 11 + 12). plan 라이브러리가 child module 경로로 설정을 찾고, 같은 모듈 안 참조만 연결하며, 인스턴스 키가 없는 참조는 모든 인스턴스를 가리킨다고 본다. `local`·모듈 출력·변수를 거친 참조는 따라가지 않는다(값이 알려져 같을 때만 연결). 원본 디렉터리에는 쓰지 않는다 |
+| `abt scan iac` | 완료 | 디렉터리(`*.tf`, `*.tf.json`)·plan JSON·state JSON. 디렉터리는 plan 전 검사를 통과해야 plan한다(§11-10, `--trust-code`). SARIF 경로는 git 작업 트리 기준. 정책 23개 항목(기존 11 + 12). plan 라이브러리가 child module 경로로 설정을 찾고, 같은 모듈 안 참조만 연결하며, 인스턴스 키가 없는 참조는 모든 인스턴스를 가리킨다고 본다. `local`·모듈 출력·변수를 거친 참조는 따라가지 않는다(값이 알려져 같을 때만 연결). 원본 디렉터리에는 쓰지 않는다 |
 | `abt scan account` | 완료 | 33개 항목. 허용 목록 48개 연산(§11-10). v0.2 런타임 검사 11개를 그대로 쓰고 22개를 더했다. 전역 항목은 첫 리전에서 한 번, 리전 항목은 리전마다. CloudTrail 항목(4.1, 4.2, 4.4, 4.5)은 전역이지만 점검하는 모든 리전의 `DescribeTrails`를 ARN으로 합쳐 판정한다. 한 리전에서는 다른 리전의 단일 리전 트레일이 보이지 않기 때문이다(구현 리뷰 v0.3 M-03) |
 | 출력·종료 코드 | 완료 | Markdown, 단일 HTML, JSON, SARIF 2.1.0. 0/1/2/3. 상태는 pass·fail·na(판정 대상 없음)·undetermined(IaC, apply 후에야 아는 값 때문에 미정)·error. 정책의 `na`는 두 경우를 묶으므로(§6.2) 보고서에서 대상이 있으면 undetermined로 나눈다. 실행하지 못한 모든 경우(예외 포함)는 2(구현 리뷰 v0.3 M-04, m-07) |
 | 설치 | 완료 | wheel에 정책·카탈로그·잠금 파일 포함, 저장소 밖에서는 `~/.cache/abt`. 컨테이너 이미지는 만들지 않았다 |
@@ -1060,4 +1061,5 @@ v0.2 DoD 판정: 첫째(A·B·C에서 판정과 편차 카탈로그)는 **B·C�
 | 2026-11-29 | v0.1 구현 검토 반영 | 구현 검토(blocker 1, major 8, minor 11) 반영. run_id 입력 확대, 도구별 Q_v와 공통 비교표, 빠진 지표 구현, 생략 속성의 AWS 기본값 판정, 2.14 정책 연결 경로 전체, 작성 순서 통제 수준 정정(§5.5, §12), AI 사용 기록을 `docs/ai-use.md`로 이전(§3.4) |
 | 2026-11-30 | v0.2 구현 | 에뮬레이터 런타임 구현(백엔드 B Moto 두 형태, C Floci). 런타임 안전장치와 개발 중 사고 기록(§11-7), Moto·Floci digest(§9.1), 수동 CI job(§9.4), §13 "v0.2 구현 현황". 백엔드 A와 소스 빌드, E_strict 판정은 미구현 |
 | 2026-11-30 | v0.2 구현 검토 반영 | 구현 검토(major 4, minor 12) 반영. 런타임 3.1.1 주체 조건, Q_{v,b}와 배포 조건부 정확도(§6.2), 응답 기반 Attribute Support, fixture 단위 실패 기록과 미완 실행(§13), 컨테이너 소켓 표본(§11-7), 플랫폼 digest를 run_id에, 수동 CI 두 번 실행 비교(§9.4). 대표 수치를 HEAD 실행으로 교체하고 결과 파일을 `releases/v0.2.0/`에 보존(§13) |
-| 2026-12-03 | v0.3 구현 | 소유자 지시로 v0.3을 실사용 경로로 바꾸고 비교 도구는 v0.4로 이동(§13). `abt scan iac`·`abt scan account`(§8.1a), 읽기 전용 허용 목록과 디렉터리 plan 격리(§11-10), §3.2 범위 조정, CI `install-and-scan`과 수동 `verify.yml`(§9.4), E_strict/E_lenient 판정과 이어 가기, Floci 전체·독립 쌍 결과(`releases/v0.3.0/`) |
+| 2026-12-03 | v0.3 구현 | 소유자 지시로 v0.3을 실사용 경로로 바꾸고 비교 도구는 v0.4로 이동(§13). `abt scan iac`·`abt scan account`(§8.1a), 읽기 전용 허용 목록과 디렉터리 plan 안전장치(§11-10), §3.2 범위 조정, CI `install-and-scan`과 수동 `verify.yml`(§9.4), E_strict/E_lenient 판정과 이어 가기, Floci 전체·독립 쌍 결과(`releases/v0.3.0/`) |
+| 2026-12-03 | v0.3 구현 검토 반영 | 구현 검토(major 4, minor 8) 반영. 디렉터리 점검이 코드를 실행한다는 점을 문서에 맞추고 plan 전 검사(`data "external"`, 저장소 모듈 출처, provider 짧은 목록)와 `--trust-code`를 넣음(§11-10). 상태 `undetermined`와 종료 코드 규약 복구, apply 후에만 아는 CIDR의 미정 처리, NACL 규칙 순서, CloudTrail 다중 리전, KMS·버킷 단위 오류, `*.tf.json`, SARIF 경로, `abt cache`, `constraints.txt`(§13 v0.3 표) |

@@ -104,7 +104,10 @@ JSON 입력은 기본 1 GiB까지 받습니다(`--max-input-mb`). 늘린 plan에
 
 - **실제 AWS 계정에서 검증하지 않았습니다.** 계정 점검의 판정 로직은 에뮬레이터 응답으로만 확인했고, 에뮬레이터와 AWS의 응답 차이(예: Moto의 자격 증명 보고서에 root 행이 없음, Floci의 `ListPolicies(OnlyAttached)` 필터 무시)는 실제 계정에서는 다르게 나타날 수 있습니다.
 - 계정 점검은 계정 하나씩입니다. Organizations 전체, 위임 관리자, 다른 계정으로 역할 전환(assume role 체인)은 boto3 프로필 설정으로만 가능하고 abt가 따로 지원하지 않습니다.
-- 디렉터리 점검은 빈 계정 기준 plan입니다. 원격 state, 기존 리소스를 읽는 데이터 소스, `local` 값을 거친 참조는 판정하지 못하고 `n/a`(미정)로 둡니다(예: `terraform-aws-vpc` flow-log 예제의 4.7). 변수 값이 `null`이어서 생략과 같은 속성도 "설정식이 있음"으로 보고 미정으로 둡니다(예: `iam-account` 예제의 2.9).
+- **디렉터리 점검은 점검 대상 코드를 실행합니다**(`tofu init`·`tofu plan`). abt는 plan 전에 `data "external"`, 저장소 서비스 모듈 출처, 짧은 목록 밖의 provider를 막지만 격리가 아닙니다. 레지스트리 모듈 안에 들어 있는 모듈 출처(init 중에 내려받음)와 목록 안 provider 자체의 동작은 검사하지 않습니다. 믿을 수 없는 코드는 plan JSON으로 주세요.
+- 디렉터리 점검은 빈 계정 기준 plan입니다. 원격 state, 기존 리소스를 읽는 데이터 소스, `local` 값을 거친 참조는 판정하지 못하고 `undetermined`(미정)로 둡니다(예: `terraform-aws-vpc` flow-log 예제의 4.7). 변수 값이 `null`이어서 생략과 같은 속성도 "설정식이 있음"으로 보고 미정으로 둡니다(예: `iam-account` 예제의 2.9).
+- 6.2(NACL)는 0.0.0.0/0·::/0과 정확히 같은 CIDR의 항목만 순서대로 봅니다. 여러 좁은 deny로 인터넷 전체를 막은 경우(예: 0.0.0.0/1과 128.0.0.0/1)는 열린 것으로 판정합니다. IaC에서 한 ACL에 인라인 ingress와 독립 `aws_network_acl_rule`을 섞으면 서로 다른 ACL로 봅니다.
+- 계정 점검의 CloudTrail 항목은 `--region`으로 준 리전에서 보이는 트레일만 봅니다. 점검하지 않은 리전의 단일 리전 트레일은 보이지 않습니다(보고서의 이유에 본 리전을 적음).
 - Moto가 구현하지 않은 API를 부르는 데이터 소스가 있으면 디렉터리 점검이 실패합니다. Terraform 바이너리(`--tofu terraform`)로의 plan은 시험하지 않았습니다. CloudFormation, Pulumi, CDK 입력은 받지 않습니다.
 - 메트릭 필터·경보(5.x), MFA Delete 등 위 표 밖의 항목은 점검하지 않습니다. 2.14와 3.1.1은 Condition·NotAction·Resource 범위를 해석하지 않습니다(카탈로그 `partial`).
 - 2.11·2.12처럼 시간에 따라 바뀌는 항목은 고정 시각을 넣은 단위 테스트로만 확인했습니다. 에뮬레이터는 생성·사용 시각을 바꿀 수 없습니다.

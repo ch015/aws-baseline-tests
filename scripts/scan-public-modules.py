@@ -72,8 +72,7 @@ def main() -> int:
                                         key=lambda q: tuple(int(p) for p in q.split(".")))
                 row["passing"] = sorted({x["cis_id"] for x in f["results"] if x["status"] == "pass"},
                                         key=lambda q: tuple(int(p) for p in q.split(".")))
-                row["undetermined"] = sorted({x["cis_id"] for x in f["results"]
-                                              if x["status"] == "na" and x["resources"]},
+                row["undetermined"] = sorted({x["cis_id"] for x in f["results"] if x["status"] == "undetermined"},
                                              key=lambda q: tuple(int(p) for p in q.split(".")))
             else:
                 row["error"] = (odir / "stderr.txt").read_text()[-600:]
@@ -86,11 +85,11 @@ def main() -> int:
     for x in rows:
         lines.append(f"| {x['repo']}@{x['tag']} | {x['example']} | {x['exit']} | {x['seconds']} | {x.get('resources', '-')} | "
                      f"{x.get('fail', '-')} | {x.get('pass', '-')} | {len(x.get('undetermined', []))} | "
-                     f"{x.get('na', 0) - len(x.get('undetermined', []))} | "
+                     f"{x.get('na', '-')} | "
                      f"{', '.join(x.get('failing', [])) or '-'} | {', '.join(x.get('passing', [])) or '-'} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
-    return 0 if all(x["exit"] in (0, 1, 3) for x in rows) else 2
+    return 0 if all(x["exit"] in (0, 1, 3) for x in rows) else 2  # 2: an example could not be planned
 
 
 if __name__ == "__main__":

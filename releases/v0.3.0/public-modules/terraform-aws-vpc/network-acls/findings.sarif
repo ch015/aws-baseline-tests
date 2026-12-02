@@ -8,7 +8,8 @@
      "error": 0,
      "fail": 2,
      "na": 18,
-     "pass": 3
+     "pass": 3,
+     "undetermined": 0
     },
     "target": {
      "kind": "directory",
@@ -28,7 +29,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 28
@@ -56,7 +58,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1457
@@ -78,41 +81,14 @@
       {
        "logicalLocations": [
         {
-         "fullyQualifiedName": "module.vpc.aws_network_acl_rule.database_inbound[0]",
-         "kind": "resource"
-        }
-       ],
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "../../main.tf"
-        },
-        "region": {
-         "startLine": 582
-        }
-       }
-      }
-     ],
-     "message": {
-      "text": "No network ACL allows SSH or RDP from anywhere: module.vpc.aws_network_acl_rule.database_inbound[0]"
-     },
-     "partialFingerprints": {
-      "abt/v1": "6.2||module.vpc.aws_network_acl_rule.database_inbound[0]"
-     },
-     "ruleId": "CIS-AWS-6.2"
-    },
-    {
-     "level": "error",
-     "locations": [
-      {
-       "logicalLocations": [
-        {
          "fullyQualifiedName": "module.vpc.aws_network_acl_rule.elasticache_inbound[0]",
          "kind": "resource"
         }
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 879
@@ -140,7 +116,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1006
@@ -168,7 +145,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 378
@@ -190,41 +168,14 @@
       {
        "logicalLocations": [
         {
-         "fullyQualifiedName": "module.vpc.aws_network_acl_rule.public_inbound[0]",
-         "kind": "resource"
-        }
-       ],
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "../../main.tf"
-        },
-        "region": {
-         "startLine": 247
-        }
-       }
-      }
-     ],
-     "message": {
-      "text": "No network ACL allows SSH or RDP from anywhere: module.vpc.aws_network_acl_rule.public_inbound[0]"
-     },
-     "partialFingerprints": {
-      "abt/v1": "6.2||module.vpc.aws_network_acl_rule.public_inbound[0]"
-     },
-     "ruleId": "CIS-AWS-6.2"
-    },
-    {
-     "level": "error",
-     "locations": [
-      {
-       "logicalLocations": [
-        {
          "fullyQualifiedName": "module.vpc.aws_network_acl_rule.public_inbound[3]",
          "kind": "resource"
         }
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 247
@@ -252,7 +203,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 247
@@ -280,7 +232,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 735

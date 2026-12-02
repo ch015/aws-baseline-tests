@@ -1,0 +1,7 @@
+tofu init in a copy of /Users/ch015/work/portfolio/oss/aws-baseline-tests/.work/public-modules/terraform-aws-s3-bucket-v5.18.0 (downloads providers and the modules your code names)
+tofu plan against a throwaway local Moto server (AWS requests go to it through abt's egress gate)
+wrote /Users/ch015/work/portfolio/oss/aws-baseline-tests/results/v0.3-public-modules/terraform-aws-s3-bucket/account-public-access/report.md
+wrote /Users/ch015/work/portfolio/oss/aws-baseline-tests/results/v0.3-public-modules/terraform-aws-s3-bucket/account-public-access/report.html
+wrote /Users/ch015/work/portfolio/oss/aws-baseline-tests/results/v0.3-public-modules/terraform-aws-s3-bucket/account-public-access/findings.json
+wrote /Users/ch015/work/portfolio/oss/aws-baseline-tests/results/v0.3-public-modules/terraform-aws-s3-bucket/account-public-access/findings.sarif
+abt scan iac: 0 fail, 0 error, 0 undetermined, 0 pass, 23 n/a -> exit 0

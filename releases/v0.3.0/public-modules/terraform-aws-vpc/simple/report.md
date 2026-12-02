@@ -2,10 +2,10 @@
 
 - target: directory simple
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:47:49Z
-- result: **2 fail**, 0 error, 3 pass, 18 not applicable
+- abt 0.3.0, 2026-12-02T18:11:22Z
+- result: **2 fail**, 0 error, 0 undetermined, 3 pass, 18 not applicable
 
-> Planned with tofu 1.13.10 against a throwaway local Moto server in 16s; values that only the real account knows are unknown here.
+> Planned with tofu 1.13.10 against a throwaway local Moto server in 17s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
@@ -64,7 +64,7 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-
 
 ```
 {
- "opa_eval_s": 0.133,
+ "opa_eval_s": 0.085,
  "resources_in_plan": 13
 }
 ```

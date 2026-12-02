@@ -5,21 +5,21 @@
   "commit": "65413ddedcd584e8e7601bc72792a827ec773c23",
   "example": "complete",
   "exit": 1,
-  "seconds": 18.0,
+  "seconds": 17.9,
   "error": 0,
   "fail": 1,
   "na": 20,
   "pass": 2,
+  "undetermined": [],
   "resources": 21,
-  "opa_eval_s": 0.115,
+  "opa_eval_s": 0.196,
   "failing": [
    "3.1.1"
   ],
   "passing": [
    "3.1.4",
    "4.6"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-s3-bucket",
@@ -27,16 +27,16 @@
   "commit": "65413ddedcd584e8e7601bc72792a827ec773c23",
   "example": "account-public-access",
   "exit": 0,
-  "seconds": 14.8,
+  "seconds": 13.2,
   "error": 0,
   "fail": 0,
   "na": 23,
   "pass": 0,
+  "undetermined": [],
   "resources": 1,
-  "opa_eval_s": 0.089,
+  "opa_eval_s": 0.056,
   "failing": [],
-  "passing": [],
-  "undetermined": []
+  "passing": []
  },
  {
   "repo": "terraform-aws-security-group",
@@ -44,13 +44,14 @@
   "commit": "58d8e895915f5573767081142d063b7caf7a2b47",
   "example": "complete",
   "exit": 1,
-  "seconds": 20.0,
+  "seconds": 17.3,
   "error": 0,
   "fail": 2,
   "na": 18,
   "pass": 3,
+  "undetermined": [],
   "resources": 68,
-  "opa_eval_s": 0.128,
+  "opa_eval_s": 0.083,
   "failing": [
    "4.7",
    "6.2"
@@ -59,8 +60,7 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-vpc",
@@ -68,13 +68,14 @@
   "commit": "de96717ffa9ef9315ea14687055c0d53f85db5c6",
   "example": "simple",
   "exit": 1,
-  "seconds": 18.1,
+  "seconds": 19.0,
   "error": 0,
   "fail": 2,
   "na": 18,
   "pass": 3,
+  "undetermined": [],
   "resources": 13,
-  "opa_eval_s": 0.133,
+  "opa_eval_s": 0.085,
   "failing": [
    "4.7",
    "6.2"
@@ -83,8 +84,7 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-vpc",
@@ -92,8 +92,8 @@
   "commit": "de96717ffa9ef9315ea14687055c0d53f85db5c6",
   "example": "complete",
   "exit": 2,
-  "seconds": 17.9,
-  "error": "ta \"aws_vpc_endpoint_service\" \"this\" {\nError: reading EC2 VPC Endpoint Services: couldn't find resource\n  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this[\"ecr_api\"],\n  on ../../modules/vpc-endpoints/main.tf line 11, in data \"aws_vpc_endpoint_service\" \"this\":\n  11: data \"aws_vpc_endpoint_service\" \"this\" {\nError: reading EC2 VPC Endpoint Services: couldn't find resource\n  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this[\"dynamodb\"],\n  on ../../modules/vpc-endpoints/main.tf line 11, in data \"aws_vpc_endpoint_service\" \"this\":\n  11: data \"aws_vpc_endpoint_service\" \"this\" {\n"
+  "seconds": 14.1,
+  "error": "endpoint_service\" \"this\":\n  11: data \"aws_vpc_endpoint_service\" \"this\" {\nError: reading EC2 VPC Endpoint Services: operation error EC2: DescribeVpcEndpointServices, exceeded maximum number of attempts, 1, https response error StatusCode: 500, RequestID: , error while fetching xml error response code: XML syntax error on line 2: unquoted or missing attribute value in element\n  with module.vpc_endpoints_existing_sg.data.aws_vpc_endpoint_service.this[\"sts\"],\n  on ../../modules/vpc-endpoints/main.tf line 11, in data \"aws_vpc_endpoint_service\" \"this\":\n  11: data \"aws_vpc_endpoint_service\" \"this\" {\n"
  },
  {
   "repo": "terraform-aws-vpc",
@@ -101,13 +101,18 @@
   "commit": "de96717ffa9ef9315ea14687055c0d53f85db5c6",
   "example": "flow-log",
   "exit": 1,
-  "seconds": 23.8,
+  "seconds": 21.4,
   "error": 0,
   "fail": 1,
-  "na": 18,
+  "na": 15,
   "pass": 4,
+  "undetermined": [
+   "2.14",
+   "3.1.1",
+   "4.7"
+  ],
   "resources": 97,
-  "opa_eval_s": 0.178,
+  "opa_eval_s": 0.146,
   "failing": [
    "6.2"
   ],
@@ -116,11 +121,6 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": [
-   "2.14",
-   "3.1.1",
-   "4.7"
   ]
  },
  {
@@ -129,13 +129,14 @@
   "commit": "de96717ffa9ef9315ea14687055c0d53f85db5c6",
   "example": "network-acls",
   "exit": 1,
-  "seconds": 15.6,
+  "seconds": 15.4,
   "error": 0,
   "fail": 2,
   "na": 18,
   "pass": 3,
+  "undetermined": [],
   "resources": 86,
-  "opa_eval_s": 0.121,
+  "opa_eval_s": 0.087,
   "failing": [
    "4.7",
    "6.2"
@@ -144,8 +145,7 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-rds",
@@ -153,13 +153,14 @@
   "commit": "175da043429cbbe41c512f976105719f6d0e538c",
   "example": "complete-postgres",
   "exit": 1,
-  "seconds": 21.8,
+  "seconds": 23.7,
   "error": 0,
   "fail": 2,
   "na": 13,
   "pass": 8,
+  "undetermined": [],
   "resources": 43,
-  "opa_eval_s": 0.117,
+  "opa_eval_s": 0.197,
   "failing": [
    "4.7",
    "6.2"
@@ -173,8 +174,7 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-rds",
@@ -182,13 +182,14 @@
   "commit": "175da043429cbbe41c512f976105719f6d0e538c",
   "example": "complete-mysql",
   "exit": 1,
-  "seconds": 22.5,
+  "seconds": 19.2,
   "error": 0,
   "fail": 2,
   "na": 14,
   "pass": 7,
+  "undetermined": [],
   "resources": 39,
-  "opa_eval_s": 0.13,
+  "opa_eval_s": 0.079,
   "failing": [
    "4.7",
    "6.2"
@@ -201,8 +202,7 @@
    "6.3",
    "6.4",
    "6.5"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-iam",
@@ -210,20 +210,20 @@
   "commit": "b14e67d712ffe778cee3e6861b39e6a9c0502fe7",
   "example": "iam-account",
   "exit": 1,
-  "seconds": 16.6,
+  "seconds": 14.3,
   "error": 0,
   "fail": 1,
-  "na": 22,
+  "na": 21,
   "pass": 0,
+  "undetermined": [
+   "2.9"
+  ],
   "resources": 2,
-  "opa_eval_s": 0.082,
+  "opa_eval_s": 0.076,
   "failing": [
    "2.8"
   ],
-  "passing": [],
-  "undetermined": [
-   "2.9"
-  ]
+  "passing": []
  },
  {
   "repo": "terraform-aws-iam",
@@ -231,20 +231,20 @@
   "commit": "b14e67d712ffe778cee3e6861b39e6a9c0502fe7",
   "example": "iam-user",
   "exit": 1,
-  "seconds": 16.6,
+  "seconds": 12.8,
   "error": 0,
   "fail": 1,
   "na": 21,
   "pass": 1,
+  "undetermined": [],
   "resources": 9,
-  "opa_eval_s": 0.103,
+  "opa_eval_s": 0.083,
   "failing": [
    "2.13"
   ],
   "passing": [
    "2.14"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-iam",
@@ -257,14 +257,14 @@
   "fail": 0,
   "na": 21,
   "pass": 2,
+  "undetermined": [],
   "resources": 8,
-  "opa_eval_s": 0.097,
+  "opa_eval_s": 0.137,
   "failing": [],
   "passing": [
    "2.13",
    "2.14"
-  ],
-  "undetermined": []
+  ]
  },
  {
   "repo": "terraform-aws-kms",
@@ -272,18 +272,18 @@
   "commit": "d25e459bd43d8d0bdff7c250ba6b237a12be7381",
   "example": "complete",
   "exit": 1,
-  "seconds": 15.5,
+  "seconds": 14.4,
   "error": 0,
   "fail": 1,
   "na": 22,
   "pass": 0,
+  "undetermined": [],
   "resources": 21,
-  "opa_eval_s": 0.104,
+  "opa_eval_s": 0.116,
   "failing": [
    "4.6"
   ],
-  "passing": [],
-  "undetermined": []
+  "passing": []
  },
  {
   "repo": "terraform-aws-ec2-instance",
@@ -291,13 +291,14 @@
   "commit": "294fb8928bc0f7e0d9ba5bea41a8236c9a7a95d9",
   "example": "complete",
   "exit": 1,
-  "seconds": 24.2,
+  "seconds": 20.8,
   "error": 0,
   "fail": 4,
   "na": 14,
   "pass": 5,
+  "undetermined": [],
   "resources": 103,
-  "opa_eval_s": 0.169,
+  "opa_eval_s": 0.18,
   "failing": [
    "2.14",
    "4.6",
@@ -310,7 +311,6 @@
    "6.4",
    "6.5",
    "6.7"
-  ],
-  "undetermined": []
+  ]
  }
 ]

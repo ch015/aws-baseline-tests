@@ -8,7 +8,8 @@
      "error": 0,
      "fail": 2,
      "na": 18,
-     "pass": 3
+     "pass": 3,
+     "undetermined": 0
     },
     "target": {
      "kind": "directory",
@@ -28,7 +29,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "main.tf"
+         "uri": "examples/complete/main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 188
@@ -56,7 +58,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "main.tf"
+         "uri": "examples/complete/main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 201
@@ -84,7 +87,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "main.tf"
+         "uri": "examples/complete/main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 188
@@ -112,7 +116,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "main.tf"
+         "uri": "examples/complete/main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 201

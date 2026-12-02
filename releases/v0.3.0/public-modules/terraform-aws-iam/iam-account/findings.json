@@ -1,10 +1,10 @@
 {
  "cis_version": "7.0.0",
  "exit_code": 1,
- "generated_at": "2026-12-02T15:49:47Z",
+ "generated_at": "2026-12-02T18:13:10Z",
  "mode": "iac",
  "notes": [
-  "Planned with tofu 1.13.10 against a throwaway local Moto server in 14s; values that only the real account knows are unknown here."
+  "Planned with tofu 1.13.10 against a throwaway local Moto server in 12s; values that only the real account knows are unknown here."
  ],
  "results": [
   {
@@ -36,12 +36,12 @@
    "locations": {
     "module.iam_account.aws_iam_account_password_policy.this[0]": "../../modules/iam-account/main.tf:15"
    },
-   "reason": "1 of 1 resource(s) depend on values known only after apply; not decided",
+   "reason": "1 of 1 resource(s) depend on values known only after apply; not decided, check by hand",
    "region": null,
    "resources": [
     "module.iam_account.aws_iam_account_password_policy.this[0]"
    ],
-   "status": "na",
+   "status": "undetermined",
    "title": "Password policy prevents reuse of the last 24 passwords",
    "why": "Without reuse prevention a user can cycle back to an old, possibly exposed password right after a forced change."
   },
@@ -363,15 +363,17 @@
    "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
   }
  ],
+ "source_prefix": "examples/iam-account",
  "stats": {
-  "opa_eval_s": 0.082,
+  "opa_eval_s": 0.076,
   "resources_in_plan": 2
  },
  "summary": {
   "error": 0,
   "fail": 1,
-  "na": 22,
-  "pass": 0
+  "na": 21,
+  "pass": 0,
+  "undetermined": 1
  },
  "target": {
   "kind": "directory",

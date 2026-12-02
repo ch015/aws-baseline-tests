@@ -2,15 +2,15 @@
 
 - target: directory iam-account
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:49:47Z
-- result: **1 fail**, 0 error, 0 pass, 22 not applicable
+- abt 0.3.0, 2026-12-02T18:13:10Z
+- result: **1 fail**, 0 error, 1 undetermined, 0 pass, 21 not applicable
 
-> Planned with tofu 1.13.10 against a throwaway local Moto server in 14s; values that only the real account knows are unknown here.
+> Planned with tofu 1.13.10 against a throwaway local Moto server in 12s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
 | FAIL | 2.8 | L1 | Password policy requires at least 14 characters | - | 1 of 1 resource(s) fail |
-| n/a | 2.9 | L1 | Password policy prevents reuse of the last 24 passwords | - | 1 of 1 resource(s) depend on values known only after apply; not decided |
+| undetermined | 2.9 | L1 | Password policy prevents reuse of the last 24 passwords | - | 1 of 1 resource(s) depend on values known only after apply; not decided, check by hand |
 | n/a | 2.13 | L1 | IAM users get permissions only through groups | - | no resource in the plan that this item judges |
 | n/a | 2.14 | L1 | No attached policy allows "*" on "*" | - | no resource in the plan that this item judges |
 | n/a | 2.16 | L2 | EC2 instances use an instance profile | - | no resource in the plan that this item judges |
@@ -48,11 +48,26 @@ Fix: Terraform: aws_iam_account_password_policy with minimum_password_length = 1
 AWS documentation: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html
 
 
+## Check by hand
+
+### 2.9 Password policy prevents reuse of the last 24 passwords: undetermined
+
+1 of 1 resource(s) depend on values known only after apply; not decided, check by hand
+
+- `module.iam_account.aws_iam_account_password_policy.this[0]` (../../modules/iam-account/main.tf:15)
+
+Why: Without reuse prevention a user can cycle back to an old, possibly exposed password right after a forced change.
+
+Fix: Terraform: aws_iam_account_password_policy with password_reuse_prevention = 24. CLI: aws iam update-account-password-policy --password-reuse-prevention 24 (the call replaces the whole policy).
+
+AWS documentation: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html
+
+
 ## Run
 
 ```
 {
- "opa_eval_s": 0.082,
+ "opa_eval_s": 0.076,
  "resources_in_plan": 2
 }
 ```

@@ -7,8 +7,9 @@
     "summary": {
      "error": 0,
      "fail": 1,
-     "na": 18,
-     "pass": 4
+     "na": 15,
+     "pass": 4,
+     "undetermined": 3
     },
     "target": {
      "kind": "directory",
@@ -16,6 +17,267 @@
     }
    },
    "results": [
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.flow_log.aws_iam_policy.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "modules/flow-log/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 231
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 9 resource(s) depend on values known only after apply; not decided, check by hand): No attached policy allows \"*\" on \"*\": module.flow_log.aws_iam_policy.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "2.14||module.flow_log.aws_iam_policy.this[0]"
+     },
+     "ruleId": "CIS-AWS-2.14"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.flow_log_eni.aws_iam_policy.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "modules/flow-log/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 231
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 9 resource(s) depend on values known only after apply; not decided, check by hand): No attached policy allows \"*\" on \"*\": module.flow_log_eni.aws_iam_policy.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "2.14||module.flow_log_eni.aws_iam_policy.this[0]"
+     },
+     "ruleId": "CIS-AWS-2.14"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.flow_log_role.aws_iam_role_policy.inline[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "examples/flow-log/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 319
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 9 resource(s) depend on values known only after apply; not decided, check by hand): No attached policy allows \"*\" on \"*\": module.flow_log_role.aws_iam_role_policy.inline[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "2.14||module.flow_log_role.aws_iam_role_policy.inline[0]"
+     },
+     "ruleId": "CIS-AWS-2.14"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.flow_log_subnet.aws_iam_policy.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "modules/flow-log/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 231
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 9 resource(s) depend on values known only after apply; not decided, check by hand): No attached policy allows \"*\" on \"*\": module.flow_log_subnet.aws_iam_policy.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "2.14||module.flow_log_subnet.aws_iam_policy.this[0]"
+     },
+     "ruleId": "CIS-AWS-2.14"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.s3_bucket.aws_s3_bucket.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "examples/flow-log/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 264
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (1 of 1 resource(s) depend on values known only after apply; not decided, check by hand): Bucket policies deny requests without TLS: module.s3_bucket.aws_s3_bucket.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "3.1.1||module.s3_bucket.aws_s3_bucket.this[0]"
+     },
+     "ruleId": "CIS-AWS-3.1.1"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.vpc.aws_vpc.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 28
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 4 resource(s) depend on values known only after apply; not decided, check by hand): Every VPC has a flow log: module.vpc.aws_vpc.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "4.7||module.vpc.aws_vpc.this[0]"
+     },
+     "ruleId": "CIS-AWS-4.7"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.vpc_flow_log_cloudwatch.aws_vpc.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 28
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 4 resource(s) depend on values known only after apply; not decided, check by hand): Every VPC has a flow log: module.vpc_flow_log_cloudwatch.aws_vpc.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "4.7||module.vpc_flow_log_cloudwatch.aws_vpc.this[0]"
+     },
+     "ruleId": "CIS-AWS-4.7"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.vpc_flow_log_cloudwatch_external.aws_vpc.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 28
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 4 resource(s) depend on values known only after apply; not decided, check by hand): Every VPC has a flow log: module.vpc_flow_log_cloudwatch_external.aws_vpc.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "4.7||module.vpc_flow_log_cloudwatch_external.aws_vpc.this[0]"
+     },
+     "ruleId": "CIS-AWS-4.7"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.vpc_flow_log_s3.aws_vpc.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 28
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (4 of 4 resource(s) depend on values known only after apply; not decided, check by hand): Every VPC has a flow log: module.vpc_flow_log_s3.aws_vpc.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "4.7||module.vpc_flow_log_s3.aws_vpc.this[0]"
+     },
+     "ruleId": "CIS-AWS-4.7"
+    },
     {
      "level": "error",
      "locations": [
@@ -28,7 +290,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1457
@@ -56,7 +319,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1457
@@ -84,7 +348,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1457
@@ -112,7 +377,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../main.tf"
+         "uri": "main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 1457

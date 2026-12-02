@@ -2,10 +2,10 @@
 
 - target: directory complete
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:50:36Z
-- result: **1 fail**, 0 error, 0 pass, 22 not applicable
+- abt 0.3.0, 2026-12-02T18:13:54Z
+- result: **1 fail**, 0 error, 0 undetermined, 0 pass, 22 not applicable
 
-> Planned with tofu 1.13.10 against a throwaway local Moto server in 13s; values that only the real account knows are unknown here.
+> Planned with tofu 1.13.10 against a throwaway local Moto server in 12s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ AWS documentation: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-
 
 ```
 {
- "opa_eval_s": 0.104,
+ "opa_eval_s": 0.116,
  "resources_in_plan": 21
 }
 ```

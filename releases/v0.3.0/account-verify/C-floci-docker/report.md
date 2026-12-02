@@ -1,9 +1,9 @@
 # abt scan account
 
-- target: account 000000000000 (arn:aws:iam::000000000000:root), regions us-east-1 via http://127.0.0.1:61411 (local emulator)
+- target: account 000000000000 (arn:aws:iam::000000000000:root), regions us-east-1 via http://127.0.0.1:57345 (local emulator)
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T16:07:51Z
-- result: **18 fail**, 0 error, 10 pass, 5 not applicable
+- abt 0.3.0, 2026-12-02T18:16:10Z
+- result: **18 fail**, 0 error, 0 undetermined, 10 pass, 5 not applicable
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
@@ -13,18 +13,18 @@
 | FAIL | 2.10 | L1 | Console users have MFA | - | console users without MFA: abt-demo-console |
 | FAIL | 2.13 | L1 | IAM users get permissions only through groups | - | direct policies on abt-demo-console |
 | FAIL | 2.14 | L1 | No attached policy allows "*" on "*" | - | full admin via arn:aws:iam::aws:policy/AWSMcpServiceActionsFullAccess, arn:aws:iam::aws:policy/AdministratorAccess |
-| FAIL | 2.16 | L2 | EC2 instances use an instance profile | us-east-1 | no instance profile on i-706dc32d3e7807d67 |
+| FAIL | 2.16 | L2 | EC2 instances use an instance profile | us-east-1 | no instance profile on i-87a6871f906e3f9d8 |
 | FAIL | 2.18 | L1 | IAM Access Analyzer is enabled in each region | us-east-1 | no active analyzer in us-east-1 |
 | FAIL | 3.1.1 | L2 | Bucket policies deny requests without TLS | - | no TLS-only deny on abt-demo-logs, abt-demo-trail |
-| FAIL | 3.3.1 | L1 | EFS file systems are encrypted | us-east-1 | unencrypted: fs-abfaa503df394a29a |
-| FAIL | 4.6 | L2 | Customer managed KMS keys rotate | us-east-1 | rotation off: 5aca2144-1f37-403a-b521-26944ffcd2b9 |
-| FAIL | 4.7 | L2 | Every VPC has a flow log | us-east-1 | no flow log: vpc-ace9fabf, vpc-default-us-east-1 |
+| FAIL | 3.3.1 | L1 | EFS file systems are encrypted | us-east-1 | unencrypted: fs-45f0bce796f242f28 |
+| FAIL | 4.6 | L2 | Customer managed KMS keys rotate | us-east-1 | rotation off: 5c8ecfa5-1275-4a2a-8b4f-51fa4cc5c92e |
+| FAIL | 4.7 | L2 | Every VPC has a flow log | us-east-1 | no flow log: vpc-default-us-east-1, vpc-e1dad348 |
 | FAIL | 5.16 | L2 | Security Hub is enabled in each region | us-east-1 | Security Hub not enabled in us-east-1 |
-| FAIL | 6.2 | L1 | No network ACL allows SSH or RDP from anywhere | us-east-1 | admin ports open to the internet: acl-11ab55eecc9741661, acl-abd4106c9a18acd23, acl-default |
-| FAIL | 6.3 | L1 | No security group allows SSH or RDP from 0.0.0.0/0 | us-east-1 | 22/3389 open to 0.0.0.0/0: sg-f121e1a85441630cd |
-| FAIL | 6.4 | L1 | No security group allows SSH or RDP from ::/0 | us-east-1 | 22/3389 open to ::/0: sg-fcf66e7c98c1a1223 |
-| FAIL | 6.5 | L2 | Default security groups have no rules | us-east-1 | default security group with rules: sg-default-us-east-1, sg-ee22a6b56ecc2e5f3 |
-| FAIL | 6.7 | L1 | EC2 instances require IMDSv2 | us-east-1 | IMDSv1 allowed on i-706dc32d3e7807d67 |
+| FAIL | 6.2 | L1 | No network ACL allows SSH or RDP from anywhere | us-east-1 | admin ports open to the internet: acl-60fb2a270c987005b, acl-788a56177d13eea30, acl-default |
+| FAIL | 6.3 | L1 | No security group allows SSH or RDP from 0.0.0.0/0 | us-east-1 | 22/3389 open to 0.0.0.0/0: sg-a0e3ef12cb75a3f2e |
+| FAIL | 6.4 | L1 | No security group allows SSH or RDP from ::/0 | us-east-1 | 22/3389 open to ::/0: sg-3990d10ec7f94564d |
+| FAIL | 6.5 | L2 | Default security groups have no rules | us-east-1 | default security group with rules: sg-default-us-east-1, sg-f2b3e46f0bb4271bb |
+| FAIL | 6.7 | L1 | EC2 instances require IMDSv2 | us-east-1 | IMDSv1 allowed on i-87a6871f906e3f9d8 |
 | n/a | 2.12 | L1 | Access keys rotated within 90 days | - | no active access keys |
 | n/a | 2.17 | L1 | No expired server certificates in IAM | - | no server certificates in IAM |
 | n/a | 3.2.1 | L1 | RDS storage is encrypted | us-east-1 | no DB instances or clusters |
@@ -118,9 +118,9 @@ AWS documentation: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practic
 
 ### 2.16 EC2 instances use an instance profile (us-east-1): fail
 
-no instance profile on i-706dc32d3e7807d67
+no instance profile on i-87a6871f906e3f9d8
 
-- `i-706dc32d3e7807d67`
+- `i-87a6871f906e3f9d8`
 
 Why: Instances without a role tend to get static access keys on disk, which leak with images, backups and logs.
 
@@ -155,9 +155,9 @@ AWS documentation: https://docs.aws.amazon.com/AmazonS3/latest/userguide/securit
 
 ### 3.3.1 EFS file systems are encrypted (us-east-1): fail
 
-unencrypted: fs-abfaa503df394a29a
+unencrypted: fs-45f0bce796f242f28
 
-- `fs-abfaa503df394a29a`
+- `fs-45f0bce796f242f28`
 
 Why: Unencrypted file systems expose data at rest and in backups.
 
@@ -167,9 +167,9 @@ AWS documentation: https://docs.aws.amazon.com/efs/latest/ug/encryption.html
 
 ### 4.6 Customer managed KMS keys rotate (us-east-1): fail
 
-rotation off: 5aca2144-1f37-403a-b521-26944ffcd2b9
+rotation off: 5c8ecfa5-1275-4a2a-8b4f-51fa4cc5c92e
 
-- `5aca2144-1f37-403a-b521-26944ffcd2b9`
+- `5c8ecfa5-1275-4a2a-8b4f-51fa4cc5c92e`
 
 Why: Rotation limits how much data one key version protects and how long a leaked key version stays useful.
 
@@ -179,10 +179,10 @@ AWS documentation: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-
 
 ### 4.7 Every VPC has a flow log (us-east-1): fail
 
-no flow log: vpc-ace9fabf, vpc-default-us-east-1
+no flow log: vpc-default-us-east-1, vpc-e1dad348
 
-- `vpc-ace9fabf`
 - `vpc-default-us-east-1`
+- `vpc-e1dad348`
 
 Why: Flow logs are the record of which addresses talked to what; without them network investigation has nothing to work with.
 
@@ -204,10 +204,10 @@ AWS documentation: https://docs.aws.amazon.com/securityhub/latest/userguide/what
 
 ### 6.2 No network ACL allows SSH or RDP from anywhere (us-east-1): fail
 
-admin ports open to the internet: acl-11ab55eecc9741661, acl-abd4106c9a18acd23, acl-default
+admin ports open to the internet: acl-60fb2a270c987005b, acl-788a56177d13eea30, acl-default
 
-- `acl-11ab55eecc9741661`
-- `acl-abd4106c9a18acd23`
+- `acl-60fb2a270c987005b`
+- `acl-788a56177d13eea30`
 - `acl-default`
 
 Why: A network ACL that admits 0.0.0.0/0 or ::/0 to port 22 or 3389 removes one layer between the internet and remote administration.
@@ -218,9 +218,9 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-
 
 ### 6.3 No security group allows SSH or RDP from 0.0.0.0/0 (us-east-1): fail
 
-22/3389 open to 0.0.0.0/0: sg-f121e1a85441630cd
+22/3389 open to 0.0.0.0/0: sg-a0e3ef12cb75a3f2e
 
-- `sg-f121e1a85441630cd`
+- `sg-a0e3ef12cb75a3f2e`
 
 Why: Port 22 and 3389 open to the internet are scanned within minutes of exposure and attacked with password guessing and exploits.
 
@@ -230,9 +230,9 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/security-gro
 
 ### 6.4 No security group allows SSH or RDP from ::/0 (us-east-1): fail
 
-22/3389 open to ::/0: sg-fcf66e7c98c1a1223
+22/3389 open to ::/0: sg-3990d10ec7f94564d
 
-- `sg-fcf66e7c98c1a1223`
+- `sg-3990d10ec7f94564d`
 
 Why: The IPv6 equivalent of 6.3: ::/0 is the whole IPv6 internet.
 
@@ -242,10 +242,10 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/security-gro
 
 ### 6.5 Default security groups have no rules (us-east-1): fail
 
-default security group with rules: sg-default-us-east-1, sg-ee22a6b56ecc2e5f3
+default security group with rules: sg-default-us-east-1, sg-f2b3e46f0bb4271bb
 
 - `sg-default-us-east-1`
-- `sg-ee22a6b56ecc2e5f3`
+- `sg-f2b3e46f0bb4271bb`
 
 Why: Resources land in the default group when nobody picks one; with its default rules they can talk to each other and to the internet unintentionally.
 
@@ -255,9 +255,9 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/default-secu
 
 ### 6.7 EC2 instances require IMDSv2 (us-east-1): fail
 
-IMDSv1 allowed on i-706dc32d3e7807d67
+IMDSv1 allowed on i-87a6871f906e3f9d8
 
-- `i-706dc32d3e7807d67`
+- `i-87a6871f906e3f9d8`
 
 Why: IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials.
 
@@ -274,37 +274,37 @@ AWS documentation: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuri
   "2.10": 0.0,
   "2.11": 0.0,
   "2.12": 0.0,
-  "2.13": 0.024,
-  "2.14": 33.627,
+  "2.13": 0.026,
+  "2.14": 21.66,
   "2.15": 0.005,
-  "2.16@us-east-1": 0.138,
-  "2.17": 0.007,
-  "2.18@us-east-1": 0.076,
-  "2.4": 2.029,
-  "2.5": 0.007,
-  "2.8": 0.032,
-  "2.9": 0.02,
-  "3.1.1": 0.046,
-  "3.1.4": 0.04,
-  "3.2.1@us-east-1": 0.131,
-  "3.2.2@us-east-1": 0.038,
-  "3.2.3@us-east-1": 0.034,
-  "3.3.1@us-east-1": 0.014,
-  "4.1": 0.133,
+  "2.16@us-east-1": 0.051,
+  "2.17": 0.005,
+  "2.18@us-east-1": 0.014,
+  "2.4": 2.035,
+  "2.5": 0.005,
+  "2.8": 0.005,
+  "2.9": 0.005,
+  "3.1.1": 0.058,
+  "3.1.4": 0.026,
+  "3.2.1@us-east-1": 0.024,
+  "3.2.2@us-east-1": 0.007,
+  "3.2.3@us-east-1": 0.004,
+  "3.3.1@us-east-1": 0.012,
+  "4.1": 0.018,
   "4.2": 0.0,
-  "4.3@us-east-1": 0.103,
-  "4.4": 0.058,
+  "4.3@us-east-1": 0.053,
+  "4.4": 0.005,
   "4.5": 0.0,
-  "4.6@us-east-1": 0.219,
-  "4.7@us-east-1": 0.011,
-  "5.16@us-east-1": 0.023,
-  "6.1.1@us-east-1": 0.013,
-  "6.2@us-east-1": 0.069,
-  "6.3@us-east-1": 0.024,
-  "6.4@us-east-1": 0.035,
-  "6.5@us-east-1": 0.07,
-  "6.7@us-east-1": 0.018
+  "4.6@us-east-1": 0.13,
+  "4.7@us-east-1": 0.044,
+  "5.16@us-east-1": 0.072,
+  "6.1.1@us-east-1": 0.036,
+  "6.2@us-east-1": 0.106,
+  "6.3@us-east-1": 0.021,
+  "6.4@us-east-1": 0.007,
+  "6.5@us-east-1": 0.032,
+  "6.7@us-east-1": 0.006
  },
- "seconds": 40.048
+ "seconds": 26.483
 }
 ```

@@ -1,10 +1,10 @@
 {
  "cis_version": "7.0.0",
  "exit_code": 1,
- "generated_at": "2026-12-02T15:48:31Z",
+ "generated_at": "2026-12-02T18:11:58Z",
  "mode": "iac",
  "notes": [
-  "Planned with tofu 1.13.10 against a throwaway local Moto server in 22s; values that only the real account knows are unknown here."
+  "Planned with tofu 1.13.10 against a throwaway local Moto server in 19s; values that only the real account knows are unknown here."
  ],
  "results": [
   {
@@ -67,7 +67,7 @@
     "module.flow_log_role.aws_iam_role_policy.inline[0]": "main.tf:319",
     "module.flow_log_subnet.aws_iam_policy.this[0]": "../../modules/flow-log/main.tf:231"
    },
-   "reason": "4 of 9 resource(s) depend on values known only after apply; not decided",
+   "reason": "4 of 9 resource(s) depend on values known only after apply; not decided, check by hand",
    "region": null,
    "resources": [
     "module.flow_log.aws_iam_policy.this[0]",
@@ -75,7 +75,7 @@
     "module.flow_log_role.aws_iam_role_policy.inline[0]",
     "module.flow_log_subnet.aws_iam_policy.this[0]"
    ],
-   "status": "na",
+   "status": "undetermined",
    "title": "No attached policy allows \"*\" on \"*\"",
    "why": "A policy that allows every action on every resource makes its holder an administrator; one compromised principal then controls the account."
   },
@@ -104,12 +104,12 @@
    "locations": {
     "module.s3_bucket.aws_s3_bucket.this[0]": "main.tf:264"
    },
-   "reason": "1 of 1 resource(s) depend on values known only after apply; not decided",
+   "reason": "1 of 1 resource(s) depend on values known only after apply; not decided, check by hand",
    "region": null,
    "resources": [
     "module.s3_bucket.aws_s3_bucket.this[0]"
    ],
-   "status": "na",
+   "status": "undetermined",
    "title": "Bucket policies deny requests without TLS",
    "why": "Without a deny on aws:SecureTransport=false, clients can read and write objects over plain HTTP."
   },
@@ -280,7 +280,7 @@
     "module.vpc_flow_log_cloudwatch_external.aws_vpc.this[0]": "../../main.tf:28",
     "module.vpc_flow_log_s3.aws_vpc.this[0]": "../../main.tf:28"
    },
-   "reason": "4 of 4 resource(s) depend on values known only after apply; not decided",
+   "reason": "4 of 4 resource(s) depend on values known only after apply; not decided, check by hand",
    "region": null,
    "resources": [
     "module.vpc.aws_vpc.this[0]",
@@ -288,7 +288,7 @@
     "module.vpc_flow_log_cloudwatch_external.aws_vpc.this[0]",
     "module.vpc_flow_log_s3.aws_vpc.this[0]"
    ],
-   "status": "na",
+   "status": "undetermined",
    "title": "Every VPC has a flow log",
    "why": "Flow logs are the record of which addresses talked to what; without them network investigation has nothing to work with."
   },
@@ -431,15 +431,17 @@
    "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
   }
  ],
+ "source_prefix": "examples/flow-log",
  "stats": {
-  "opa_eval_s": 0.178,
+  "opa_eval_s": 0.146,
   "resources_in_plan": 97
  },
  "summary": {
   "error": 0,
   "fail": 1,
-  "na": 18,
-  "pass": 4
+  "na": 15,
+  "pass": 4,
+  "undetermined": 3
  },
  "target": {
   "kind": "directory",

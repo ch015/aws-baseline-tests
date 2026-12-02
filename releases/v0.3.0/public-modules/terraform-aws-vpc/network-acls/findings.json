@@ -1,7 +1,7 @@
 {
  "cis_version": "7.0.0",
  "exit_code": 1,
- "generated_at": "2026-12-02T15:48:46Z",
+ "generated_at": "2026-12-02T18:12:13Z",
  "mode": "iac",
  "notes": [
   "Planned with tofu 1.13.10 against a throwaway local Moto server in 14s; values that only the real account knows are unknown here."
@@ -292,24 +292,20 @@
    "level": "Level 1",
    "locations": {
     "module.vpc.aws_default_network_acl.this[0]": "../../main.tf:1457",
-    "module.vpc.aws_network_acl_rule.database_inbound[0]": "../../main.tf:582",
     "module.vpc.aws_network_acl_rule.elasticache_inbound[0]": "../../main.tf:879",
     "module.vpc.aws_network_acl_rule.intra_inbound[0]": "../../main.tf:1006",
     "module.vpc.aws_network_acl_rule.private_inbound[0]": "../../main.tf:378",
-    "module.vpc.aws_network_acl_rule.public_inbound[0]": "../../main.tf:247",
     "module.vpc.aws_network_acl_rule.public_inbound[3]": "../../main.tf:247",
     "module.vpc.aws_network_acl_rule.public_inbound[4]": "../../main.tf:247",
     "module.vpc.aws_network_acl_rule.redshift_inbound[0]": "../../main.tf:735"
    },
-   "reason": "9 of 36 resource(s) fail",
+   "reason": "7 of 36 resource(s) fail",
    "region": null,
    "resources": [
     "module.vpc.aws_default_network_acl.this[0]",
-    "module.vpc.aws_network_acl_rule.database_inbound[0]",
     "module.vpc.aws_network_acl_rule.elasticache_inbound[0]",
     "module.vpc.aws_network_acl_rule.intra_inbound[0]",
     "module.vpc.aws_network_acl_rule.private_inbound[0]",
-    "module.vpc.aws_network_acl_rule.public_inbound[0]",
     "module.vpc.aws_network_acl_rule.public_inbound[3]",
     "module.vpc.aws_network_acl_rule.public_inbound[4]",
     "module.vpc.aws_network_acl_rule.redshift_inbound[0]"
@@ -393,15 +389,17 @@
    "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
   }
  ],
+ "source_prefix": "examples/network-acls",
  "stats": {
-  "opa_eval_s": 0.121,
+  "opa_eval_s": 0.087,
   "resources_in_plan": 86
  },
  "summary": {
   "error": 0,
   "fail": 2,
   "na": 18,
-  "pass": 3
+  "pass": 3,
+  "undetermined": 0
  },
  "target": {
   "kind": "directory",

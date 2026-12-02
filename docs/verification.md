@@ -41,7 +41,7 @@ uv run python scripts/scan-public-modules.py     # 저장소를 고정 커밋으
 - `ec2-instance` 2.14: 예제가 인스턴스 역할에 `AdministratorAccess`를 붙입니다(`iam_role_policies`). 4.6: 예제 루트의 `aws_kms_key.this`가 회전을 켜지 않습니다(provider 기본값 false).
 - `kms` 4.6: 예제의 키 3개 중 2개가 `enable_key_rotation = false`입니다.
 - `s3-bucket` complete 3.1.1: 버킷 3개 모두 `attach_deny_insecure_transport_policy`를 켜지 않아 TLS 거부 정책이 없습니다.
-- 6.2(`security-group`, `vpc`, `rds`, `ec2-instance`): `terraform-aws-vpc` 모듈이 기본 NACL을 관리하며 기본값으로 0.0.0.0/0·::/0의 모든 인바운드를 허용합니다. `network-acls` 예제에서는 이에 더해 TCP 1024–65535를 0.0.0.0/0에서 허용하는 규칙(3389 포함)이 9개 리소스에서 걸렸습니다. 이 기록은 규칙 번호 순서를 보기 전의 판정입니다. 순서를 보게 된 뒤 다시 실행한 결과는 아래 "다시 실행"에 있습니다.
+- 6.2(`security-group`, `vpc`, `rds`, `ec2-instance`): `terraform-aws-vpc` 모듈이 기본 NACL을 관리하며 기본값으로 0.0.0.0/0·::/0의 모든 인바운드를 허용합니다. `network-acls` 예제에서는 이에 더해 TCP 1024–65535를 0.0.0.0/0에서 허용하는 규칙(3389 포함)이 9개 리소스에서 걸렸습니다. 이 기록은 규칙 번호 순서를 보기 전의 판정입니다. 순서를 보게 된 뒤 다시 실행한 결과는 §5 "다시 실행"에 있습니다(판정은 같음).
 - 4.7: VPC를 만들고 흐름 로그를 켜지 않은 예제들입니다.
 
 **통과 판정 예**: `security-group` complete의 보안 그룹 규칙 37개(인라인, `aws_vpc_security_group_ingress_rule`)는 22·3389를 0.0.0.0/0에 열지 않아 6.3이 pass입니다(예제의 0.0.0.0/0 규칙은 egress뿐). `rds` 예제는 3.2.1–3.2.3이 모두 pass입니다.
@@ -146,3 +146,24 @@ uv run abt verify account --backend C-floci-docker --backend B-moto-docker
 | 식별자 | 추적 파일에서 개인 경로, 이메일, 다른 프로젝트 이름, 12자리 계정 번호 검색 | 없음(예시 계정 `123456789012`, Floci 기본값 `000000000000`만) |
 
 검증 후 컨테이너 0개, 임시 디렉터리와 에뮬레이터 이미지는 지웠습니다.
+
+## 5. 다시 실행 (구현 리뷰 반영 후)
+
+2026-12-03, 커밋 `dca6e31`(리뷰 반영 코드)에서 §1과 §2를 같은 명령으로 다시 돌렸습니다. 결과 파일은 `releases/v0.3.0/public-modules/`와 `releases/v0.3.0/account-verify/`를 이 실행으로 바꿨습니다.
+
+**공개 모듈 예제 14개.** 판정(종료 코드, fail·pass·미정 수, 실패 항목, 통과 항목)이 §1 표와 모두 같습니다. 시간만 예제당 12.8–23.7초로 다릅니다. `vpc/complete`는 같은 이유로 plan이 실패합니다(종료 코드 2). 바뀐 규칙이 이 예제들에 미친 영향은 다음과 같습니다.
+- 6.2는 이제 규칙 번호 순서로 봅니다. 그래도 같은 예제가 fail입니다. `terraform-aws-vpc`가 관리하는 기본 NACL은 규칙 100이 모든 인바운드를 허용하고 그 앞에 deny가 없습니다. `network-acls` 예제의 TCP 1024–65535 허용 규칙도 앞선 deny가 없습니다.
+- 6.3·6.4의 "apply 후에만 아는 CIDR은 미정" 규칙(리뷰 M-02)은 처음 구현에서 인라인 규칙이 없는 보안 그룹까지 미정으로 만들었습니다. 이 재실행에서 발견했습니다. provider는 인라인 규칙이 없으면 `ingress` 목록 전체를 계산값으로 plan합니다. 그런 그룹의 실제 규칙은 별도 리소스이고, 별도로 판정됩니다. 그래서 목록 전체가 계산값인 경우는 미정으로 보지 않게 고쳤습니다(`dca6e31`). 고친 뒤 6.3·6.4는 §1과 같습니다.
+- abt가 plan 전에 하는 검사(`data "external"`, 저장소 모듈 출처, provider 목록)에 걸린 예제는 없습니다. 예제들이 쓰는 provider는 hashicorp의 aws, random, null, local입니다.
+
+**데모 계정.**
+
+| 백엔드 | apply | 점검 시간 | 기대와 같은 항목 | 다른 항목 |
+|---|---|---|---|---|
+| C-floci-docker | 성공, 리소스 36개, 18.5초 | 26.7초 | **33/33** | 없음 |
+| B-moto-docker | `aws_cloudtrail`만 실패, 19.2초 | 27.8초 | 28/33 | §2와 같음(2.18, 4.1, 4.2, 4.4, 4.5) |
+| B-moto-pypi | `aws_cloudtrail`만 실패, 20.5초 | 15.0초 | 28/33 | §2와 같음 |
+
+apply 중 egress gate 거부는 세 백엔드 모두 0건입니다. 트레일이 없을 때의 이유 문구는 이제 "no CloudTrail trail visible from us-east-1"처럼 확인한 리전을 적습니다.
+
+연구 실행(§3)은 다시 돌리지 않았습니다. 리뷰 반영은 사용자 점검 경로(정책 6.2–6.4, 계정 검사, CLI, 출력)만 바꿨습니다. 연구가 쓰는 런타임 검사와 정적 정책 집합은 그대로이고, 골든 테스트도 같은 결과로 통과합니다. 다만 run_id는 코드 해시를 포함하므로 지금 돌리면 다른 run_id가 나옵니다.

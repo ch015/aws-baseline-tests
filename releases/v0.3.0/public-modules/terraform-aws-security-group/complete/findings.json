@@ -1,10 +1,10 @@
 {
  "cis_version": "7.0.0",
  "exit_code": 1,
- "generated_at": "2026-12-02T15:47:31Z",
+ "generated_at": "2026-12-02T18:11:03Z",
  "mode": "iac",
  "notes": [
-  "Planned with tofu 1.13.10 against a throwaway local Moto server in 18s; values that only the real account knows are unknown here."
+  "Planned with tofu 1.13.10 against a throwaway local Moto server in 15s; values that only the real account knows are unknown here."
  ],
  "results": [
   {
@@ -529,15 +529,17 @@
    "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
   }
  ],
+ "source_prefix": "examples/complete",
  "stats": {
-  "opa_eval_s": 0.128,
+  "opa_eval_s": 0.083,
   "resources_in_plan": 68
  },
  "summary": {
   "error": 0,
   "fail": 2,
   "na": 18,
-  "pass": 3
+  "pass": 3,
+  "undetermined": 0
  },
  "target": {
   "kind": "directory",

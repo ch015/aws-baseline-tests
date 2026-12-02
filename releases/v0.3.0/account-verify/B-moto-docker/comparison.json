@@ -85,7 +85,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "no instance profile on i-283c96c6139c05de5",
+   "reason": "no instance profile on i-92ec936e70bfb4d85",
    "region": "us-east-1"
   },
   {
@@ -149,7 +149,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "unencrypted: fs-c2157ede",
+   "reason": "unencrypted: fs-9baa178b",
    "region": "us-east-1"
   },
   {
@@ -157,7 +157,7 @@
    "expected": "pass",
    "match": false,
    "observed": "fail",
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null
   },
   {
@@ -165,7 +165,7 @@
    "expected": "pass",
    "match": false,
    "observed": "na",
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null
   },
   {
@@ -181,7 +181,7 @@
    "expected": "pass",
    "match": false,
    "observed": "na",
-   "reason": "no trail delivers to S3",
+   "reason": "no trail visible from us-east-1 delivers to S3",
    "region": null
   },
   {
@@ -189,7 +189,7 @@
    "expected": "pass",
    "match": false,
    "observed": "na",
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null
   },
   {
@@ -197,7 +197,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "rotation off: 69073411-f0e2-40e4-adf6-2622060010b5",
+   "reason": "rotation off: 4b7c35ee-bcf8-47cc-b4b8-84fd36f67c41",
    "region": "us-east-1"
   },
   {
@@ -205,7 +205,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "no flow log: vpc-75a2d1067f692d159, vpc-7d966f59c1c6edc8d",
+   "reason": "no flow log: vpc-23aad2b482da14847, vpc-f9036c4fc899cc0f9",
    "region": "us-east-1"
   },
   {
@@ -229,7 +229,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "admin ports open to the internet: acl-243c621bafda60ee8, acl-38ff86aee3592656c, acl-51c9e8efca4811858",
+   "reason": "admin ports open to the internet: acl-6305d7806bb158f3d, acl-6c15ff01a62f249ee, acl-e0be712e92ffbf708",
    "region": "us-east-1"
   },
   {
@@ -237,7 +237,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "22/3389 open to 0.0.0.0/0: sg-e4966f232f15cb6dd",
+   "reason": "22/3389 open to 0.0.0.0/0: sg-d211387f85c280360",
    "region": "us-east-1"
   },
   {
@@ -245,7 +245,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "22/3389 open to ::/0: sg-5c38067d8d107bc7f",
+   "reason": "22/3389 open to ::/0: sg-26c04c7d3707a1e56",
    "region": "us-east-1"
   },
   {
@@ -253,7 +253,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "default security group with rules: sg-05828e9ede7e4c83f, sg-3cf0ed87a0bddf3ca",
+   "reason": "default security group with rules: sg-296d956ccea99b0a7, sg-38ec5c6bd52cb3345",
    "region": "us-east-1"
   },
   {
@@ -261,7 +261,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "IMDSv1 allowed on i-283c96c6139c05de5",
+   "reason": "IMDSv1 allowed on i-92ec936e70bfb4d85",
    "region": "us-east-1"
   }
  ],
@@ -271,13 +271,15 @@
     "Error: creating CloudTrail Trail (abt-demo-trail): operation error CloudTrail: CreateTrail, https response error StatusCode: 404, RequestID: , api error UnknownError: UnknownError"
    ],
    "ok": false,
-   "seconds": 21.1
+   "seconds": 19.2
   },
   "backend": "B-moto-docker",
   "container_peers": {
    "errors": [],
    "external": [],
-   "private": []
+   "private": [
+    "tcp 172.17.0.1:52256"
+   ]
   },
   "egress_refused_during_apply": [],
   "info": {
@@ -310,7 +312,7 @@
     "expected": "pass",
     "match": false,
     "observed": "fail",
-    "reason": "no CloudTrail trail",
+    "reason": "no CloudTrail trail visible from us-east-1",
     "region": null
    },
    {
@@ -318,7 +320,7 @@
     "expected": "pass",
     "match": false,
     "observed": "na",
-    "reason": "no CloudTrail trail",
+    "reason": "no CloudTrail trail visible from us-east-1",
     "region": null
    },
    {
@@ -326,7 +328,7 @@
     "expected": "pass",
     "match": false,
     "observed": "na",
-    "reason": "no trail delivers to S3",
+    "reason": "no trail visible from us-east-1 delivers to S3",
     "region": null
    },
    {
@@ -334,10 +336,10 @@
     "expected": "pass",
     "match": false,
     "observed": "na",
-    "reason": "no CloudTrail trail",
+    "reason": "no CloudTrail trail visible from us-east-1",
     "region": null
    }
   ],
-  "scan_seconds": 13.9
+  "scan_seconds": 27.8
  }
 }

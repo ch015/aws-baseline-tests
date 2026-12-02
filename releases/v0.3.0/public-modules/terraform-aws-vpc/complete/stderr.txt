@@ -1,0 +1,31 @@
+tofu init in a copy of /Users/ch015/work/portfolio/oss/aws-baseline-tests/.work/public-modules/terraform-aws-vpc-v6.9.0 (downloads providers and the modules your code names)
+tofu plan against a throwaway local Moto server (AWS requests go to it through abt's egress gate)
+abt scan iac: tofu plan failed:
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["ecr_api"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["ecs"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["rds"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["dynamodb"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: couldn't find resource
+  with module.vpc_endpoints.data.aws_vpc_endpoint_service.this["ecr_dkr"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {
+Error: reading EC2 VPC Endpoint Services: operation error EC2: DescribeVpcEndpointServices, exceeded maximum number of attempts, 1, https response error StatusCode: 500, RequestID: , error while fetching xml error response code: XML syntax error on line 2: unquoted or missing attribute value in element
+  with module.vpc_endpoints_existing_sg.data.aws_vpc_endpoint_service.this["sts"],
+  on ../../modules/vpc-endpoints/main.tf line 11, in data "aws_vpc_endpoint_service" "this":
+  11: data "aws_vpc_endpoint_service" "this" {

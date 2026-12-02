@@ -7,8 +7,9 @@
     "summary": {
      "error": 0,
      "fail": 1,
-     "na": 22,
-     "pass": 0
+     "na": 21,
+     "pass": 0,
+     "undetermined": 1
     },
     "target": {
      "kind": "directory",
@@ -28,7 +29,8 @@
        ],
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "../../modules/iam-account/main.tf"
+         "uri": "modules/iam-account/main.tf",
+         "uriBaseId": "%SRCROOT%"
         },
         "region": {
          "startLine": 15
@@ -43,6 +45,35 @@
       "abt/v1": "2.8||module.iam_account.aws_iam_account_password_policy.this[0]"
      },
      "ruleId": "CIS-AWS-2.8"
+    },
+    {
+     "level": "note",
+     "locations": [
+      {
+       "logicalLocations": [
+        {
+         "fullyQualifiedName": "module.iam_account.aws_iam_account_password_policy.this[0]",
+         "kind": "resource"
+        }
+       ],
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "modules/iam-account/main.tf",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "startLine": 15
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Not decided (1 of 1 resource(s) depend on values known only after apply; not decided, check by hand): Password policy prevents reuse of the last 24 passwords: module.iam_account.aws_iam_account_password_policy.this[0]"
+     },
+     "partialFingerprints": {
+      "abt/v1": "2.9||module.iam_account.aws_iam_account_password_policy.this[0]"
+     },
+     "ruleId": "CIS-AWS-2.9"
     }
    ],
    "tool": {

@@ -1,7 +1,7 @@
 {
  "cis_version": "7.0.0",
  "exit_code": 1,
- "generated_at": "2026-12-02T16:08:27Z",
+ "generated_at": "2026-12-02T18:16:59Z",
  "mode": "account",
  "notes": [],
  "results": [
@@ -187,10 +187,10 @@
    "fix": "Create an instance profile with the permissions the workload needs and attach it (Terraform: iam_instance_profile on aws_instance; CLI: aws ec2 associate-iam-instance-profile).",
    "level": "Level 2",
    "locations": {},
-   "reason": "no instance profile on i-283c96c6139c05de5",
+   "reason": "no instance profile on i-92ec936e70bfb4d85",
    "region": "us-east-1",
    "resources": [
-    "i-283c96c6139c05de5"
+    "i-92ec936e70bfb4d85"
    ],
    "status": "fail",
    "title": "EC2 instances use an instance profile",
@@ -314,10 +314,10 @@
    "fix": "Encryption is set at creation: encrypted = true on aws_efs_file_system. Migrate data to a new encrypted file system.",
    "level": "Level 1",
    "locations": {},
-   "reason": "unencrypted: fs-c2157ede",
+   "reason": "unencrypted: fs-9baa178b",
    "region": "us-east-1",
    "resources": [
-    "fs-c2157ede"
+    "fs-9baa178b"
    ],
    "status": "fail",
    "title": "EFS file systems are encrypted",
@@ -331,7 +331,7 @@
    "fix": "Create one trail with is_multi_region_trail = true that records all management events, and keep logging on (Terraform: aws_cloudtrail).",
    "level": "Level 1",
    "locations": {},
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null,
    "resources": [
     "account"
@@ -348,7 +348,7 @@
    "fix": "Set enable_log_file_validation = true on every trail (CLI: aws cloudtrail update-trail --enable-log-file-validation).",
    "level": "Level 2",
    "locations": {},
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null,
    "resources": [],
    "status": "na",
@@ -380,7 +380,7 @@
    "fix": "Enable server access logging on the trail's S3 bucket to a separate log bucket (Terraform: aws_s3_bucket_logging).",
    "level": "Level 1",
    "locations": {},
-   "reason": "no trail delivers to S3",
+   "reason": "no trail visible from us-east-1 delivers to S3",
    "region": null,
    "resources": [],
    "status": "na",
@@ -395,7 +395,7 @@
    "fix": "Create a customer managed KMS key whose policy allows CloudTrail to use it and set kms_key_id on the trail.",
    "level": "Level 2",
    "locations": {},
-   "reason": "no CloudTrail trail",
+   "reason": "no CloudTrail trail visible from us-east-1",
    "region": null,
    "resources": [],
    "status": "na",
@@ -410,10 +410,10 @@
    "fix": "Set enable_key_rotation = true on symmetric customer managed keys (CLI: aws kms enable-key-rotation --key-id <id>).",
    "level": "Level 2",
    "locations": {},
-   "reason": "rotation off: 69073411-f0e2-40e4-adf6-2622060010b5",
+   "reason": "rotation off: 4b7c35ee-bcf8-47cc-b4b8-84fd36f67c41",
    "region": "us-east-1",
    "resources": [
-    "69073411-f0e2-40e4-adf6-2622060010b5"
+    "4b7c35ee-bcf8-47cc-b4b8-84fd36f67c41"
    ],
    "status": "fail",
    "title": "Customer managed KMS keys rotate",
@@ -427,11 +427,11 @@
    "fix": "Create a flow log for each VPC (Terraform: aws_flow_log with vpc_id; terraform-aws-modules/vpc: enable_flow_log = true).",
    "level": "Level 2",
    "locations": {},
-   "reason": "no flow log: vpc-75a2d1067f692d159, vpc-7d966f59c1c6edc8d",
+   "reason": "no flow log: vpc-23aad2b482da14847, vpc-f9036c4fc899cc0f9",
    "region": "us-east-1",
    "resources": [
-    "vpc-75a2d1067f692d159",
-    "vpc-7d966f59c1c6edc8d"
+    "vpc-23aad2b482da14847",
+    "vpc-f9036c4fc899cc0f9"
    ],
    "status": "fail",
    "title": "Every VPC has a flow log",
@@ -479,12 +479,12 @@
    "fix": "Remove or narrow the ingress allow rule to known source ranges; reach instances through Session Manager or a bastion instead.",
    "level": "Level 1",
    "locations": {},
-   "reason": "admin ports open to the internet: acl-243c621bafda60ee8, acl-38ff86aee3592656c, acl-51c9e8efca4811858",
+   "reason": "admin ports open to the internet: acl-6305d7806bb158f3d, acl-6c15ff01a62f249ee, acl-e0be712e92ffbf708",
    "region": "us-east-1",
    "resources": [
-    "acl-243c621bafda60ee8",
-    "acl-38ff86aee3592656c",
-    "acl-51c9e8efca4811858"
+    "acl-6305d7806bb158f3d",
+    "acl-6c15ff01a62f249ee",
+    "acl-e0be712e92ffbf708"
    ],
    "status": "fail",
    "title": "No network ACL allows SSH or RDP from anywhere",
@@ -498,10 +498,10 @@
    "fix": "Restrict the source to known ranges or remove the rule; use Session Manager or EC2 Instance Connect Endpoint for administration.",
    "level": "Level 1",
    "locations": {},
-   "reason": "22/3389 open to 0.0.0.0/0: sg-e4966f232f15cb6dd",
+   "reason": "22/3389 open to 0.0.0.0/0: sg-d211387f85c280360",
    "region": "us-east-1",
    "resources": [
-    "sg-e4966f232f15cb6dd"
+    "sg-d211387f85c280360"
    ],
    "status": "fail",
    "title": "No security group allows SSH or RDP from 0.0.0.0/0",
@@ -515,10 +515,10 @@
    "fix": "Restrict the IPv6 source to known ranges or remove the rule.",
    "level": "Level 1",
    "locations": {},
-   "reason": "22/3389 open to ::/0: sg-5c38067d8d107bc7f",
+   "reason": "22/3389 open to ::/0: sg-26c04c7d3707a1e56",
    "region": "us-east-1",
    "resources": [
-    "sg-5c38067d8d107bc7f"
+    "sg-26c04c7d3707a1e56"
    ],
    "status": "fail",
    "title": "No security group allows SSH or RDP from ::/0",
@@ -532,11 +532,11 @@
    "fix": "Manage the default group and remove all rules (Terraform: aws_default_security_group with no ingress or egress blocks; terraform-aws-modules/vpc: manage_default_security_group = true).",
    "level": "Level 2",
    "locations": {},
-   "reason": "default security group with rules: sg-05828e9ede7e4c83f, sg-3cf0ed87a0bddf3ca",
+   "reason": "default security group with rules: sg-296d956ccea99b0a7, sg-38ec5c6bd52cb3345",
    "region": "us-east-1",
    "resources": [
-    "sg-05828e9ede7e4c83f",
-    "sg-3cf0ed87a0bddf3ca"
+    "sg-296d956ccea99b0a7",
+    "sg-38ec5c6bd52cb3345"
    ],
    "status": "fail",
    "title": "Default security groups have no rules",
@@ -550,63 +550,65 @@
    "fix": "Set metadata_options { http_tokens = \"required\" } on instances and launch templates, or require it account-wide with aws_ec2_instance_metadata_defaults (CLI: aws ec2 modify-instance-metadata-options --http-tokens required).",
    "level": "Level 1",
    "locations": {},
-   "reason": "IMDSv1 allowed on i-283c96c6139c05de5",
+   "reason": "IMDSv1 allowed on i-92ec936e70bfb4d85",
    "region": "us-east-1",
    "resources": [
-    "i-283c96c6139c05de5"
+    "i-92ec936e70bfb4d85"
    ],
    "status": "fail",
    "title": "EC2 instances require IMDSv2",
    "why": "IMDSv1 answers any request from the instance, so a server-side request forgery bug can read the instance role's credentials."
   }
  ],
+ "source_prefix": "",
  "stats": {
   "per_check_s": {
    "2.10": 0.0,
    "2.11": 0.0,
    "2.12": 0.0,
-   "2.13": 0.058,
-   "2.14": 0.166,
-   "2.15": 0.013,
-   "2.16@us-east-1": 0.041,
-   "2.17": 0.016,
-   "2.18@us-east-1": 8.582,
-   "2.4": 2.065,
-   "2.5": 0.008,
-   "2.8": 0.006,
-   "2.9": 0.015,
-   "3.1.1": 0.059,
-   "3.1.4": 0.027,
-   "3.2.1@us-east-1": 0.312,
+   "2.13": 0.031,
+   "2.14": 0.075,
+   "2.15": 0.005,
+   "2.16@us-east-1": 0.061,
+   "2.17": 0.007,
+   "2.18@us-east-1": 22.614,
+   "2.4": 2.076,
+   "2.5": 0.011,
+   "2.8": 0.008,
+   "2.9": 0.008,
+   "3.1.1": 0.042,
+   "3.1.4": 0.029,
+   "3.2.1@us-east-1": 0.12,
    "3.2.2@us-east-1": 0.008,
-   "3.2.3@us-east-1": 0.008,
-   "3.3.1@us-east-1": 0.011,
-   "4.1": 0.011,
+   "3.2.3@us-east-1": 0.007,
+   "3.3.1@us-east-1": 0.013,
+   "4.1": 0.014,
    "4.2": 0.0,
-   "4.3@us-east-1": 0.04,
+   "4.3@us-east-1": 0.022,
    "4.4": 0.0,
    "4.5": 0.0,
-   "4.6@us-east-1": 0.037,
-   "4.7@us-east-1": 0.018,
-   "5.16@us-east-1": 0.164,
-   "6.1.1@us-east-1": 0.009,
-   "6.2@us-east-1": 0.016,
-   "6.3@us-east-1": 0.009,
-   "6.4@us-east-1": 0.024,
-   "6.5@us-east-1": 0.019,
-   "6.7@us-east-1": 0.011
+   "4.6@us-east-1": 0.038,
+   "4.7@us-east-1": 0.034,
+   "5.16@us-east-1": 0.13,
+   "6.1.1@us-east-1": 0.014,
+   "6.2@us-east-1": 0.021,
+   "6.3@us-east-1": 0.033,
+   "6.4@us-east-1": 0.028,
+   "6.5@us-east-1": 0.011,
+   "6.7@us-east-1": 0.029
   },
-  "seconds": 13.761
+  "seconds": 27.617
  },
  "summary": {
   "error": 1,
   "fail": 18,
   "na": 8,
-  "pass": 6
+  "pass": 6,
+  "undetermined": 0
  },
  "target": {
   "account": "123456789012",
-  "endpoint_url": "http://127.0.0.1:32771",
+  "endpoint_url": "http://127.0.0.1:32776",
   "principal": "arn:aws:sts::123456789012:user/moto",
   "regions": [
    "us-east-1"

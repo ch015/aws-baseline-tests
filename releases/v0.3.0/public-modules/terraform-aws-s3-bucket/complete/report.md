@@ -2,8 +2,8 @@
 
 - target: directory complete
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:46:56Z
-- result: **1 fail**, 0 error, 2 pass, 20 not applicable
+- abt 0.3.0, 2026-12-02T18:10:33Z
+- result: **1 fail**, 0 error, 0 undetermined, 2 pass, 20 not applicable
 
 > Planned with tofu 1.13.10 against a throwaway local Moto server in 16s; values that only the real account knows are unknown here.
 
@@ -54,7 +54,7 @@ AWS documentation: https://docs.aws.amazon.com/AmazonS3/latest/userguide/securit
 
 ```
 {
- "opa_eval_s": 0.115,
+ "opa_eval_s": 0.196,
  "resources_in_plan": 21
 }
 ```

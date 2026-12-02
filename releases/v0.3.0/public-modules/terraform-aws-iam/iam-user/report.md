@@ -2,10 +2,10 @@
 
 - target: directory iam-user
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:50:04Z
-- result: **1 fail**, 0 error, 1 pass, 21 not applicable
+- abt 0.3.0, 2026-12-02T18:13:23Z
+- result: **1 fail**, 0 error, 0 undetermined, 1 pass, 21 not applicable
 
-> Planned with tofu 1.13.10 against a throwaway local Moto server in 15s; values that only the real account knows are unknown here.
+> Planned with tofu 1.13.10 against a throwaway local Moto server in 11s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ AWS documentation: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.ht
 
 ```
 {
- "opa_eval_s": 0.103,
+ "opa_eval_s": 0.083,
  "resources_in_plan": 9
 }
 ```

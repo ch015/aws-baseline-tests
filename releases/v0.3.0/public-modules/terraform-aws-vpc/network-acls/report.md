@@ -2,15 +2,15 @@
 
 - target: directory network-acls
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:48:46Z
-- result: **2 fail**, 0 error, 3 pass, 18 not applicable
+- abt 0.3.0, 2026-12-02T18:12:13Z
+- result: **2 fail**, 0 error, 0 undetermined, 3 pass, 18 not applicable
 
 > Planned with tofu 1.13.10 against a throwaway local Moto server in 14s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
 | FAIL | 4.7 | L2 | Every VPC has a flow log | - | 1 of 1 resource(s) fail |
-| FAIL | 6.2 | L1 | No network ACL allows SSH or RDP from anywhere | - | 9 of 36 resource(s) fail |
+| FAIL | 6.2 | L1 | No network ACL allows SSH or RDP from anywhere | - | 7 of 36 resource(s) fail |
 | n/a | 2.8 | L1 | Password policy requires at least 14 characters | - | no resource in the plan that this item judges |
 | n/a | 2.9 | L1 | Password policy prevents reuse of the last 24 passwords | - | no resource in the plan that this item judges |
 | n/a | 2.13 | L1 | IAM users get permissions only through groups | - | no resource in the plan that this item judges |
@@ -49,14 +49,12 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.ht
 
 ### 6.2 No network ACL allows SSH or RDP from anywhere: fail
 
-9 of 36 resource(s) fail
+7 of 36 resource(s) fail
 
 - `module.vpc.aws_default_network_acl.this[0]` (../../main.tf:1457)
-- `module.vpc.aws_network_acl_rule.database_inbound[0]` (../../main.tf:582)
 - `module.vpc.aws_network_acl_rule.elasticache_inbound[0]` (../../main.tf:879)
 - `module.vpc.aws_network_acl_rule.intra_inbound[0]` (../../main.tf:1006)
 - `module.vpc.aws_network_acl_rule.private_inbound[0]` (../../main.tf:378)
-- `module.vpc.aws_network_acl_rule.public_inbound[0]` (../../main.tf:247)
 - `module.vpc.aws_network_acl_rule.public_inbound[3]` (../../main.tf:247)
 - `module.vpc.aws_network_acl_rule.public_inbound[4]` (../../main.tf:247)
 - `module.vpc.aws_network_acl_rule.redshift_inbound[0]` (../../main.tf:735)
@@ -72,7 +70,7 @@ AWS documentation: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-
 
 ```
 {
- "opa_eval_s": 0.121,
+ "opa_eval_s": 0.087,
  "resources_in_plan": 86
 }
 ```

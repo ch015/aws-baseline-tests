@@ -1,7 +1,7 @@
 # abt verify account: B-moto-pypi
 
-- apply: failed in 18.6 s
-- scan: 11.8 s, 28/33 items as expected
+- apply: failed in 20.5 s
+- scan: 15.0 s, 28/33 items as expected
 - egress gate refusals during apply: 0
 
 | item | expected | observed | detail |
@@ -16,7 +16,7 @@
 | 2.13 | fail | fail | direct policies on abt-demo-console |
 | 2.14 | fail | fail | full admin via arn:aws:iam::aws:policy/AdministratorAccess |
 | 2.15 | pass | pass | AWSSupportAccess on role(s) abt-demo-support |
-| 2.16 | fail | fail | no instance profile on i-bfc5c868be63942ad |
+| 2.16 | fail | fail | no instance profile on i-5dc70b6410f12cf16 |
 | 2.17 | na | na | no server certificates in IAM |
 | 2.18 | fail | error **≠** | ListAnalyzers: 500 |
 | 3.1.1 | fail | fail | no TLS-only deny on abt-demo-logs, abt-demo-trail |
@@ -24,21 +24,21 @@
 | 3.2.1 | na | na | no DB instances or clusters |
 | 3.2.2 | na | na | no DB instances |
 | 3.2.3 | na | na | no DB instances |
-| 3.3.1 | fail | fail | unencrypted: fs-8c6127df |
-| 4.1 | pass | fail **≠** | no CloudTrail trail |
-| 4.2 | pass | na **≠** | no CloudTrail trail |
+| 3.3.1 | fail | fail | unencrypted: fs-7295f967 |
+| 4.1 | pass | fail **≠** | no CloudTrail trail visible from us-east-1 |
+| 4.2 | pass | na **≠** | no CloudTrail trail visible from us-east-1 |
 | 4.3 | pass | pass | recording all types: default |
-| 4.4 | pass | na **≠** | no trail delivers to S3 |
-| 4.5 | pass | na **≠** | no CloudTrail trail |
-| 4.6 | fail | fail | rotation off: eaedf994-5479-47c6-8b03-8efcf81e8d85 |
-| 4.7 | fail | fail | no flow log: vpc-9bd8489c982677bfe, vpc-e3fe13f48483a0cce |
+| 4.4 | pass | na **≠** | no trail visible from us-east-1 delivers to S3 |
+| 4.5 | pass | na **≠** | no CloudTrail trail visible from us-east-1 |
+| 4.6 | fail | fail | rotation off: ef9fd811-3ef5-497e-b6df-c44685352e89 |
+| 4.7 | fail | fail | no flow log: vpc-659ecc9c7eddfd025, vpc-778f4265e8c52783e |
 | 5.16 | fail | fail | Security Hub not enabled in us-east-1 |
 | 6.1.1 | pass | pass | on in us-east-1 |
-| 6.2 | fail | fail | admin ports open to the internet: acl-05d2a16857c39171f, acl-80af4cd14a05d0927, acl-dd40bc485da049f41 |
-| 6.3 | fail | fail | 22/3389 open to 0.0.0.0/0: sg-8186c3e5eccca219e |
-| 6.4 | fail | fail | 22/3389 open to ::/0: sg-ae3165958fd673e99 |
-| 6.5 | fail | fail | default security group with rules: sg-5c7c4bb583a0337ff, sg-7a04fd9e84877d623 |
-| 6.7 | fail | fail | IMDSv1 allowed on i-bfc5c868be63942ad |
+| 6.2 | fail | fail | admin ports open to the internet: acl-6228a743ca8160f7c, acl-7b38693ccd9f6ed02, acl-a9306e553b05093e3 |
+| 6.3 | fail | fail | 22/3389 open to 0.0.0.0/0: sg-f9b020222d6375734 |
+| 6.4 | fail | fail | 22/3389 open to ::/0: sg-e1edaf5348adc3313 |
+| 6.5 | fail | fail | default security group with rules: sg-1bfab94f6f6e4a022, sg-d410a6aca8f88f961 |
+| 6.7 | fail | fail | IMDSv1 allowed on i-5dc70b6410f12cf16 |
 
 Apply errors:
 

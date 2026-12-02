@@ -22,6 +22,9 @@ expectations, not with AWS; nobody has adjudicated the deviations yet.
 
 ## Real-use checks
 
+Re-run on 2026-12-03 at commit `dca6e31`, after the implementation review fixes
+(docs/verification.md §5); verdicts are the same as the first run, timings differ.
+
 - `public-modules/`: `abt scan iac` on 14 pinned terraform-aws-modules examples
   (`uv run python scripts/scan-public-modules.py`). Per example `report.md`,
   `findings.json`, `findings.sarif`; `summary.md` and `summary.json` for all. The

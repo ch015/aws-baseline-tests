@@ -85,7 +85,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "no instance profile on i-706dc32d3e7807d67",
+   "reason": "no instance profile on i-87a6871f906e3f9d8",
    "region": "us-east-1"
   },
   {
@@ -149,7 +149,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "unencrypted: fs-abfaa503df394a29a",
+   "reason": "unencrypted: fs-45f0bce796f242f28",
    "region": "us-east-1"
   },
   {
@@ -197,7 +197,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "rotation off: 5aca2144-1f37-403a-b521-26944ffcd2b9",
+   "reason": "rotation off: 5c8ecfa5-1275-4a2a-8b4f-51fa4cc5c92e",
    "region": "us-east-1"
   },
   {
@@ -205,7 +205,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "no flow log: vpc-ace9fabf, vpc-default-us-east-1",
+   "reason": "no flow log: vpc-default-us-east-1, vpc-e1dad348",
    "region": "us-east-1"
   },
   {
@@ -229,7 +229,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "admin ports open to the internet: acl-11ab55eecc9741661, acl-abd4106c9a18acd23, acl-default",
+   "reason": "admin ports open to the internet: acl-60fb2a270c987005b, acl-788a56177d13eea30, acl-default",
    "region": "us-east-1"
   },
   {
@@ -237,7 +237,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "22/3389 open to 0.0.0.0/0: sg-f121e1a85441630cd",
+   "reason": "22/3389 open to 0.0.0.0/0: sg-a0e3ef12cb75a3f2e",
    "region": "us-east-1"
   },
   {
@@ -245,7 +245,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "22/3389 open to ::/0: sg-fcf66e7c98c1a1223",
+   "reason": "22/3389 open to ::/0: sg-3990d10ec7f94564d",
    "region": "us-east-1"
   },
   {
@@ -253,7 +253,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "default security group with rules: sg-default-us-east-1, sg-ee22a6b56ecc2e5f3",
+   "reason": "default security group with rules: sg-default-us-east-1, sg-f2b3e46f0bb4271bb",
    "region": "us-east-1"
   },
   {
@@ -261,7 +261,7 @@
    "expected": "fail",
    "match": true,
    "observed": "fail",
-   "reason": "IMDSv1 allowed on i-706dc32d3e7807d67",
+   "reason": "IMDSv1 allowed on i-87a6871f906e3f9d8",
    "region": "us-east-1"
   }
  ],
@@ -269,13 +269,15 @@
   "apply": {
    "ok": true,
    "resources": 36,
-   "seconds": 22.0
+   "seconds": 18.5
   },
   "backend": "C-floci-docker",
   "container_peers": {
    "errors": [],
    "external": [],
-   "private": []
+   "private": [
+    "tcp6 172.17.0.1:39220"
+   ]
   },
   "egress_refused_during_apply": [],
   "info": {
@@ -292,6 +294,6 @@
   "items": 33,
   "match": 33,
   "mismatch": [],
-  "scan_seconds": 40.3
+  "scan_seconds": 26.7
  }
 }

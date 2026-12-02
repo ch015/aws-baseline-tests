@@ -2,10 +2,10 @@
 
 - target: directory account-public-access
 - CIS AWS Foundations Benchmark 7.0.0 (own-words summaries; not the benchmark text)
-- abt 0.3.0, 2026-12-02T15:47:11Z
-- result: **0 fail**, 0 error, 0 pass, 23 not applicable
+- abt 0.3.0, 2026-12-02T18:10:46Z
+- result: **0 fail**, 0 error, 0 undetermined, 0 pass, 23 not applicable
 
-> Planned with tofu 1.13.10 against a throwaway local Moto server in 13s; values that only the real account knows are unknown here.
+> Planned with tofu 1.13.10 against a throwaway local Moto server in 11s; values that only the real account knows are unknown here.
 
 | status | CIS | level | check | region | detail |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@
 
 ```
 {
- "opa_eval_s": 0.089,
+ "opa_eval_s": 0.056,
  "resources_in_plan": 1
 }
 ```
