@@ -334,6 +334,28 @@ def _cmd_scan_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify_account(args: argparse.Namespace) -> int:
+    if (stop := _research("abt verify account")) is not None:
+        return stop
+    from .tools import find_tool
+    from .verify import verify_account
+
+    tofu = find_tool("tofu")
+    if tofu is None:
+        print("abt verify account: run `abt tools fetch --with-tofu` and `abt runtime prepare` first", file=sys.stderr)
+        return 2
+    code = 0
+    for bid in args.backend:
+        s = verify_account(bid, tofu, log=lambda m: print(m, file=sys.stderr))
+        print(f"{bid}: apply {'ok' if s['apply']['ok'] else 'FAILED'}, {s['match']}/{s['items']} items as expected"
+              f" -> {s['out']}/comparison.md")
+        for m in s["mismatch"]:
+            print(f"  {m['cis_id']}: expected {m['expected']}, got {m['observed']} ({m['reason'][:120]})")
+        if s["mismatch"] or not s["apply"]["ok"]:
+            code = 1
+    return code
+
+
 def _add_output_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--out", metavar="DIR", help="write report.md, report.html, findings.json, findings.sarif here")
     p.add_argument("--format", type=_formats, default=["md", "html", "json", "sarif"], metavar="LIST",
@@ -382,6 +404,16 @@ def build_parser() -> argparse.ArgumentParser:
     sacc.set_defaults(func=_cmd_scan_account)
     scan_sub.add_parser("list-checks", help="list the CIS items each scan mode checks").set_defaults(
         func=_cmd_scan_list)
+
+    verify = sub.add_parser("verify", help="check abt itself end to end on local emulators (needs a clone)")
+    verify_sub = verify.add_subparsers(dest="verify_command", required=True)
+    vacc = verify_sub.add_parser(
+        "account", help="apply examples/account-demo to a local emulator, scan it, compare with expected.yaml",
+        description="Exit 0 when every item got its expected verdict, 1 otherwise. Docker backends need a "
+                    "Docker daemon and `abt runtime prepare --with-docker`.")
+    vacc.add_argument("--backend", action="append", required=True,
+                      help="B-moto-pypi, B-moto-docker or C-floci-docker (repeatable)")
+    vacc.set_defaults(func=_cmd_verify_account)
 
     tools = sub.add_parser("tools", help="manage pinned external binaries")
     tools_sub = tools.add_subparsers(dest="tools_command", required=True)

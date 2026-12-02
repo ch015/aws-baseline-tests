@@ -117,6 +117,7 @@ class ReadOnlySession:
         from botocore.config import Config
 
         self.endpoint_url = guard.check_loopback(endpoint_url) if endpoint_url else None
+        self.gate = None
         self.kind = "emulator" if self.endpoint_url else "aws"
         retries = {"max_attempts": 5, "mode": "adaptive"}
         if self.endpoint_url:
@@ -126,8 +127,15 @@ class ReadOnlySession:
                 aws_access_key_id=guard.EMULATOR_ACCESS_KEY, aws_secret_access_key=guard.EMULATOR_SECRET_KEY,
                 aws_session_token=None, region_name=default_region or "us-east-1",
                 botocore_session=guard._bare_botocore_session())
+            # S3 Control puts the account id in front of the host (123456789012.127.0.0.1).
+            # As in the v0.2 runtime, such requests go through abt's egress gate, which
+            # forwards only to this emulator and refuses everything else.
+            from .egress import EgressGate
+
+            self.gate = EgressGate(self.endpoint_url).start()
             self._config = Config(retries=retries, connect_timeout=5, read_timeout=120,
-                                  proxies={}, s3={"addressing_style": "path"})
+                                  proxies={"http": self.gate.url, "https": self.gate.url},
+                                  s3={"addressing_style": "path"})
         else:
             self._session = boto3.session.Session(profile_name=profile, region_name=default_region)
             self._config = Config(retries=retries, connect_timeout=10, read_timeout=120,
@@ -142,8 +150,14 @@ class ReadOnlySession:
         # Each client has its own event emitter: "before-call" covers every operation of it.
         c.meta.events.register_first("before-call", _hook(service))
         if self.endpoint_url:
-            c.meta.events.register_last("before-send", guard.refusal_hook(via_gate=False))
+            c.meta.events.register_last("before-send", guard.refusal_hook(via_gate=True))
         return c
+
+    def close(self) -> None:
+        gate = getattr(self, "gate", None)
+        if gate is not None:
+            gate.stop()
+            self.gate = None
 
     def identity(self) -> dict:
         ident = self.client("sts").get_caller_identity()

@@ -315,3 +315,14 @@ def test_cli_prints_the_iam_policy():
     proc = subprocess.run([sys.executable, "-m", "abt.cli", "scan", "account", "--print-iam-policy"],
                           capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0 and json.loads(proc.stdout) == iam_policy()
+
+
+def test_demo_account_expectations_cover_every_account_item():
+    """examples/account-demo/expected.yaml (abt verify account): ids stay strings (an
+    unquoted 2.10 would load as the float 2.1) and cover exactly the account items."""
+    import yaml
+
+    raw = yaml.safe_load((ROOT / "examples" / "account-demo" / "expected.yaml").read_text())
+    assert all(isinstance(k, str) for k in raw)
+    assert set(raw) == set(scan_items("account"))
+    assert set(raw.values()) <= {"pass", "fail", "na"}
