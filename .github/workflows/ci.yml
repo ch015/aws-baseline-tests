@@ -28,7 +28,7 @@ jobs:
           uv sync --frozen
           uv run abt tools fetch
       - name: Lint
-        run: uv run ruff check src tests
+        run: uv run ruff check src tests scripts
       - name: Validate catalog and fixtures (offline)
         run: |
           uv run abt catalog validate
@@ -44,6 +44,32 @@ jobs:
           for f in scores.json report.md verdicts.jsonl; do cmp results/*/$f /tmp/first/*/$f; done
       - name: CIS phrase check against the pinned Prowler mapping (download, SHA-256 checked, not kept)
         run: uv run abt check-cis-text --fetch-prowler-reference
+
+  install-and-scan:
+    # v0.3: install abt as a tool from this checkout (the README path) and scan a committed
+    # plan outside the clone. Checks the exit-code contract and the published IAM policy.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Install as a tool and scan a plan from another directory
+        run: |
+          uv tool install "$GITHUB_WORKSPACE"
+          cd "$RUNNER_TEMP"
+          abt --version
+          abt tools fetch
+          set +e
+          abt scan iac "$GITHUB_WORKSPACE/fixtures/iam_password/m-length-13/plan.json" --out scan --stdout none
+          code=$?
+          set -e
+          test "$code" -eq 1
+          test -s scan/report.html && test -s scan/findings.sarif
+          abt scan account --print-iam-policy | diff - "$GITHUB_WORKSPACE/docs/iam-policy.json"
 
   checkov-baseline:
     # Review m-11: run the B1 baseline in a container started with `--network none`,

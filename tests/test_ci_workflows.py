@@ -30,3 +30,19 @@ def test_runtime_job_is_manual_and_runs_twice_and_compares():
     for s in steps:
         if "abt runtime run" in s.get("run", ""):
             assert 0 < s.get("timeout-minutes", 0) <= 30, s["name"]
+
+
+def test_v03_verify_job_is_manual_and_ci_installs_as_a_tool():
+    _, on = _load("verify.yml")
+    assert set(on) == {"workflow_dispatch"}
+    doc, _ = _load("ci.yml")
+    runs = "\n".join(s.get("run", "") for s in doc["jobs"]["install-and-scan"]["steps"])
+    assert "uv tool install" in runs and "abt scan iac" in runs and "--print-iam-policy" in runs
+
+
+def test_every_action_is_pinned_by_commit():
+    import re
+
+    for path in WF.glob("*.yml"):
+        for ref in re.findall(r"uses:\s*(\S+)", path.read_text()):
+            assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", ref), (path.name, ref)
