@@ -33,8 +33,22 @@ Downloaded at setup, not redistributed
 - OPA v1.23.0 (Apache-2.0), OpenTofu v1.13.10 (MPL-2.0, optional): tools.lock.json,
   SHA-256 checked, stored in .tools/ (gitignored).
 - Python packages pinned in uv.lock, each under its own license; Checkov 3.4.11
-  (Apache-2.0) only with the optional `checkov` extra. Moto 5.2.6 (Apache-2.0),
-  boto3/botocore (Apache-2.0) and Flask (BSD-3-Clause) for the v0.2 runtime.
+  (Apache-2.0) only with the optional `checkov` extra.
+- Moto 5.2.6 (Apache-2.0), boto3/botocore (Apache-2.0) and Flask (BSD-3-Clause) are
+  core dependencies from v0.3: the account scan reads AWS with boto3, and directory
+  scans plan against a local Moto server.
 - Emulator images, pulled by digest (emulators.lock.json), never redistributed:
   motoserver/moto 5.2.6 (Apache-2.0); floci/floci 2.5.0 (MIT per its image label;
   its base image is Red Hat UBI 9 micro under the UBI EULA).
+
+Downloaded by verification scripts, not redistributed
+----------------------------------------------------
+- scripts/scan-public-modules.py clones examples of the terraform-aws-modules project
+  (terraform-aws-s3-bucket, -security-group, -vpc, -rds, -iam, -kms, -ec2-instance;
+  Apache License 2.0 per each repository's LICENSE file) at the commits pinned
+  in experiments/v0.3-public-modules.yaml into the gitignored work directory. Planning
+  them downloads the providers and registry modules they declare, each under its own
+  license. Only abt's findings about them are published (docs/verification.md); no
+  module code is copied.
+- `abt scan iac <dir>` downloads whatever providers and modules the scanned code
+  declares, from the registries it names.
