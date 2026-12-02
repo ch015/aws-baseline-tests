@@ -100,7 +100,8 @@ def _cmd_runtime_run(args: argparse.Namespace) -> int:
     from .runtime import run_runtime
 
     try:
-        outdir = run_runtime(Path(args.experiment), backends=args.backend or None, only=args.only or None)
+        outdir = run_runtime(Path(args.experiment), backends=args.backend or None, only=args.only or None,
+                             resume=args.resume, time_cap=args.time_cap)
     except (RuntimeError, TimeoutError) as exc:
         print(f"abt runtime run: {exc}", file=sys.stderr)
         return 2
@@ -422,6 +423,10 @@ def build_parser() -> argparse.ArgumentParser:
     rrun.add_argument("experiment", help="experiment file, e.g. experiments/v0.2-runtime.yaml")
     rrun.add_argument("--backend", action="append", help="backend id (repeatable); default: the experiment's list")
     rrun.add_argument("--only", action="append", help="fixture id prefix (repeatable), e.g. s3/")
+    rrun.add_argument("--resume", action="store_true",
+                      help="reuse fixtures an interrupted run of the same run_id finished (.work/runtime-checkpoints/)")
+    rrun.add_argument("--time-cap", type=float, metavar="SECONDS",
+                      help="override the experiment's time_cap_seconds; 0 means no cap")
     rrun.set_defaults(func=_cmd_runtime_run)
     prep = runtime_sub.add_parser(
         "prepare", help="(network) cache the pinned AWS provider; --with-docker also pulls the Moto and Floci images by digest")

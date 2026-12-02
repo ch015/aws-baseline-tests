@@ -1,0 +1,19 @@
+# v0.3 runtime experiment: every fixture on Moto (PyPI) and Floci, for the independent
+# Moto-Floci pair agreement and the E_strict / E_lenient item judgments (DESIGN §7.3).
+# No time cap (the owner lifted it): Floci needs about 40 s per fixture with one worker.
+# Interrupted? Run the same command with --resume; finished fixtures are kept.
+#   uv run abt runtime run experiments/v0.3-runtime-pairs.yaml
+name: v0.3-runtime-pairs
+cis_version: 7.0.0
+seed: 20261129
+bootstrap_resamples: 10000
+backends:
+  - B-moto-pypi
+  - C-floci-docker
+fixtures: all
+apply_timeout_seconds: 600
+workers_per_backend:
+  B-moto-pypi: 4
+  C-floci-docker: 1          # one emulator container at a time (shared Docker VM)
+time_cap_seconds: 0          # 0 = no cap
+planned_fixture_count: 350

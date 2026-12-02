@@ -141,6 +141,40 @@ def deployed_accuracy(catalog, fixtures, impacts, verdicts: list[dict], tool: st
     return acc
 
 
+def e_judgments(fixtures, verdicts: list[dict], tools: list[str], backends: dict, deploy: dict[str, dict],
+                covered: dict[str, set[str]], items: list[str]) -> dict:
+    """E_strict / E_lenient per item (DESIGN §7.3).
+
+    A backend *confirms* item q when q is in its Q_{v,b} (every API attribute answered)
+    and, on every fixture with a reviewed expectation for q that deployed on it, its
+    verdict equals the expectation (at least one such fixture). A lineage confirms q when
+    it has a backend that confirms q and none of its backends contradicts it (Moto PyPI
+    and Moto Docker are one lineage). E_lenient: at least one lineage confirms q.
+    E_strict: at least two different lineages confirm q.
+    """
+    expected = {(f.id, q): v for f in fixtures for q, v in f.expected.items()}
+    got = {(r["tool"], r["fixture_id"], r["cis_id"]): r["verdict"] for r in verdicts}
+    out = {}
+    for q in items:
+        per_backend, lineage_state = {}, {}
+        for t in tools:
+            bid = t.split("@")[1]
+            lin = backends[bid]["lineage"]
+            ok_fixtures = [f.id for f in fixtures if deploy.get(bid, {}).get(f.id, {}).get("ok")
+                           and (f.id, q) in expected]
+            mism = sorted(x for x in ok_fixtures if got.get((t, x, q)) != expected[(x, q)])
+            supported = q in covered.get(t, set())
+            confirms = supported and bool(ok_fixtures) and not mism
+            per_backend[bid] = {"lineage": lin, "in_Q_v_b": supported, "compared": len(ok_fixtures),
+                                "mismatches": mism, "confirms": confirms}
+            if supported and ok_fixtures:
+                lineage_state.setdefault(lin, []).append(confirms)
+        confirming = sorted(lin for lin, states in lineage_state.items() if states and all(states))
+        out[q] = {"E_strict": len(confirming) >= 2, "E_lenient": len(confirming) >= 1,
+                  "confirming_lineages": confirming, "backends": per_backend}
+    return out
+
+
 def deviations(verdicts: list[dict], fixtures, catalog, tools: list[str], backends: dict) -> list[dict]:
     """Every (backend, fixture, item) where the runtime verdict differs from the reviewed
     expectation, or the check errored. DESIGN §6.3 deviation catalogue fields."""
@@ -226,11 +260,50 @@ def _runtime_inputs(exp_bytes: bytes, tools: list[str], backends: list, tofu: Pa
     return inputs
 
 
+def _checkpoint_path(resume_dir: Path | None, backend_id: str, fixture_id: str) -> Path | None:
+    if resume_dir is None:
+        return None
+    return resume_dir / backend_id / (fixture_id.replace("/", "__") + ".json")
+
+
+def load_checkpoint(path: Path | None) -> dict | None:
+    """A finished fixture of an interrupted run (`abt runtime run --resume`). Only fixtures
+    that ran to the end are saved, so a resumed run redoes the one that was cut off."""
+    if path is None or not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _save_checkpoint(path: Path | None, data: dict) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, sort_keys=True))
+    tmp.replace(path)
+
+
 def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, apply_timeout: float,
-                deadline: float, log) -> dict:
-    """One emulator instance and its own egress gate; fixtures run one after another."""
+                deadline: float, log, resume_dir: Path | None = None) -> dict:
+    """One emulator instance and its own egress gate; fixtures run one after another.
+    With `resume_dir`, every finished fixture is saved there, and fixtures already saved
+    by an earlier, interrupted run of the same run_id are taken from there."""
     tool = runtime_tool(backend.id)
     verdicts, observations, timing, deploy = [], {}, [], {}
+    resumed = []
+    todo = []
+    for f in fixtures:
+        cp = load_checkpoint(_checkpoint_path(resume_dir, backend.id, f.id))
+        if cp is None:
+            todo.append(f)
+            continue
+        resumed.append(cp)
+    if resumed:
+        log(f"  {backend.id}: {len(resumed)} fixture(s) taken from the checkpoint of an interrupted run")
+    fixtures = todo
     t0 = time.monotonic()
     try:
         backend.start()
@@ -248,6 +321,11 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 "info": backend.info(), "start_error": reason, "cleanup_failed": list(getattr(backend, "cleanup_failed", [])),
                 "incomplete": [{"fixture_id": f.id, "reason": reason} for f in fixtures]}
     startup = time.monotonic() - t0
+    for cp in resumed:
+        verdicts.extend(cp["verdicts"])
+        observations.update({(cp["fixture_id"], q): obs for q, obs in cp["observations"].items()})
+        timing.append(cp["timing"])
+        deploy[cp["fixture_id"]] = cp["deploy"]
     incomplete: list[dict] = []
     # Review IMPL-v0.2 m-09: sockets of the emulator container itself (Docker backends).
     egress = {"samples": 0, "external_peers": set(), "private_peers": set(), "sample_errors": set()}
@@ -304,6 +382,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 error = stable_text(res.error) if res.error else None
                 deploy[f.id] = {"ok": res.ok, "error": error}
                 ctx = Ctx(factory)
+                n_before, refused_before = len(verdicts), len(gate.refused)
                 for q in items:
                     cr = run_check(q, ctx) if res.ok else None
                     rec = record(f.id, q, tool, cr.verdict if cr else "error",
@@ -318,6 +397,11 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
                 timing.append({"fixture_id": f.id, "reset_s": round(t_apply - t_reset, 3),
                                "apply_s": round(t_check - t_apply, 3), "check_s": round(t_end - t_check, 3),
                                "deploy_ok": res.ok})
+                if len(gate.refused) == refused_before:  # a fixture with refusals is redone on resume
+                    _save_checkpoint(_checkpoint_path(resume_dir, backend.id, f.id), {
+                        "fixture_id": f.id, "verdicts": verdicts[n_before:], "timing": timing[-1],
+                        "deploy": deploy[f.id],
+                        "observations": {q: obs for (x, q), obs in observations.items() if x == f.id}})
                 log(f"  {backend.id} {f.id}: {'ok' if res.ok else 'DEPLOY FAILED'} "
                     f"apply {t_check - t_apply:.1f}s check {t_end - t_check:.1f}s")
             refused, forwarded = list(gate.refused), gate.forwarded
@@ -330,7 +414,7 @@ def _run_worker(backend, fixtures, items: list[str], tofu: Path, *, seed: int, a
 
 
 def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed: int, apply_timeout: float,
-                deadline: float, workers: int = 1, log=print) -> dict:
+                deadline: float, workers: int = 1, log=print, resume_dir: Path | None = None) -> dict:
     """Run every fixture on `workers` independent instances of one backend.
 
     Each instance has its own state, reset before every fixture, so splitting the fixture
@@ -344,7 +428,8 @@ def run_backend(backend_id: str, fixtures, items: list[str], tofu: Path, *, seed
     t0 = time.monotonic()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(_run_worker, make_backend(backend_id), chunk, items, tofu, seed=seed,
-                               apply_timeout=apply_timeout, deadline=deadline, log=log) for chunk in chunks]
+                               apply_timeout=apply_timeout, deadline=deadline, log=log,
+                               resume_dir=resume_dir) for chunk in chunks]
         parts = [fut.result() for fut in futures]
     wall = time.monotonic() - t0
     merged = {"tool": runtime_tool(backend_id), "verdicts": [], "observations": {}, "timing": [], "deploy": {},
@@ -400,7 +485,8 @@ def timing_summary(per_backend: dict, planned_fixture_count: int) -> dict:
 
 
 def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str] | None = None,
-                only: list[str] | None = None, log=print) -> Path:
+                only: list[str] | None = None, log=print, resume: bool = False,
+                time_cap: float | None = None) -> Path:
     exp_bytes = path.read_bytes()
     exp = yaml.safe_load(exp_bytes)
     problems = verify_plans()
@@ -429,7 +515,16 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
     run_id = f"{exp['name']}-" + hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:12]
     outdir = out_root / run_id
     started = time.time()
-    deadline = time.monotonic() + float(exp.get("time_cap_seconds", 1800))
+    cap = time_cap if time_cap is not None else float(exp.get("time_cap_seconds", 1800))
+    deadline = time.monotonic() + (cap if cap > 0 else 10 * 365 * 86400)
+    # Checkpoints live outside results/ and are keyed by run_id: the same inputs resume,
+    # any change of code, fixtures or emulator image starts a new run.
+    resume_dir = WORK_DIR / "runtime-checkpoints" / run_id
+    if not resume and resume_dir.exists():
+        import shutil
+
+        shutil.rmtree(resume_dir)
+    log(f"run_id {run_id}; checkpoints in {resume_dir}" + (" (resuming)" if resume else ""))
 
     static = OpaRunner()
     verdicts = [r for f in fixtures for r in static.evaluate(f, items)]
@@ -446,7 +541,7 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
             log(f"backend {b.id}: {len(fixtures)} fixture(s), {workers} worker(s)")
             futures[b.id] = pool.submit(run_backend, b.id, fixtures, items, tofu, seed=int(exp["seed"]),
                                         apply_timeout=float(exp.get("apply_timeout_seconds", 600)),
-                                        deadline=deadline, workers=workers, log=log)
+                                        deadline=deadline, workers=workers, log=log, resume_dir=resume_dir)
         for b in backend_objs:
             per_backend[b.id] = futures[b.id].result()
             verdicts.extend(per_backend[b.id]["verdicts"])
@@ -498,6 +593,8 @@ def run_runtime(path: Path, *, out_root: Path = RESULTS_DIR, backends: list[str]
                                    "external_peers": r["container_egress"]["external_peers"]}
                              for bid, r in per_backend.items() if r.get("container_egress")},
         "unverifiable": unverifiable(catalog, items, verdicts, rt_tools, support),
+        "e_judgments": e_judgments(fixtures, verdicts, rt_tools, binfo,
+                                   {bid: r["deploy"] for bid, r in per_backend.items()}, covered, items),
         "fixtures_selected": len(fixtures),
         "fixtures_total": len(all_fixtures),
     }

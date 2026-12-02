@@ -107,6 +107,32 @@ def render_runtime(scores: dict, deviations: list[dict]) -> str:
         lines += ["", "Shared-implementation pairs (same lineage) are reported for completeness and are not "
                   "fidelity evidence."]
 
+    ej = rt.get("e_judgments")
+    if ej:
+        strict = [q for q, v in ej.items() if v["E_strict"]]
+        lenient = [q for q, v in ej.items() if v["E_lenient"] and not v["E_strict"]]
+        lines += ["", "## E_strict / E_lenient (DESIGN §7.3)", "",
+                  "A backend confirms an item when the item is in its Q_v,b and every deployed fixture with a "
+                  "reviewed expectation got the expected verdict. E_strict needs two different lineages to "
+                  "confirm; E_lenient one. Emulator agreement only, not AWS.", "",
+                  f"- E_strict ({len(strict)}): {', '.join(strict) or '—'}",
+                  f"- E_lenient only ({len(lenient)}): {', '.join(lenient) or '—'}",
+                  f"- neither ({len(ej) - len(strict) - len(lenient)}): "
+                  + (", ".join(q for q, v in ej.items() if not v["E_lenient"]) or "—"), "",
+                  "| item | E_strict | E_lenient | " + " | ".join(next(iter(ej.values()))["backends"]) + " |",
+                  "|---|---|---|" + "---|" * len(next(iter(ej.values()))["backends"])]
+        for q, v in ej.items():
+            cells = []
+            for b in v["backends"].values():
+                if not b["in_Q_v_b"]:
+                    cells.append("outside Q_v,b")
+                elif b["confirms"]:
+                    cells.append(f"confirms ({b['compared']})")
+                else:
+                    cells.append(f"{len(b['mismatches'])}/{b['compared']} differ")
+            lines.append(f"| {q} | {'yes' if v['E_strict'] else 'no'} | {'yes' if v['E_lenient'] else 'no'} | "
+                         + " | ".join(cells) + " |")
+
     lines += ["", "## Deviations (runtime verdict ≠ reviewed expectation)", "",
               f"{len(deviations)} record(s); full list in `deviations.json`. Each needs a human decision "
               "(emulator deviation, fixture or expectation error, or check error); see docs/adjudication.md.", ""]
