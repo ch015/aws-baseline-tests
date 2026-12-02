@@ -6,10 +6,10 @@
 
 ## 내 데이터로 5분 안에 써 보기
 
-요구 사항: macOS 또는 Linux(amd64·arm64), [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기).
+요구 사항: macOS 또는 Linux(amd64·arm64), Python 3.12 또는 3.13, [uv](https://docs.astral.sh/uv/), git, 네트워크(설치와 OPA·OpenTofu 내려받기, 디렉터리 점검 때 provider 내려받기).
 
 ```sh
-# 1. 설치 (pipx도 됩니다: pipx install git+https://github.com/ch015/aws-baseline-tests)
+# 1. 설치 (pipx: pipx install --python python3.12 git+https://github.com/ch015/aws-baseline-tests)
 uv tool install git+https://github.com/ch015/aws-baseline-tests
 abt tools fetch --with-tofu     # OPA v1.23.0, OpenTofu v1.13.10 (SHA-256 검증, ~/.cache/abt/tools)
 

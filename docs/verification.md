@@ -122,3 +122,27 @@ uv run abt verify account --backend C-floci-docker --backend B-moto-docker
 ## 3. 연구 실행: Floci 전체와 Moto 대 Floci 독립 쌍
 
 `uv run abt runtime run experiments/v0.3-runtime-pairs.yaml`(커밋 `63cffba`, 새 clone, 49분 28초). 결과와 해석은 README "v0.3 연구 실행"과 [releases/v0.3.0/](../releases/v0.3.0/)에 있습니다. 독립 쌍 agreement 0.96(163/170), κ 0.91, E_strict 8개, E_lenient만 3개.
+
+## 4. 새 clone 실물 검증 (README 명령 그대로)
+
+2026-12-03, 커밋 `f9d8652`를 `/private/tmp/claude-501/` 아래 새 디렉터리에 clone해서 실행했습니다. 도구 설치 위치는 다른 작업과 섞이지 않게 `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`, `ABT_HOME`, `PIPX_HOME`, `PIPX_BIN_DIR`만 임시 디렉터리로 바꿨습니다. 저장소가 아직 비공개라 `git+https://...` 대신 clone 경로로 설치했습니다.
+
+| 단계 | 명령 | 결과 |
+|---|---|---|
+| 설치 | `uv tool install <clone>` | 1초, `abt 0.3.0` |
+| 도구 | `abt tools fetch --with-tofu` (저장소 밖 디렉터리) | OPA·OpenTofu SHA-256 확인, 5초 |
+| 디렉터리 점검 | `abt scan iac iam-account --out abt-report` (`terraform-aws-iam` v6.12.0 예제 사본) | 27초, 1 fail(2.8), 종료 코드 1, 4개 파일 생성 |
+| plan JSON 점검 | `abt scan iac fixtures/s3/m-tls-dropped/plan.json` | 2초, 종료 코드 1 |
+| 잘못된 입력 | `abt scan iac bad.json` | `not JSON (Expecting value at line 1, column 1)`, 종료 코드 2 |
+| IAM 정책 | `abt scan account --print-iam-policy` | `docs/iam-policy.json`과 같음 |
+| 계정 점검 | `abt scan account --endpoint-url <로컬 Moto> --region us-east-1 --yes --only 2.8,6.3,6.1.1` (실제 계정 대신 로컬 Moto) | 계정 ID·주체·리전 표시, 2 fail 1 pass, 종료 코드 1 |
+| 도움말 | `abt scan|scan iac|scan account|scan list-checks|verify account|runtime run|tools fetch --help` | 모두 정상 |
+| pipx | `pipx install <clone>` | 설치됨. pipx가 Python 3.14.7을 골랐고(패키지 요구는 3.12–3.13) `abt scan iac`가 동작했지만 3.14는 지원 범위 밖이라 README는 `--python python3.12`를 권합니다 |
+| 전체 테스트 | `uv sync --frozen && uv run abt tools fetch && uv run pytest` | 261 passed, 5 skipped(OpenTofu를 받기 전 3건, Checkov extra 1건, 빈 매개변수 1건), 139초 |
+| 실도구 테스트 | `abt tools fetch --with-tofu && abt runtime prepare && pytest -m "tofu or docker"` (Docker 잠금 안) | 5 passed, 77초 |
+| 결정성 | `abt runtime run experiments/v0.3-runtime-pairs.yaml --backend B-moto-pypi` 두 번 | 424초·404초, 같은 run_id `v0.3-runtime-pairs-bc49f49e1fd9`, 비교 대상 4개 파일 모두 바이트 단위로 같음 |
+| 계정 점검 끝까지 | `abt verify account --backend B-moto-pypi` | 28/33(§2와 같은 5개 차이) |
+| 비밀값 | `gitleaks detect --source <clone>` | 1건: 테스트의 더미 콘솔 암호(Moto 전용). 값을 바꾸고 `.gitleaksignore`에 그 줄의 지문을 적은 뒤 다시 검사해 0건 |
+| 식별자 | 추적 파일에서 개인 경로, 이메일, 다른 프로젝트 이름, 12자리 계정 번호 검색 | 없음(예시 계정 `123456789012`, Floci 기본값 `000000000000`만) |
+
+검증 후 컨테이너 0개, 임시 디렉터리와 에뮬레이터 이미지는 지웠습니다.
