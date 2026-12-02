@@ -76,6 +76,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - Directory scans read `*.tf.json` (JSON syntax) as well: local module calls, `aws`
   provider aliases and `file:line` locations. A directory with only `*.tf.json` was
   refused, and aliases declared in JSON did not get the local override.
+- SARIF file paths are relative to the git work tree that holds the scanned directory
+  (or `--sarif-root`), with `uriBaseId: %SRCROOT%`, so GitHub code scanning finds the
+  file. They were relative to the scanned directory (`main.tf` for `infra/main.tf`).
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

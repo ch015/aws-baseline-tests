@@ -227,6 +227,21 @@ def _emit(report, args) -> int:
     return code
 
 
+def sarif_prefix(source_dir, root, *, cwd=None) -> str:
+    """The scanned directory relative to the SARIF root: `root` if given, else the nearest
+    enclosing git work tree, else the current directory. GitHub code scanning resolves
+    SARIF paths against the repository root."""
+    import os
+    from pathlib import Path
+
+    source_dir = Path(source_dir).resolve()
+    if root is None:
+        root = next((d for d in [source_dir, *source_dir.parents] if (d / ".git").exists()), None)
+    base = Path(root).resolve() if root is not None else Path(cwd or os.getcwd()).resolve()
+    rel = os.path.relpath(source_dir, base)
+    return "" if rel == "." else Path(rel).as_posix()
+
+
 def _cmd_scan_iac(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -274,6 +289,8 @@ def _cmd_scan_iac(args: argparse.Namespace) -> int:
         return 2
     report = scan_plan(plan, target={"kind": kind, "path": str(path)}, items=items, source_dir=source_dir,
                        notes=notes)
+    if source_dir is not None:
+        report.source_prefix = sarif_prefix(source_dir, Path(args.sarif_root) if args.sarif_root else None)
     if report.stats.get("resources_in_plan") == 0:
         msg = ("the plan has no resources, so nothing was checked (an empty configuration, or the plan "
                "was made from the wrong directory)")
@@ -407,6 +424,9 @@ def build_parser() -> argparse.ArgumentParser:
     siac.add_argument("--tofu", help="OpenTofu or Terraform binary (default: the one `abt tools fetch --with-tofu` got)")
     siac.add_argument("--max-input-mb", type=int, default=1024, help="refuse JSON files larger than this (default 1024)")
     siac.add_argument("--keep-work", action="store_true", help="keep the throwaway copy and plan for debugging")
+    siac.add_argument("--sarif-root", metavar="DIR",
+                      help="directory SARIF paths are relative to (default: the git work tree that holds PATH, "
+                           "else the current directory), so GitHub code scanning finds the files")
     siac.add_argument("--trust-code", action="store_true",
                       help="plan a directory even if it runs programs, downloads modules from storage services "
                            "or needs providers outside abt's short list (only for code you trust)")

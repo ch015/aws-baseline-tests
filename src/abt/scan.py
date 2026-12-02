@@ -55,6 +55,10 @@ class ScanReport:
     results: list[Result]
     notes: list[str] = field(default_factory=list)
     stats: dict = field(default_factory=dict)
+    # Where the scanned directory lies relative to the SARIF root (the repository), so that
+    # SARIF locations resolve in GitHub code scanning; `locations` stay relative to the
+    # scanned directory for people. Empty for plan/state JSON or account scans.
+    source_prefix: str = ""
     tool: str = "abt"
     version: str = __version__
     cis_version: str = CIS_VERSION

@@ -57,6 +57,8 @@ abt scan account --profile audit --region ap-northeast-2 --out abt-report
     sarif_file: abt-report/findings.sarif
 ```
 
+SARIF의 파일 경로는 점검한 디렉터리를 담은 git 작업 트리의 루트 기준입니다(git 밖이면 현재 디렉터리 기준, `--sarif-root`로 바꿀 수 있음). 그래서 code scanning이 파일과 줄을 찾습니다. Markdown·HTML의 `파일:줄`은 점검한 디렉터리 기준입니다.
+
 `abt scan list-checks`로 점검 항목을, `abt scan iac --help`, `abt scan account --help`로 모든 옵션을 볼 수 있습니다. 출력의 항목 요약은 이 프로젝트가 직접 쓴 문장이고 CIS 본문이 아닙니다.
 
 ### 점검 항목

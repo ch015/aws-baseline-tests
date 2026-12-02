@@ -147,7 +147,7 @@ def test_sarif_shape():
     levels = sorted(r["level"] for r in run["results"])
     assert levels == ["error", "error", "note"]  # two failing resources (Level 1), one undecided
     phys = [loc.get("physicalLocation") for r in run["results"] for loc in r["locations"]]
-    assert {"artifactLocation": {"uri": "main.tf"}, "region": {"startLine": 12}} in phys
+    assert {"artifactLocation": {"uri": "main.tf", "uriBaseId": "%SRCROOT%"}, "region": {"startLine": 12}} in phys
     for r in run["results"]:
         assert r["ruleId"] in rules and r["message"]["text"] and r["partialFingerprints"]
 
@@ -306,3 +306,49 @@ def test_tf_json_directory_plans_and_is_judged(tofu_ready, tmp_path):
     report = scan_plan(run.plan, target={"kind": "directory", "path": "root"}, items=["6.3"], source_dir=root)
     r = report.results[0]
     assert r.status == "fail" and r.locations["aws_security_group_rule.ssh"].startswith("main.tf.json:")
+
+
+# ------------------------------------------------------------------ SARIF paths (review v0.3 m-01)
+
+def test_sarif_uris_are_relative_to_the_repository_root():
+    rep = _report()
+    rep.source_prefix = "examples/complete"
+    rep.results[0].locations["aws_security_group.<script>"] = "../../modules/net/main.tf:3"
+    phys = [loc["physicalLocation"] for r in json.loads(to_sarif(rep))["runs"][0]["results"]
+            for loc in r["locations"] if "physicalLocation" in loc]
+    uris = sorted(p["artifactLocation"]["uri"] for p in phys)
+    assert uris == ["examples/complete/main.tf", "modules/net/main.tf"]
+    assert all(p["artifactLocation"]["uriBaseId"] == "%SRCROOT%" for p in phys)
+    # Markdown keeps the paths relative to the scanned directory, as the user typed it.
+    assert "(main.tf:12)" in to_markdown(rep)
+
+
+def test_sarif_root_defaults_to_the_enclosing_git_work_tree(tmp_path):
+    from abt.cli import sarif_prefix
+
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "infra" / "prod").mkdir(parents=True)
+    assert sarif_prefix(repo / "infra" / "prod", None, cwd=tmp_path) == "infra/prod"
+    assert sarif_prefix(repo / "infra" / "prod", repo / "infra", cwd=tmp_path) == "prod"
+    plain = tmp_path / "plain" / "x"
+    plain.mkdir(parents=True)
+    assert sarif_prefix(plain, None, cwd=tmp_path / "plain") == "x"  # no git: the current directory
+
+
+@pytest.mark.tofu
+def test_cli_sarif_points_into_the_repository(tofu_ready, tmp_path):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    infra = repo / "infra"
+    infra.mkdir()
+    (infra / "main.tf").write_text(
+        'terraform {\n  required_providers {\n    aws = {\n      source  = "hashicorp/aws"\n'
+        '      version = "= 6.74.0"\n    }\n  }\n}\n'
+        'resource "aws_security_group" "ssh" {\n  ingress {\n    from_port = 22\n    to_port = 22\n'
+        '    protocol = "tcp"\n    cidr_blocks = ["0.0.0.0/0"]\n  }\n}\n')
+    p = cli("scan", "iac", "infra", "--only", "6.3", "--out", str(tmp_path / "out"), "--stdout", "none", cwd=repo)
+    assert p.returncode == 1, p.stderr
+    sarif = json.loads((tmp_path / "out" / "findings.sarif").read_text())
+    loc = sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+    assert loc["artifactLocation"]["uri"] == "infra/main.tf" and loc["region"]["startLine"] == 9

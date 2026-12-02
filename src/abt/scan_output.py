@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import json
+import posixpath
 from pathlib import Path
 
 from .scan import ScanReport
@@ -146,7 +147,9 @@ def to_sarif(r: ScanReport) -> str:
                                                 "kind": "resource" if r.mode == "iac" else "object"}]}
             if res in x.locations:
                 path, _, line = x.locations[res].rpartition(":")
-                loc["physicalLocation"] = {"artifactLocation": {"uri": path},
+                if r.source_prefix:
+                    path = posixpath.normpath(posixpath.join(r.source_prefix, path))
+                loc["physicalLocation"] = {"artifactLocation": {"uri": path, "uriBaseId": "%SRCROOT%"},
                                            "region": {"startLine": int(line)}}
             msg = f"{x.title}: {res}" + (f" ({x.region})" if x.region else "")
             if x.status != "fail":
