@@ -73,6 +73,9 @@ Usable on your own code and account. Research results from v0.1/v0.2 are unchang
 - Account 4.6 and 3.1.1 judge the keys and buckets they can read when one key policy
   or bucket refuses the scanning principal; the refused ones are named in the reason
   (a failure elsewhere still fails the item, otherwise it is an error, not a pass).
+- Directory scans read `*.tf.json` (JSON syntax) as well: local module calls, `aws`
+  provider aliases and `file:line` locations. A directory with only `*.tf.json` was
+  refused, and aliases declared in JSON did not get the local override.
 
 ### Not verified
 - Nothing in this release was run against a real AWS account. The account scan was

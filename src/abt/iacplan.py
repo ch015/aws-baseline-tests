@@ -85,21 +85,13 @@ def _no_comments(text: str) -> str:
 
 
 def _json_findings(path: Path, rel: str) -> list[str]:
-    try:
-        doc = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except json.JSONDecodeError:
-        return []
-    out = []
-    for block in doc.get("data", []) if isinstance(doc.get("data"), list) else [doc.get("data") or {}]:
-        if isinstance(block, dict) and "external" in block:
-            out.append(f'{rel}: data "external" (runs a program during plan)')
-    mods = doc.get("module") or {}
-    for entry in mods if isinstance(mods, list) else [mods]:
-        for body in (entry.values() if isinstance(entry, dict) else []):
-            for b in body if isinstance(body, list) else [body]:
-                src = b.get("source", "") if isinstance(b, dict) else ""
-                if isinstance(src, str) and _STORAGE_SOURCE.search(src):
-                    out.append(f'{rel}: module source "{src}" (init would download it from a storage service)')
+    doc = _json_doc(path)
+    out = [f'{rel}: data "external" (runs a program during plan)'
+           for label, _ in _json_blocks(doc, "data") if label == "external"][:1]
+    for _, b in _json_blocks(doc, "module"):
+        src = b.get("source")
+        if isinstance(src, str) and _STORAGE_SOURCE.search(src):
+            out.append(f'{rel}: module source "{src}" (init would download it from a storage service)')
     return out
 
 
@@ -149,11 +141,41 @@ def local_module_dirs(directory: Path, _seen: set[Path] | None = None) -> set[Pa
         return seen
     seen.add(directory)
     for tf in tf_files(directory):
-        for rel in _LOCAL_SOURCE.findall(tf.read_text(encoding="utf-8", errors="replace")):
+        for rel in _local_sources(tf):
             target = (directory / rel.split("//")[0]).resolve()
             if target.is_dir():
                 local_module_dirs(target, seen)
     return seen
+
+
+def _json_doc(tf: Path) -> dict:
+    try:
+        doc = json.loads(tf.read_text(encoding="utf-8", errors="replace"))
+    except json.JSONDecodeError:
+        return {}  # tofu reports the syntax error itself
+    return doc if isinstance(doc, dict) else {}
+
+
+def _json_blocks(doc: dict, kind: str) -> list[tuple[str, dict]]:
+    """(label, body) for `kind` blocks in JSON syntax: {"kind": {"label": {...} | [{...}]}}
+    or {"kind": [{"label": {...}}]}."""
+    out = []
+    top = doc.get(kind)
+    for group in top if isinstance(top, list) else [top]:
+        if not isinstance(group, dict):
+            continue
+        for label, body in group.items():
+            for b in body if isinstance(body, list) else [body]:
+                if isinstance(b, dict):
+                    out.append((label, b))
+    return out
+
+
+def _local_sources(tf: Path) -> list[str]:
+    if tf.name.endswith(".tf.json"):
+        return [b["source"] for _, b in _json_blocks(_json_doc(tf), "module")
+                if isinstance(b.get("source"), str) and b["source"].startswith(("./", "../"))]
+    return _LOCAL_SOURCE.findall(tf.read_text(encoding="utf-8", errors="replace"))
 
 
 def copy_root(directory: Path) -> Path:
@@ -193,10 +215,14 @@ def provider_aliases(directory: Path) -> list[str | None]:
     """`None` for the default aws provider, plus every alias declared in the directory."""
     aliases: list[str | None] = [None]
     for tf in tf_files(directory):
-        for body in _PROVIDER_BLOCK.findall(tf.read_text(encoding="utf-8", errors="replace")):
-            m = _ALIAS.search(body)
-            if m and m.group(1) not in aliases:
-                aliases.append(m.group(1))
+        if tf.name.endswith(".tf.json"):
+            found = [b.get("alias") for label, b in _json_blocks(_json_doc(tf), "provider") if label == "aws"]
+        else:
+            found = [m.group(1) for body in _PROVIDER_BLOCK.findall(tf.read_text(encoding="utf-8", errors="replace"))
+                     if (m := _ALIAS.search(body))]
+        for alias in found:
+            if isinstance(alias, str) and alias not in aliases:
+                aliases.append(alias)
     return aliases
 
 

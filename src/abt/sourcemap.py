@@ -28,7 +28,7 @@ def _split(address: str) -> tuple[list[str], str, str, str]:
     return modules, mode, parts[0] if parts else "", parts[1] if len(parts) > 1 else ""
 
 
-def _find(directory: Path, pattern: re.Pattern) -> tuple[Path, int] | None:
+def _find(directory: Path, pattern: re.Pattern, json_keys: tuple[str, str]) -> tuple[Path, int] | None:
     for tf in sorted(directory.glob("*.tf")):
         try:
             for i, line in enumerate(tf.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
@@ -36,6 +36,19 @@ def _find(directory: Path, pattern: re.Pattern) -> tuple[Path, int] | None:
                     return tf, i
         except OSError:
             continue
+    # JSON syntax (*.tf.json): the line of the "<label>" key that follows the "<type>" key,
+    # e.g. "aws_security_group": { "web": { ... } } or "module": { "vpc": { ... } }.
+    outer, inner = (re.compile(rf'"{re.escape(k)}"\s*:') for k in json_keys)
+    for tf in sorted(directory.glob("*.tf.json")):
+        try:
+            lines = tf.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for i, line in enumerate(lines):
+            if outer.search(line):
+                for j in range(i + 1, len(lines)):
+                    if inner.search(lines[j]):
+                        return tf, j + 1
     return None
 
 
@@ -58,10 +71,11 @@ def locate(plan: dict, addresses: list[str], source_dir: Path) -> dict[str, str]
             if source.startswith(("./", "../")) and (directory / source).is_dir():
                 directory, cfg = (directory / source).resolve(), call.get("module") or {}
                 continue
-            hit = _find(directory, re.compile(rf'^\s*module\s+"{re.escape(mod)}"\s*\{{'))
+            hit = _find(directory, re.compile(rf'^\s*module\s+"{re.escape(mod)}"\s*\{{'), ("module", mod))
             break
         else:
-            hit = _find(directory, re.compile(rf'^\s*{mode}\s+"{re.escape(rtype)}"\s+"{re.escape(name)}"'))
+            hit = _find(directory, re.compile(rf'^\s*{mode}\s+"{re.escape(rtype)}"\s+"{re.escape(name)}"'),
+                        (rtype, name))
         if hit:
             out[address] = f"{_rel(hit[0], source_dir)}:{hit[1]}"
     return out

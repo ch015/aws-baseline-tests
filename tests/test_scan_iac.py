@@ -252,3 +252,57 @@ def test_cidr_known_only_after_apply_is_undetermined_not_pass(tofu_ready, tmp_pa
     assert by["6.2"].status == "undetermined" and by["6.2"].resources == ["aws_network_acl.n"]
     assert by["6.4"].status == "pass"  # the IPv6 lists are known (empty)
     assert report.exit_code() == 3
+
+
+# ------------------------------------------------------------------ *.tf.json (review v0.3 m-04)
+
+def _json_tree(tmp_path):
+    root, mod = tmp_path / "root", tmp_path / "mods" / "net"
+    root.mkdir()
+    mod.mkdir(parents=True)
+    (root / "main.tf.json").write_text(json.dumps({
+        "provider": {"aws": [{"region": "eu-west-1"}, {"alias": "use1", "region": "us-east-1"}]},
+        "module": {"net": {"source": "../mods/net"}},
+        "resource": {"aws_security_group_rule": {"ssh": {
+            "type": "ingress", "from_port": 22, "to_port": 22, "protocol": "tcp",
+            "cidr_blocks": ["0.0.0.0/0"], "security_group_id": "${module.net.id}"}}},
+    }, indent=2))
+    (mod / "main.tf.json").write_text(json.dumps({
+        "provider": [{"aws": {"alias": "inner", "region": "us-west-2"}}],
+        "resource": {"aws_security_group": {"this": {"name": "x"}}},
+        "output": {"id": {"value": "${aws_security_group.this.id}"}},
+    }, indent=2))
+    return root
+
+
+def test_tf_json_local_modules_and_aliases_are_found(tmp_path):
+    root = _json_tree(tmp_path)
+    assert {p.name for p in local_module_dirs(root)} == {"root", "net"}
+    assert provider_aliases(root) == [None, "use1"]
+
+
+def test_tf_json_sourcemap_points_at_the_resource(tmp_path):
+    root = _json_tree(tmp_path)
+    plan = {"configuration": {"root_module": {"module_calls": {"net": {"source": "../mods/net", "module": {}}}}}}
+    got = locate(plan, ["aws_security_group_rule.ssh", "module.net.aws_security_group.this"], root)
+    text = (root / "main.tf.json").read_text().splitlines()
+    path, line = got["aws_security_group_rule.ssh"].split(":")
+    assert path == "main.tf.json" and '"ssh"' in text[int(line) - 1]
+    assert got["module.net.aws_security_group.this"].startswith("../mods/net/main.tf.json:")
+
+
+@pytest.mark.tofu
+def test_tf_json_directory_plans_and_is_judged(tofu_ready, tmp_path):
+    from abt.iacplan import plan_directory
+    from abt.paths import WORK_DIR
+
+    root = _json_tree(tmp_path)
+    vers = {"terraform": {"required_providers": {"aws": {"source": "hashicorp/aws", "version": "= 6.74.0"}}}}
+    (root / "versions.tf.json").write_text(json.dumps(vers))
+    (tmp_path / "mods" / "net" / "versions.tf.json").write_text(json.dumps(vers))
+    run = plan_directory(root, tofu_ready, work_root=tmp_path / "work", log=lambda *_: None,
+                         plugin_cache=WORK_DIR / "plugin-cache")
+    assert run.egress_refused == []
+    report = scan_plan(run.plan, target={"kind": "directory", "path": "root"}, items=["6.3"], source_dir=root)
+    r = report.results[0]
+    assert r.status == "fail" and r.locations["aws_security_group_rule.ssh"].startswith("main.tf.json:")
