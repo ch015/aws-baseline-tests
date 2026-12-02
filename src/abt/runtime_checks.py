@@ -48,9 +48,13 @@ class CheckResult:
 class Ctx:
     """boto3 clients for one emulator, created lazily through abt.guard.client."""
 
-    def __init__(self, factory: Callable[[str], object]):
+    def __init__(self, factory: Callable[[str], object], *, region: str = "us-east-1",
+                 memo: dict | None = None):
         self._factory = factory
         self._clients: dict[str, object] = {}
+        self.region = region
+        # Answers shared by several checks in one scan (credential report, account id, now).
+        self.memo: dict = memo if memo is not None else {}
 
     def __call__(self, service: str):
         if service not in self._clients:

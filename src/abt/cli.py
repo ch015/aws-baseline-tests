@@ -38,7 +38,22 @@ def _cmd_catalog_crosscheck(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _research(what: str) -> int | None:
+    """Research commands need the clone (fixtures, experiments). Returns an exit code to
+    stop with, or None to go on."""
+    from .paths import need_repo
+
+    try:
+        need_repo(what)
+    except RuntimeError as exc:
+        print(f"{what}: {exc}", file=sys.stderr)
+        return 2
+    return None
+
+
 def _cmd_fixtures_plan(args: argparse.Namespace) -> int:
+    if (stop := _research("abt fixtures plan")) is not None:
+        return stop
     from .iac import plan_all
 
     lock = plan_all(only=args.only)
@@ -47,6 +62,8 @@ def _cmd_fixtures_plan(args: argparse.Namespace) -> int:
 
 
 def _cmd_fixtures_verify(args: argparse.Namespace) -> int:
+    if (stop := _research("abt fixtures verify")) is not None:
+        return stop
     from .iac import verify_plans
 
     problems = verify_plans()
@@ -57,6 +74,8 @@ def _cmd_fixtures_verify(args: argparse.Namespace) -> int:
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
+    if (stop := _research("abt run")) is not None:
+        return stop
     from pathlib import Path
 
     from .run import run_experiment
@@ -74,6 +93,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 
 def _cmd_runtime_run(args: argparse.Namespace) -> int:
+    if (stop := _research("abt runtime run")) is not None:
+        return stop
     from pathlib import Path
 
     from .runtime import run_runtime
@@ -157,10 +178,209 @@ def _cmd_check_cis_text(args: argparse.Namespace) -> int:
     return 1 if hits else 0
 
 
+# ------------------------------------------------------------------ scan (v0.3)
+
+def _formats(value: str) -> list[str]:
+    from .scan_output import WRITERS
+
+    fmts = [f.strip() for f in value.split(",") if f.strip()]
+    bad = [f for f in fmts if f not in WRITERS]
+    if bad:
+        raise argparse.ArgumentTypeError(f"unknown format {', '.join(bad)}; choose from {', '.join(WRITERS)}")
+    return fmts
+
+
+def _items(value: str | None, mode: str) -> list[str] | None:
+    if not value:
+        return None
+    from .scan import scan_items
+
+    known = scan_items(mode)
+    items = [q.strip() for q in value.split(",") if q.strip()]
+    bad = [q for q in items if q not in known]
+    if bad:
+        raise SystemExit(f"abt scan {mode}: --only {', '.join(bad)}: not a {mode} check; "
+                         f"see `abt scan list-checks`")
+    return items
+
+
+def _emit(report, args) -> int:
+    from pathlib import Path
+
+    from .scan_output import WRITERS, write_all
+
+    if args.out:
+        for p in write_all(report, Path(args.out), args.format):
+            print(f"wrote {p}", file=sys.stderr)
+    if args.stdout != "none":
+        sys.stdout.write(WRITERS[args.stdout][1](report))
+    code = report.exit_code()
+    s = report.summary()
+    print(f"abt scan {report.mode}: {s['fail']} fail, {s['error']} error, {s['pass']} pass, {s['na']} n/a "
+          f"-> exit {code}", file=sys.stderr)
+    return code
+
+
+def _cmd_scan_iac(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .scan import ScanInputError, load_plan_file, scan_plan
+
+    path = Path(args.path).expanduser()
+    items = _items(args.only, "iac")
+    notes: list[str] = []
+    source_dir = None
+    try:
+        if path.is_dir():
+            from .iacplan import PlanError, plan_directory
+            from .paths import WORK_DIR
+            from .tools import find_tool
+
+            tofu = Path(args.tofu) if args.tofu else find_tool("tofu")
+            if tofu is None:
+                print("abt scan iac: planning a directory needs OpenTofu: run `abt tools fetch --with-tofu` once, "
+                      "or pass --tofu /path/to/tofu (or terraform), or give a plan JSON file", file=sys.stderr)
+                return 2
+            try:
+                run = plan_directory(path, tofu, var_files=args.var_file or [], variables=args.var or [],
+                                     work_root=WORK_DIR / "scan", keep=args.keep_work,
+                                     log=lambda m: print(m, file=sys.stderr))
+            except PlanError as exc:
+                print(f"abt scan iac: {exc}", file=sys.stderr)
+                return 2
+            plan, kind = run.plan, "directory"
+            source_dir = path.resolve()
+            notes.append(f"Planned with {tofu.name} {run.tofu_version} against a throwaway local Moto server "
+                         f"in {run.seconds:.0f}s; values that only the real account knows are unknown here.")
+            if run.egress_refused:
+                notes.append(f"The egress gate refused {len(run.egress_refused)} request(s) that tried to leave "
+                             "127.0.0.1 during plan; data sources that needed them may be incomplete.")
+        else:
+            plan, kind = load_plan_file(path, max_bytes=args.max_input_mb * 2**20)
+            if kind == "state":
+                notes.append("State JSON: resources as they exist, without configuration. Links that "
+                             "depend on configuration references are judged from values only.")
+    except ScanInputError as exc:
+        print(f"abt scan iac: {exc}", file=sys.stderr)
+        return 2
+    report = scan_plan(plan, target={"kind": kind, "path": str(path)}, items=items, source_dir=source_dir,
+                       notes=notes)
+    return _emit(report, args)
+
+
+def _confirm(prompt: str) -> bool:
+    try:
+        return input(prompt).strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def _cmd_scan_account(args: argparse.Namespace) -> int:
+    import json
+
+    from .readonly import ReadOnlySession, iam_policy
+
+    if args.print_iam_policy:
+        print(json.dumps(iam_policy(), indent=2))
+        return 0
+    items = _items(args.only, "account")
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    from .guard import GuardError
+
+    try:
+        session = ReadOnlySession(profile=args.profile, endpoint_url=args.endpoint_url,
+                                  default_region=(args.region or [None])[0])
+        regions = args.region or ([session.default_region] if session.default_region else [])
+        if args.all_regions:
+            ec2 = session.client("ec2", regions[0] if regions else "us-east-1")
+            regions = sorted(r["RegionName"] for r in ec2.describe_regions()["Regions"])
+        if not regions:
+            print("abt scan account: no region: pass --region (repeatable) or set one in the profile",
+                  file=sys.stderr)
+            return 2
+        ident = session.identity()
+    except (GuardError, ClientError, BotoCoreError) as exc:
+        print(f"abt scan account: cannot start: {exc}", file=sys.stderr)
+        return 2
+    where = f" through {session.endpoint_url} (local emulator)" if session.endpoint_url else ""
+    print(f"Account:   {ident['account']}\nPrincipal: {ident['arn']}\nRegions:   {', '.join(regions)}{where}\n"
+          "abt calls read-only APIs only (allow list: abt/readonly.py); write calls are refused in code.",
+          file=sys.stderr)
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("abt scan account: not a terminal; check the account above and pass --yes", file=sys.stderr)
+            return 2
+        if not _confirm("Scan this account? [y/N] "):
+            print("abt scan account: cancelled", file=sys.stderr)
+            return 2
+    from .scan import scan_account
+
+    report = scan_account(session, regions, items=items, log=lambda m: print(m, file=sys.stderr))
+    return _emit(report, args)
+
+
+def _cmd_scan_list(args: argparse.Namespace) -> int:
+    from .catalog import load_catalog
+
+    cat = load_catalog()
+    print("| CIS | level | iac | account | check |\n|---|---|---|---|---|")
+    for q in cat.ids():
+        sc = cat[q].get("scan") or {}
+        if sc.get("iac") or sc.get("account"):
+            print(f"| {q} | {cat[q]['profile']} | {'yes' if sc.get('iac') else '-'} | "
+                  f"{'yes' if sc.get('account') else '-'} | {cat[q].get('title', '')} |")
+    return 0
+
+
+def _add_output_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--out", metavar="DIR", help="write report.md, report.html, findings.json, findings.sarif here")
+    p.add_argument("--format", type=_formats, default=["md", "html", "json", "sarif"], metavar="LIST",
+                   help="files to write with --out, comma separated (default: md,html,json,sarif)")
+    p.add_argument("--stdout", choices=["md", "json", "sarif", "html", "none"], default="md",
+                   help="what to print on stdout (default: md)")
+    p.add_argument("--only", metavar="IDS", help="comma separated CIS ids, e.g. 2.8,6.3")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="abt", description=__doc__)
     parser.add_argument("--version", action="version", version=f"abt {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    scan = sub.add_parser("scan", help="check your own Terraform/OpenTofu code or AWS account (v0.3)",
+                          description="Exit codes: 0 nothing failed; 1 at least one check failed; "
+                                      "2 abt could not run (input, credentials, missing tool); "
+                                      "3 nothing failed but some checks ended in error (not decided).")
+    scan_sub = scan.add_subparsers(dest="scan_command", required=True)
+    siac = scan_sub.add_parser(
+        "iac", help="static check of a Terraform/OpenTofu directory, plan JSON or state JSON",
+        description="PATH is a directory with *.tf files (planned with OpenTofu against a throwaway local "
+                    "Moto server; nothing reaches AWS), or a JSON file from `terraform show -json <planfile>` "
+                    "or `terraform show -json` (state). Exit codes as in `abt scan --help`.")
+    siac.add_argument("path", help="directory with *.tf files, or a plan/state JSON file")
+    siac.add_argument("--var-file", action="append", help="passed to tofu plan (repeatable)")
+    siac.add_argument("--var", action="append", metavar="NAME=VALUE", help="passed to tofu plan (repeatable)")
+    siac.add_argument("--tofu", help="OpenTofu or Terraform binary (default: the one `abt tools fetch --with-tofu` got)")
+    siac.add_argument("--max-input-mb", type=int, default=1024, help="refuse JSON files larger than this (default 1024)")
+    siac.add_argument("--keep-work", action="store_true", help="keep the throwaway copy and plan for debugging")
+    _add_output_args(siac)
+    siac.set_defaults(func=_cmd_scan_iac)
+    sacc = scan_sub.add_parser(
+        "account", help="read-only runtime check of an AWS account with your credentials",
+        description="Uses your AWS credentials (profile, environment or SSO) and calls only the read-only "
+                    "APIs on abt's allow list; any other call is refused before it is sent. Shows the account "
+                    "id, principal and regions and asks before it starts (--yes to skip). "
+                    "Least-privilege IAM policy: --print-iam-policy. Exit codes as in `abt scan --help`.")
+    sacc.add_argument("--profile", help="AWS profile name (default: boto3's usual credential chain)")
+    sacc.add_argument("--region", action="append", help="region to scan (repeatable; default: the profile's region)")
+    sacc.add_argument("--all-regions", action="store_true", help="scan every region enabled for the account")
+    sacc.add_argument("--yes", action="store_true", help="do not ask for confirmation (CI)")
+    sacc.add_argument("--endpoint-url", help="test against a local emulator (http://127.0.0.1:<port> only; fake credentials)")
+    sacc.add_argument("--print-iam-policy", action="store_true", help="print the least-privilege IAM policy and exit")
+    _add_output_args(sacc)
+    sacc.set_defaults(func=_cmd_scan_account)
+    scan_sub.add_parser("list-checks", help="list the CIS items each scan mode checks").set_defaults(
+        func=_cmd_scan_list)
 
     tools = sub.add_parser("tools", help="manage pinned external binaries")
     tools_sub = tools.add_subparsers(dest="tools_command", required=True)
